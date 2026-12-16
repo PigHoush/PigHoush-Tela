@@ -12,7 +12,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pighoush-tela"
-version = "0.14.92"
+version = "0.14.93"
 description = "MiniMax-H3 本地视频/图像生成的 WebUI：任务队列、素材槽位、实时预览"
 readme = "README.md"
 license = { text = "MIT" }
