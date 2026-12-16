@@ -825,6 +825,11 @@
     border-left-color: var(--ph-stop);
     background: var(--ph-stop-wash);
   }
+  .pf-strip.ok {
+    border-color: var(--ph-ok-edge);
+    border-left-color: var(--ph-ok);
+    background: var(--ph-ok-wash);
+  }
   .pf-strip-main {
     display: flex;
     align-items: center;
@@ -836,11 +841,30 @@
     color: var(--ph-warn-ink);
     line-height: 1.5;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .pf-strip-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .pf-strip-sub {
+    font-size: 10.5px;
+    color: var(--ph-text-dim);
+    line-height: 1.45;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
   }
   .pf-strip.err .pf-strip-txt {
     color: var(--ph-stop);
+  }
+  .pf-strip.ok .pf-strip-txt {
+    color: var(--ph-ok);
   }
   .pf-strip-act {
     display: flex;
@@ -2960,7 +2984,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.14.91</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.14.92</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3821,8 +3845,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 
     </div>
 
-    <!-- 参数冲突与优先级实时诊断条（有冲突才显形） -->
-    <div class="conflict-box hidden" id="vidBox"></div>
+    <!-- 参数冲突改由「生成入口上方的提示带 + 开跑前核对弹窗」两处呈现，左下角不再重复一块 -->
 
     <!-- 显存/内存防爆条（按本机硬件实时算） -->
     <div class="oom-bar" id="vidBar">
@@ -4341,7 +4364,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
         </div>
       </section>
     </div>
-    <div id="p-swap-tail" class="stack">
+    <div id="p-swap-tail" class="stack hidden">
 <section class="card" id="swpCol3">
         <div class="pipe-hd">
           <div class="step-t"><span class="pipe-tag mono">三</span>视频参数</div>
@@ -7100,7 +7123,9 @@ function setTask(t) {
   ['swap', 'video', 'image'].forEach(k => {
     document.getElementById('nav-' + k).classList.toggle('active', k === t);
     document.getElementById('pane-' + k).classList.toggle('hidden', k !== t);
-    const tailEl = document.getElementById('pane-' + k + '-tail');
+    /* 尾部「视频参数」等卡片挂在 proTail 下，id 是 p-<页签>-tail；
+       旧代码拼成 pane-<页签>-tail 永远取不到元素，结果角色替换那份一直露在别的页签上 */
+    const tailEl = document.getElementById('p-' + k + '-tail');
     if (tailEl) tailEl.classList.toggle('hidden', k !== t);
   });
   const ctas = { swap: '开始生成', video: '开始生成', image: '开始生成' };
@@ -10396,6 +10421,8 @@ function paintVramPlanBar(vp) {
   const fix = document.getElementById('vidFixBtn');
   if (!bar || !txt) return;
   bar.className = 'oom-bar' + (vp.level === 'err' ? ' err' : (vp.level === 'warn' ? ' warn' : ''));
+  // 常态（绿）只在生成入口上方的提示带里说一次，左栏这条留给真正吃紧的情况（带一键防 OOM）
+  bar.classList.toggle('hidden', !(vp.level === 'err' || vp.level === 'warn'));
   txt.textContent = vp.summary || '硬件就绪';
   if (fix) {
     const needsFix = !!(vp.commit_tight || vp.stream_floor_tight || (vp.level === 'warn' && vp.anti_wddm_triggered && task !== 'image'));
@@ -10406,31 +10433,7 @@ function paintVramPlanBar(vp) {
 // 冲突族名对应界面上的中文标签
 const LAYER_CN = { prompt: '提示词', weights: '权重', params: '参数', swap: '替换' };
 
-// 一条冲突：等级映射配色与图标，带可用修复补丁才出按钮
-function conflictItemHtml(c, idx) {
-  const cls = c.severity === 'error' ? 'err' : (c.severity === 'warn' ? 'warn' : 'info');
-  const icon = '';
-  const hasFix = c.fix_label && c.fix_patch && Object.keys(c.fix_patch).length > 0;
-  return `<div class="conflict-item ${cls}">
-          <div class="conflict-msg">
-            <span class="layer-tag mono">${esc(LAYER_CN[c.layer] || '参数')}</span>
-            <span>${icon} ${esc(c.message)}</span>
-          </div>
-          ${hasFix ? `<button class="btn btn-sm" onclick="applyFixPatch(lastPreviewPlan.conflicts[${idx}].fix_patch)">${esc(c.fix_label)}</button>` : ''}
-        </div>`;
-}
-
-function paintConflictList(conflicts) {
-  const box = document.getElementById('vidBox');
-  if (!box) return;
-  if (!conflicts.length) {
-    box.classList.add('hidden');
-    box.innerHTML = '';
-    return;
-  }
-  box.classList.remove('hidden');
-  box.innerHTML = conflicts.map(conflictItemHtml).join('');
-}
+// 冲突渲染只有一处：核对弹窗的 preflightConflictRow（左下角那块列表已删，别再长回来）
 
 function renderConflictsAndVram(plan) {
   lastPreviewPlan = plan;
@@ -10439,11 +10442,10 @@ function renderConflictsAndVram(plan) {
 
   paintVramPlanBar(plan.vram_plan || {});
 
-  // Render conflicts
+  // 冲突只由提示带（摘要 + 查看明细）与核对弹窗呈现，这里不再另画一块列表
   const conflicts = plan.conflicts || [];
   applyFieldHighlights(conflicts);
   enforceManualFoolproofing();
-  paintConflictList(conflicts);
   paintPreflightStrip(plan);
 }
 
@@ -10533,36 +10535,49 @@ function pfAck(plan) {
   try { localStorage.setItem(PF_ACK_KEY, JSON.stringify(map)); } catch (e) { /* 隐私模式写不进就算了 */ }
 }
 
-/* 提示带：提示类问题不弹窗，挂在生成入口上方，随参数实时刷新 */
+/* 提示带：挂在生成入口上方，随参数实时刷新。
+   三类内容都只在这条带上说：阻断（红）、风险（黄）、以及常态的显存口径（绿）。 */
 function paintPreflightStrip(plan) {
   window.__pfPlan = plan;                  // 舞台重挂后由皮肤层按这份结果回填
   const strip = document.getElementById('pfStrip');
   if (!strip) return;
-  const real = (plan?.conflicts || []).filter(c => c && c.severity !== 'info');
-  const errs = real.filter(c => c.severity === 'error');
-  const warns = real.filter(c => c.severity === 'warn');
-  if (!errs.length && !warns.length) {
-    strip.className = 'pf-strip hidden';
-    const emptyTxt = document.getElementById('pfStripTxt');
-    if (emptyTxt) emptyTxt.textContent = '';
-    return;
-  }
+  if (!plan) return;                       // 还没跑过一次核对，条带保持隐藏，别先报「就绪」
+  const all = (plan?.conflicts || []).filter(c => c && c.severity !== 'info');
+  const infos = (plan?.conflicts || []).filter(c => c && c.severity === 'info');
+  const errs = all.filter(c => c.severity === 'error');
+  const warns = all.filter(c => c.severity === 'warn');
+  const vp = (plan && plan.vram_plan) || {};
+  const vramTxt = String(vp.summary || '').trim();
+
   strip.classList.remove('hidden');
   strip.classList.toggle('err', !!errs.length);
+  strip.classList.toggle('ok', !errs.length && !warns.length);
   const badge = document.getElementById('pfStripBadge');
-  if (badge) {
-    badge.className = 'badge ' + (errs.length ? 'b-red' : 'b-amber');
-    badge.textContent = errs.length ? errs.length + ' 条阻断' : warns.length + ' 条提示';
-  }
-  const first = (errs.length ? errs : warns)[0];
   const txt = document.getElementById('pfStripTxt');
-  if (txt) {
-    txt.textContent = errs.length
-      ? '存在阻断冲突，无法启动：' + first.message
-      : first.message + (warns.length > 1 ? '（另 ' + (warns.length - 1) + ' 条）' : '');
+  const sub = document.getElementById('pfStripSub');
+  const subText = vramTxt;
+  if (errs.length) {
+    if (badge) { badge.className = 'badge b-red'; badge.textContent = errs.length + ' 条阻断'; }
+    if (txt) txt.textContent = '存在阻断冲突，无法启动：' + (errs[0].message || '');
+    if (sub) sub.textContent = subText;          // 第二行常驻显存口径，别让绿信息随报错一起消失
+  } else if (warns.length) {
+    if (badge) { badge.className = 'badge b-amber'; badge.textContent = warns.length + ' 条提示'; }
+    if (txt) {
+      txt.textContent = (warns[0].message || '')
+        + (warns.length > 1 ? '（另 ' + (warns.length - 1) + ' 条）' : '');
+    }
+    if (sub) sub.textContent = subText;
+  } else {
+    if (badge) { badge.className = 'badge b-green'; badge.textContent = '就绪'; }
+    if (txt) txt.textContent = (vramTxt || '硬件就绪');
+    if (sub) {
+      sub.textContent = infos.length
+        ? '另有 ' + infos.length + ' 条说明：主模型 / 量化按模型体检自动匹配'
+        : '';
+    }
   }
   const fixBtn = document.getElementById('pfStripFixBtn');
-  if (fixBtn) fixBtn.classList.toggle('hidden', pendingFixPatches(real).length === 0);
+  if (fixBtn) fixBtn.classList.toggle('hidden', pendingFixPatches(all).length === 0);
 }
 window.__pfRepaint = paintPreflightStrip;
 
@@ -14269,7 +14284,9 @@ qcRefresh();
         pf.className = 'pf-strip hidden';
         pf.innerHTML = '<div class="pf-strip-main">' +
           '<span class="badge b-amber" id="pfStripBadge">提示</span>' +
-          '<span class="pf-strip-txt" id="pfStripTxt"></span></div>' +
+          '<div class="pf-strip-col">' +
+          '<span class="pf-strip-txt" id="pfStripTxt"></span>' +
+          '<span class="pf-strip-sub" id="pfStripSub"></span></div></div>' +
           '<div class="pf-strip-act">' +
           '<button class="btn btn-sm" id="pfStripFixBtn" onclick="preflightFixAllFromStrip()">按建议修正</button>' +
           '<button class="btn btn-sm" onclick="openPreflightDetail()">查看明细</button></div>';
