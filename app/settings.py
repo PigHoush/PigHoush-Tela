@@ -32,11 +32,11 @@ def _locked(fn):
 
 from .atomicio import write_json
 
-from .paths import SETTINGS_FILE, ensure_dirs
+from .paths import ROOT, SETTINGS_FILE, ensure_dirs, from_portable, to_portable
 
 
 
-VERSION = "0.14.90"
+VERSION = "0.14.91"
 
 
 
@@ -175,6 +175,52 @@ def _sync_aliases(s: Settings) -> Settings:
     return s
 
 
+# —— 路径字段：存 token 写法（<ROOT>/…），运行时展开成本机绝对路径 ——
+# 盘符、用户名、工程位置都会随电脑变，写死绝对路径换机必坏；写 token 则整个目录
+# 拷到哪台机器都能落到自带的那份引擎与素材。对外仍以绝对路径呈现，页面不用改。
+
+_EXPAND_KEYS = ("models_dir", "engine_path", "ffmpeg_dir", "output_dir",
+                "spill_dir", "capture_hessians")
+
+# 只给这三条「命脉」写回 token：其余几条按语义是外部目录或默认即工程内，不硬塞
+_PORTABLE_KEYS = ("models_dir", "engine_path", "ffmpeg_dir")
+
+
+def _engine_defaults() -> dict[str, str]:
+    """工程内自带的默认位置：配置为空或被搬走时兜到这三处。"""
+    return {"engine_path": str(ROOT / "engine" / "tela.exe"),
+            "ffmpeg_dir": str(ROOT / "engine"),
+            "models_dir": str(ROOT / "models")}
+
+
+def _expand_paths(s: Settings) -> Settings:
+    """token → 本机绝对路径；空值落默认；引擎/ffmpeg 找不到就回退工程内自带那份。"""
+    defaults = _engine_defaults()
+    for key in _EXPAND_KEYS:
+        raw = str(getattr(s, key, "") or "").strip()
+        value = from_portable(raw) if raw else ""
+        if not value:
+            value = defaults.get(key, "")
+        elif key in ("engine_path", "ffmpeg_dir"):
+            # 旧配置里写的是搬走前的绝对路径，文件已不在就认工程内那份
+            if not pathlib.Path(value).exists():
+                fallback = defaults.get(key, "")
+                if fallback and pathlib.Path(fallback).exists():
+                    value = fallback
+        setattr(s, key, value)
+    s.extra_model_roots = [from_portable(str(x)) for x in (s.extra_model_roots or []) if str(x).strip()]
+    return s
+
+
+def _portable_fields(d: dict[str, typing.Any]) -> dict[str, typing.Any]:
+    """落盘前把命脉路径写回 token，保证换机后不用改配置。"""
+    for key in _PORTABLE_KEYS:
+        if key in d:
+            d[key] = to_portable(str(d[key] or ""))
+    d["extra_model_roots"] = [to_portable(str(x)) for x in (d.get("extra_model_roots") or [])]
+    return d
+
+
 
 
 
@@ -184,15 +230,15 @@ def load() -> Settings:
 
     if not SETTINGS_FILE.exists():
 
-        return _sync_aliases(Settings())
+        return _expand_paths(_sync_aliases(Settings()))
 
     try:
 
-        return _sync_aliases(_coerce(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")) or {}))
+        return _expand_paths(_sync_aliases(_coerce(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")) or {})))
 
     except Exception as _fault:
 
-        return _sync_aliases(Settings())
+        return _expand_paths(_sync_aliases(Settings()))
 
 
 
@@ -296,7 +342,7 @@ def save(patch: dict[str, typing.Any]) -> Settings:
 
     _sync_aliases(cur)
 
-    write_json(SETTINGS_FILE, asdict(cur))
+    write_json(SETTINGS_FILE, _portable_fields(asdict(cur)))
 
     return cur
 
