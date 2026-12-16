@@ -1,0 +1,225 @@
+/* ==========================================================================
+   PigHoush Tela — 新版 UI 测试层（只做排版 / 收纳，不换配色、不改控件长相）
+   --------------------------------------------------------------------------
+   生效条件：<html data-ui="next">，由 index.html 顶部的 ?ui=next 判定脚本打开。
+   不加这个标记时本文件对所有规则都不命中，旧 UI 完全不受影响。
+   节点搬家在 next-ui.js 里做，本文件只管排版。
+   原则：颜色、字号、按钮样式全部沿用站点原样；这里只动「谁在哪、多宽、几列」。
+   ========================================================================== */
+
+/* ── 1. 三栏骨架：左（参数全收） / 中（舞台 + 内容坞） / 右（生成历史） ── */
+html[data-ui="next"] .p-layout {
+  max-width: none;
+  padding: 10px 12px 18px;
+  grid-template-columns: 432px minmax(0, 1fr) 258px;
+  gap: 10px;
+  align-items: start;
+}
+@media (max-width: 1660px) {
+  html[data-ui="next"] .p-layout { grid-template-columns: 402px minmax(0, 1fr) 244px; }
+}
+@media (max-width: 1380px) {
+  html[data-ui="next"] .p-layout { grid-template-columns: 372px minmax(0, 1fr); }
+  html[data-ui="next"] .p-side { grid-column: 1 / -1; position: static; max-height: none; }
+}
+html[data-ui="next"] .p-tail { display: none; }
+
+/* 左栏：01 → 03 → 04 一列到底，卡片间距收一点 */
+html[data-ui="next"] .p-left { gap: 8px; }
+html[data-ui="next"] .p-left .stack { gap: 10px; }
+html[data-ui="next"] .p-left .card { padding: 13px; }
+
+/* 中栏：舞台 + 内容坞 + 执行卡，一列 */
+html[data-ui="next"] .p-mid { position: static; gap: 10px; }
+
+/* 右栏：生成历史独占，粘顶、内滚 */
+html[data-ui="next"] .p-side {
+  position: sticky;
+  top: 62px;
+  max-height: calc(100vh - 74px);
+  padding: 10px;
+  gap: 8px;
+}
+html[data-ui="next"] .p-side .gal-row,
+html[data-ui="next"] .p-mid .p-side .gal-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 96px;
+  gap: 6px;
+  max-height: none;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+html[data-ui="next"] .p-side .gal-th,
+html[data-ui="next"] .p-mid .p-side .gal-th { height: 70px; flex: 0 0 70px; }
+
+/* ── 2. 舞台：居中的播放窗，右侧不再拉满（输出参数已统一在左栏） ── */
+html[data-ui="next"] .stage-card { position: static; padding: 12px; gap: 10px; }
+html[data-ui="next"] .stage-media-wrap,
+html[data-ui="next"] .empty-stage {
+  height: clamp(240px, 38vh, 396px);
+  min-height: 0;
+}
+html[data-ui="next"] .empty-stage { padding: 16px; }
+html[data-ui="next"] .stage-media-wrap video,
+html[data-ui="next"] .stage-media-wrap img,
+html[data-ui="next"] .media-rot-box { max-height: 100%; }
+
+/* ── 3. 内容坞（原 02 卡）：贴舞台下方 ── */
+html[data-ui="next"] .nx-dock { display: flex; flex-direction: column; gap: 10px; }
+html[data-ui="next"] .nx-dockg.hidden { display: none; }
+html[data-ui="next"] .nx-dock .card { padding: 13px; }
+html[data-ui="next"] .nx-dock .pipe-hd { padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+
+/* 提示词区：占满中栏整宽，高度给足 */
+html[data-ui="next"] .nx-dock textarea { width: 100%; min-height: 96px; }
+html[data-ui="next"] .nx-dock .prompt-box textarea,
+html[data-ui="next"] .nx-dock #vpFreeText { min-height: 110px; }
+
+/* ── 4. 视频子模式条：提到左栏最顶，独立成一条，不折行挤压 ── */
+html[data-ui="next"] .nx-modes {
+  display: flex;
+  padding: 4px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+html[data-ui="next"] .nx-modes.hidden { display: none; }
+html[data-ui="next"] .nx-modes .seg {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  background: transparent;
+  padding: 0;
+}
+html[data-ui="next"] .nx-modes .seg-item {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 11px;
+  padding: 5px 8px;
+}
+
+/* ── 5. 卡片与字段密度（只压间距，不换颜色/字号体系） ── */
+html[data-ui="next"] .card > .pipe-hd {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+}
+html[data-ui="next"] .pipe-tag { padding: 1px 6px; border-radius: 5px; font-size: 10.5px; }
+html[data-ui="next"] .step-t { font-size: 13px; }
+html[data-ui="next"] .lbl { font-size: 11px; font-weight: 600; color: var(--ink-3); }
+html[data-ui="next"] .p-left .mv-body,
+html[data-ui="next"] .p-left .vp-body,
+html[data-ui="next"] .nx-dock .mv-body { gap: 8px; }
+html[data-ui="next"] .p-left select,
+html[data-ui="next"] .p-left input[type="text"],
+html[data-ui="next"] .p-left input[type="number"],
+html[data-ui="next"] .nx-dock select,
+html[data-ui="next"] .nx-dock input[type="text"],
+html[data-ui="next"] .nx-dock input[type="number"] {
+  min-height: 30px;
+  height: auto;
+  font-size: 12px;
+}
+html[data-ui="next"] .p-left .btn-sm,
+html[data-ui="next"] .nx-dock .btn-sm { height: 24px; font-size: 11.5px; }
+html[data-ui="next"] .mv-panel { padding: 9px; border-radius: 9px; }
+html[data-ui="next"] .mv-panel-hd { margin-bottom: 7px; }
+
+/* ── 6. 素材槽列数：参考图一行 9 格、视频/音频一行 6 格、角色图同九格 ── */
+html[data-ui="next"] .mref-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; }
+/* 角色图那块是脚本里写死 4 列的行内样式，这里覆盖成一行 9 格，和参考图同一排法 */
+html[data-ui="next"] .mref-grid[style*="repeat(4"] { grid-template-columns: repeat(9, minmax(0, 1fr)) !important; }
+html[data-ui="next"] .mref-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+html[data-ui="next"] .mref-tile { height: 58px; }
+html[data-ui="next"] .mref-row .mref-tile { height: 40px; }
+html[data-ui="next"] .mref-head { font-size: 11.5px; }
+/* 分镜/多镜那一排：超过屏宽横向滚，不换行堆高 */
+html[data-ui="next"] .nx-dock .sb-row,
+html[data-ui="next"] .nx-dock .shot-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+/* ── 7. 执行条：压成一条横条，提示在左、主按钮在右（原结构写死 column，这里强制横排） ── */
+html[data-ui="next"] .p-exec {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 10px 14px !important;
+}
+html[data-ui="next"] .p-exec #vidRootBtn {
+  order: 2;
+  width: auto !important;
+  flex: 0 0 auto;
+  height: 34px !important;
+  padding: 0 20px !important;
+  white-space: nowrap;
+}
+html[data-ui="next"] .p-exec #pCtaHint {
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 !important;
+  font-size: 11px !important;
+  line-height: 1.5 !important;
+}
+
+/* ── 8. 可折叠：卡头右侧一个小箭头，默认全展开，折起来只剩编号标题 ── */
+html[data-ui="next"] .nx-fold {
+  flex: 0 0 auto;
+  margin-left: 6px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+html[data-ui="next"] .nx-fold:hover { color: var(--ink); border-color: var(--line-hover); }
+html[data-ui="next"] .card.nx-folded > *:not(.pipe-hd) { display: none !important; }
+html[data-ui="next"] .card.nx-folded > .pipe-hd { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+/* ── 9. 顶栏上的测试标记（一眼看出这套是新版） ── */
+.nx-flag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  margin-right: 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--blue);
+  background: var(--blue-s);
+  border: 1px solid var(--blue-l);
+  letter-spacing: .02em;
+}
+.nx-back {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  margin-right: 6px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  text-decoration: none;
+  color: var(--ink-2);
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.nx-back:hover { color: var(--ink); border-color: var(--line-hover); }

@@ -1,0 +1,31 @@
+#!/bin/sh
+# 提交身份闸门（pre-push）
+# 目的：在推送前扫描待推区间，只要有一条提交的邮箱是占位 / 伪造地址，就拒绝推送。
+# 只依赖 shell 内建能力，不调用 grep 等外部命令（Git 之外的 shell 里也能跑）。
+# 安装：powershell -File tools/install-git-hooks.ps1
+
+status=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
+  if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
+    range="$local_sha"
+  else
+    range="$remote_sha..$local_sha"
+  fi
+  for addr in $(git log --format='%ae' "$range" 2>/dev/null); do
+    case "$addr" in
+      *example.com*|*.local|*@local|*@localhost|*localdomain*)
+        echo "" >&2
+        echo "推送被拒绝：待推区间里有提交使用了占位或伪造的邮箱地址。" >&2
+        echo "  地址：$addr" >&2
+        echo "  GitHub 按邮箱归属提交，这类地址会让提交算到别的账号，或直接不计入任何账号。" >&2
+        echo "  修法：重写这些提交的作者邮箱，再推；或先 git config --local user.email <验证过的邮箱> 后重新提交。" >&2
+        echo "" >&2
+        status=1
+        ;;
+    esac
+  done
+done
+
+exit $status

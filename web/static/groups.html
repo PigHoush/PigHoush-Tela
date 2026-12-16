@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-pighoush="dark">
+<head>
+<meta charset="utf-8" />
+<title>素材组 · 分段接力</title>
+<style>
+:root{
+  --bg:#16181d; --surface:#1f2229; --soft:#262a33; --line:#2e323c; --line-hover:#3a3f4a;
+  --ink:#e8eaef; --ink-2:#9aa1ad; --ink-3:#7a828e;
+  --blue:#4e9be8; --blue-h:#6cb0f0; --blue-s:rgba(78,155,232,.14); --blue-l:rgba(78,155,232,.32);
+  --green:#4ade80; --green-s:rgba(74,222,128,.12); --green-l:rgba(74,222,128,.30);
+  --amber:#fbbf24; --amber-s:rgba(251,191,36,.12); --amber-l:rgba(251,191,36,.30);
+  --red:#f87171; --red-s:rgba(248,113,113,.12);
+  --mono:"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 20px 70px}
+.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.hd h1{font-size:15px;font-weight:600;margin:0}
+.chip{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink-3);background:var(--soft)}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--soft);color:var(--ink-2);border-radius:8px;
+  padding:5px 11px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--line-hover);color:var(--ink)}
+.btn.pri{background:var(--blue-s);border-color:var(--blue-l);color:var(--blue)}
+.btn.pri:hover{border-color:var(--blue);color:var(--blue-h)}
+.btn.dg:hover{border-color:var(--red);color:var(--red)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.card>.t{font-size:11.5px;color:var(--ink-3);letter-spacing:.4px;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.rowh{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+.lb{font-size:12px;color:var(--ink-2)}
+.hint{font-size:11.5px;color:var(--ink-3)}
+.in{background:var(--soft);border:1px solid var(--line);border-radius:7px;color:var(--ink);
+  font:inherit;font-size:12.5px;padding:4px 8px}
+.in:focus{outline:none;border-color:var(--blue-l)}
+.in.sm{width:64px;text-align:center;font-family:var(--mono)}
+.in.nm{width:132px}
+textarea{width:100%;min-height:132px;resize:vertical;background:var(--soft);border:1px solid var(--line);
+  border-radius:8px;color:var(--ink);font:12.5px/1.65 var(--mono);padding:8px 10px;margin-top:2px}
+textarea:focus{outline:none;border-color:var(--blue-l)}
+textarea::placeholder,.in::placeholder{color:var(--ink-3)}
+.ghd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ghd b{font-size:13px;color:var(--ink)}
+.meta{font-size:11.5px;color:var(--ink-3);font-family:var(--mono)}
+.meta.warn{color:var(--amber)}
+.planrow{display:flex;flex-wrap:wrap;gap:5px;margin:-4px 0 9px}
+.pc{font-size:10.5px;font-family:var(--mono);color:var(--ink-3);border:1px solid var(--line);
+  background:var(--soft);border-radius:999px;padding:1px 7px;line-height:16px}
+.pc.w{color:var(--amber);border-color:rgba(214,158,46,.45)}
+.pc.d{opacity:.62}
+.selbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px;padding:8px 12px;
+  border:1px solid rgba(78,155,232,.45);background:rgba(78,155,232,.09);border-radius:10px;font-size:12px}
+.selbar.hidden{display:none}
+.selbar b{font-size:12.5px;color:var(--ink)}
+.card.folded{padding-bottom:10px}
+.card.folded .ghd{margin-bottom:6px}
+.card.folded .planrow{margin-bottom:0}
+.selck{width:14px;height:14px;flex:0 0 auto;cursor:pointer;accent-color:#4e9be8}
+.srow{display:flex;align-items:flex-start;gap:10px;margin-bottom:7px}
+.srow>.lb{width:56px;flex:0 0 56px;line-height:22px;color:var(--ink-2)}
+.slots{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.slot{position:relative;width:66px;height:66px;flex:0 0 66px;background:var(--soft);
+  border:1px dashed var(--line-hover);border-radius:8px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;overflow:hidden}
+.slot:hover{border-color:var(--blue-l);background:rgba(78,155,232,.08)}
+.slot.filled{border-style:solid;border-color:var(--line-hover)}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot .plus{font-size:15px;color:var(--ink-3)}
+.slot .fn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:10px;line-height:1.2;color:var(--ink-2);padding:13px 4px 4px;word-break:break-all}
+.slot .tag{position:absolute;left:4px;bottom:3px;font-size:10px;color:var(--ink-3);background:rgba(22,24,29,.78);
+  padding:0 3px;border-radius:4px}
+.slot.filled .tag{color:var(--green)}
+.slot.busy .tag{color:var(--blue)}
+.slot.err .tag{color:var(--red)}
+.slot .x{position:absolute;right:2px;top:1px;width:16px;height:16px;line-height:14px;text-align:center;
+  font-size:12px;color:var(--ink-3);background:rgba(22,24,29,.8);border-radius:50%}
+.slot .x:hover{color:var(--red)}
+/* 拖拽：已填充的槽可拖，同类槽之间互换/搬移 */
+.slot[draggable="true"]{cursor:grab}
+.slot.dragging{opacity:.32}
+.slot.dnd-over{outline:2px dashed var(--blue);outline-offset:-2px;background:var(--blue-s)}
+/* 素材存档选择器：input/ 里的老素材直接挑，不用每次重传 */
+.pk-mask{position:fixed;inset:0;background:rgba(8,9,12,.62);z-index:60;display:flex;align-items:center;justify-content:center}
+.pk-mask.hidden{display:none}
+.pk-box{width:min(760px,94vw);max-height:82vh;display:flex;flex-direction:column;background:var(--panel);
+  border:1px solid var(--line-hover);border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.pk-hd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pk-hd .in{width:180px}
+.pk-list{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;overflow:auto}
+.pk-item{width:104px;border:1px solid var(--line);border-radius:8px;padding:6px;cursor:pointer;background:var(--soft)}
+.pk-item:hover{border-color:var(--blue-l);background:rgba(78,155,232,.08)}
+.pk-item .th{height:62px;border-radius:6px;overflow:hidden;background:var(--bg);display:flex;align-items:center;
+  justify-content:center;font-size:18px;color:var(--ink-3)}
+.pk-item .th img{width:100%;height:100%;object-fit:cover}
+.pk-item .nm{font-size:10.5px;line-height:1.25;margin-top:4px;color:var(--ink-2);word-break:break-all;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pk-item.wide{width:136px}
+.pk-item.wide .nm{-webkit-line-clamp:3}
+.pk-item .sz{font-size:10px;color:var(--ink-3);font-family:var(--mono)}
+.pk-empty{padding:18px 4px;color:var(--ink-3);font-size:12px;line-height:1.7}
+.pk-scope{display:inline-flex;gap:4px;margin-right:2px}
+.pk-scope .chip{font-size:11px;padding:3px 9px;border:1px solid var(--line);background:var(--soft);
+  color:var(--ink-3);border-radius:999px;cursor:pointer}
+.pk-scope .chip.on{border-color:var(--blue-l);background:rgba(78,155,232,.16);color:var(--ink)}
+.pk-item .src{position:absolute;top:4px;left:4px;font-size:9.5px;padding:1px 5px;border-radius:4px;
+  background:rgba(0,0,0,.55);color:#cfd8e3;font-family:var(--mono)}
+.pk-item{position:relative}
+.ck{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);cursor:pointer;
+  border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:4px 9px}
+.ck input{accent-color:var(--blue);margin:0}
+.foot{display:flex;gap:10px;margin-top:6px}
+.planrows{display:flex;flex-direction:column;gap:4px}
+.planrow{display:flex;align-items:baseline;gap:9px;font-size:12px;color:var(--ink-2);border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:5px 9px;flex-wrap:wrap}
+.planrow b{color:var(--ink);font-weight:600}
+.planrow .pn{font-family:ui-monospace,Consolas,monospace;color:var(--blue);flex:0 0 auto}
+.planrow .pw{color:var(--amber,#b45309);font-size:11.5px}
+.planrow .pc{color:var(--green);font-size:11.5px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--green-s);
+  border:1px solid var(--green-l);color:var(--green);padding:7px 16px;border-radius:9px;font-size:12.5px;
+  opacity:0;transition:opacity .18s;pointer-events:none}
+.toast.on{opacity:1}
+#atRefMenu{position:fixed;z-index:9998;min-width:196px;max-width:300px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 14px 34px rgba(15,23,42,.22);display:none}
+#atRefMenu.on{display:block}
+#atRefMenu .atref-hd{font-size:10.5px;color:var(--ink-3);padding:5px 8px 6px;letter-spacing:.02em}
+#atRefMenu .atref-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;cursor:pointer;font-size:12px;color:var(--ink)}
+#atRefMenu .atref-item:hover,#atRefMenu .atref-item.act{background:var(--blue-s)}
+#atRefMenu .atref-tag{font-family:ui-monospace,Consolas,monospace;color:var(--blue);font-size:11.5px;flex:0 0 auto}
+#atRefMenu .atref-name{color:var(--ink-3);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#atRefMenu .atref-foot{border-top:1px solid var(--line);margin-top:4px;padding:5px 8px 3px;font-size:10.5px;color:var(--ink-3);line-height:1.45}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <h1>素材组</h1>
+    <span class="chip">每组 = 一次提交 · 独立图/视频/音频 · 独立词 · 独立秒数</span>
+    <span class="sp"></span>
+    <button class="btn" id="btnAdd">+ 添加素材组</button>
+    <button class="btn" id="btnPlan">🧮 先算一遍</button>
+    <button class="btn" id="btnRun">串行接力跑</button>
+    <button class="btn pri" id="btnAll">导出全部</button>
+    <button class="btn dg" id="btnClear">清空</button>
+  </div>
+
+  <div class="selbar hidden" id="selBar">
+    <b id="selN">已选 0 组</b>
+    <span class="sp"></span>
+    <button class="btn" id="btnSelFold">折起选中</button>
+    <button class="btn" id="btnSelPickImg" title="挑一个素材，挂到每个选中组的第一个空参考图槽">批量挂图</button>
+    <button class="btn" id="btnSelPickVid" title="挑一个素材，挂到每个选中组的第一个空参考视频槽">批量挂视频</button>
+    <button class="btn" id="btnSelPickAud" title="挑一个素材，挂到每个选中组的第一个空参考音频槽">批量挂音频</button>
+    <button class="btn" id="btnSelClear">清选</button>
+    <button class="btn dg" id="btnSelDel">删除选中</button>
+  </div>
+
+  <div class="card">
+    <div class="t">全局共用段 <span class="chip">每组最前面原样带上，留空就不带</span></div>
+    <textarea id="q" style="min-height:78px" placeholder="凡是每组都要说一遍、内容又完全一样的，都写这里（可多行）：画质/风格、声音规则、禁止项…… 场景、人物、镜头、道具写在各组里。"></textarea>
+    <div class="rowh" style="margin-top:6px">
+      <span class="lb">步数</span><b class="mono" id="qSteps" style="font-size:13px;color:var(--ink)">—</b>
+      <span class="hint">按主页面「H3 生视频」的步数走（0 = 自动选用 LoRA），这里只显示不用填；模型 / 尺寸 / 音频 / 种子也取主页面</span>
+    </div>
+    <div class="rowh" style="margin-top:6px">
+      <span class="lb">统一时长</span>
+      <input class="in sm" id="qSecAll" inputmode="decimal" placeholder="秒" style="width:72px">
+      <button class="btn" id="btnSecAll">全部设为</button>
+      <span class="hint">一次改完所有组的秒数（夹在 2.96–21.96s 之间），再单独微调某组；素材和提示词不动</span>
+    </div>
+    <div class="rowh" style="margin-top:6px">
+      <span class="lb">整链合计</span><span class="meta" id="qSum">—</span>
+      <span class="hint">按各组当前秒数逐组算；超推荐窗 / 超硬上限 / 没挂素材的组单独点出来</span>
+    </div>
+    <div class="rowh" style="margin-top:6px">
+      <span class="lb">组模板</span>
+      <select class="in sm" id="tplSel" style="min-width:168px"><option value="">（还没有模板）</option></select>
+      <button class="btn" id="btnTplAdd">从模板建组</button>
+      <button class="btn" id="btnTplDel">删模板</button>
+      <span class="hint">模板连素材一起存（名称 + 路径 + 预览），下次开新片直接建一组；存在工程 data/ 里，换机器照样在</span>
+    </div>
+    <div class="hint" style="margin-top:5px">窗帧数 / 重叠帧数 不用填：每组整段就是一窗（window-frames = 本组帧数、overlap 0），段长限定 71–527 帧（2.96–21.96s，按 15+8k 网格吸附）；超过 207 帧（8.63s）只给依从性提示，超过 21.96s 请拆组。CFG 固定 1.0，denoise 固定 0.45。素材选完即上传，导出带真实路径。</div>
+  </div>
+
+  <div class="card" id="planCard" style="display:none">
+    <div class="t">先算一遍 <span class="chip">按主页面当前参数逐组核算，不占显卡、不入队</span>
+      <button class="btn" id="btnPlanClose" style="margin-left:auto;padding:3px 9px;font-size:11.5px">收起</button></div>
+    <div class="hint" id="planHead" style="margin:2px 0 6px">—</div>
+    <div class="planrows" id="planRows"></div>
+  </div>
+
+  <div id="list"></div>
+  <div class="foot"><button class="btn pri" id="btnAdd2">+ 添加素材组</button></div>
+</div>
+
+<input type="file" id="fImg" accept="image/*" style="display:none">
+<input type="file" id="fImgs" accept="image/*" multiple style="display:none">
+<input type="file" id="fVid" accept="video/*" style="display:none">
+<input type="file" id="fAud" accept="audio/*" style="display:none">
+<div class="toast" id="toast"></div>
+
+<div class="pk-mask hidden" id="pkMask">
+  <div class="pk-box">
+    <div class="pk-hd"><b id="pkTitle">从素材存档选</b>
+      <span class="sp" style="flex:1"></span>
+      <span class="pk-scope" id="pkScope" hidden>
+        <button class="chip on" data-scope="archive" type="button">存档</button>
+        <button class="chip" data-scope="all" type="button">产物</button>
+      </span>
+      <input class="in sm" id="pkQ" placeholder="按文件名筛">
+      <button class="btn" onclick="closePick()">关闭</button></div>
+    <div class="pk-list" id="pkList"></div>
+  </div>
+</div>
+
+<script>
+var LS = 'pighoush_tela_groups_v3';
+var FPS = 24, DENOISE = 0.45;
+var WIN_REC = 207, WIN_HARD = 527, MIN_FRAMES = 71;   /* 8.63s 推荐窗 / 21.96s RoPE 硬上限 / 2.96s 最小窗 */
+var N_REF = 9, N_VID = 3, N_AUD = 3;
+var CARRY_CHOICES = [5, 22, 39, 56];
+var state = { q: '', steps: 4, groups: [] };
+var cur = { gi: 0, kind: 'ref', si: 0 };
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+  return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+function short(n) { n = String(n || ''); return n.length > 13 ? n.slice(0, 11) + '…' : n; }
+function pad(n, k) { var a = new Array(k).fill(null); (n || []).slice(0, k).forEach(function (v, i) { a[i] = v; }); return a; }
+function refCap(n) { return n <= 2 ? '0.92mp' : '0.5mp'; }
+
+function snapGrid(n) {
+  /* 秒/帧 → 合法帧数：15+8k 向上取整（和后端 paths.snap_frames 同一条），再夹进本页可用的 [MIN_FRAMES, WIN_HARD] */
+  var raw = Math.max(Math.round(Number(n) || 0), 15);
+  var v = 15 + Math.max(0, Math.ceil((raw - 15) / 8)) * 8;
+  if (v < MIN_FRAMES) v = MIN_FRAMES;
+  if (v > WIN_HARD) v = WIN_HARD;
+  return v;
+}
+function clampFrames(raw) {
+  var f = snapGrid(Math.round(Number(raw) || MIN_FRAMES));
+  if (f < MIN_FRAMES) f = MIN_FRAMES;
+  if (f > WIN_HARD) f = WIN_HARD;
+  return f;
+}
+
+/* 素材组一段 = 一个窗：window-frames 取本组总帧数、overlap 0（0 是合法值，表示不重叠）。
+   段长被夹在 71–527 帧（2.96–21.96s，15+8k 网格）；超过 207 帧（8.63s）只提示依从性风险，不分窗。
+   多窗滑窗交由主页面「视频参数 · 长视频窗口」，此处不做第二套规划，避免口径不一致。 */
+function bestPlan(frames) {
+  return { wf: frames, wo: 0, k: 1, stride: 0, cover: frames, tail: 0, score: 0 };
+}
+
+function planOf(sec) {
+  var want = Math.round((Number(sec) || 0) * FPS);
+  var frames = clampFrames(want);
+  var p = bestPlan(frames);
+  p.frames = frames; p.want = want;
+  p.clamped = want > WIN_HARD;
+  p.raised = want > 0 && want < MIN_FRAMES;
+  return p;
+}
+
+function nextName() {
+  /* 组名补齐空号：现有 组1、组2 就补 组3；只有 组1、组3 时也补 组2，不留窟窿 */
+  var used = {};
+  var max = 0;
+  state.groups.forEach(function (g) {
+    var n = String(g.name || '').trim();
+    used[n] = 1;
+    var m = /^组(\d+)$/.exec(n);
+    if (m) max = Math.max(max, Number(m[1]));
+  });
+  var i = max + 1;
+  while (used['组' + i]) i += 1;
+  return '组' + i;
+}
+
+/* 按模板建组时用模板名做组名：没重名就直接用，重名才往后加序号（不叫「xx 副本」） */
+function freeName(base) {
+  var stem = String(base || '组').trim() || '组';
+  var used = {};
+  state.groups.forEach(function (g) { used[String(g.name || '')] = 1; });
+  if (!used[stem]) return stem;
+  var i = 2;
+  while (used[stem + ' ' + i]) i += 1;
+  return stem + ' ' + i;
+}
+
+function newGroup() {
+  return { name: nextName(), sec: 8, link: true, mode: 'first', carry: 22, fuse: false, prompt: '',
+    refs: pad([], N_REF), vids: pad([], N_VID), auds: pad([], N_AUD) };
+}
+
+function metaText(p) {
+  var t = p.frames + ' 帧 · ' + (p.frames / FPS).toFixed(2) + 's · 一窗一拍';
+  if (p.frames > WIN_REC) t += ' · 超推荐窗宽 ' + WIN_REC + ' 帧';
+  if (p.clamped) t += ' · 已锁 ' + (WIN_HARD / FPS).toFixed(2) + 's 上限';
+  if (p.raised) t += ' · 已抬到最小 ' + (MIN_FRAMES / FPS).toFixed(2) + 's';
+  return t;
+}
+
+/* 卡片上那排小结论：帧数 / 窗数 / 会不会超限 / 接力从哪来 / 挂了几样素材。
+   跟顶部「先算一遍」同一套口径（planOf），不另立算法。 */
+function planChips(g, gi) {
+  var p = planOf(g.sec), out = [];
+  out.push({ t: '帧 ' + p.frames, k: '' });
+  out.push({ t: p.k + ' 窗 · ' + (p.frames / FPS).toFixed(2) + 's', k: '' });
+  if (p.frames > WIN_REC) out.push({ t: '超推荐窗 ' + WIN_REC, k: 'w' });
+  if (p.clamped) out.push({ t: '已锁 ' + (WIN_HARD / FPS).toFixed(2) + 's', k: 'w' });
+  if (p.raised) out.push({ t: '已抬到最小', k: 'w' });
+  out.push({ t: gi === 0 ? '起始组' : ((g.link === false) ? '不接上组'
+      : ('接上组 · ' + ((g.mode === 'ref') ? '末帧参考' : '首帧条件'))),
+    k: (gi > 0 && g.link === false) ? 'd' : '' });
+  var nr = g.refs.filter(Boolean).length, nv = g.vids.filter(Boolean).length, na = g.auds.filter(Boolean).length;
+  var bits = [];
+  if (nr) bits.push('图 ' + nr);
+  if (nv) bits.push('视 ' + nv);
+  if (na) bits.push('音 ' + na);
+  out.push({ t: bits.length ? ('素材 ' + bits.join(' / ')) : '纯提示词', k: bits.length ? '' : 'd' });
+  return out.map(function (c) {
+    return '<span class="pc' + (c.k ? ' ' + c.k : '') + '">' + esc(c.t) + '</span>';
+  }).join('');
+}
+
+function paintSum() {
+  var el = document.getElementById('qSum');
+  if (!el) return;
+  if (!state.groups.length) { el.textContent = '还没有素材组'; el.className = 'meta'; return; }
+  var frames = 0, over = 0, hard = 0, bare = 0;
+  state.groups.forEach(function (g) {
+    var p = planOf(g.sec);
+    frames += p.frames;
+    if (p.frames > WIN_REC) over += 1;
+    if (p.clamped) hard += 1;
+    if (!(g.refs.some(Boolean) || g.vids.some(Boolean) || g.auds.some(Boolean))) bare += 1;
+  });
+  var t = state.groups.length + ' 组 · 合计 ' + frames + ' 帧 · ' + (frames / FPS).toFixed(2) + 's';
+  if (over) t += ' · 超推荐窗 ' + over + ' 组';
+  if (hard) t += ' · 锁在上限 ' + hard + ' 组';
+  if (bare) t += ' · 纯提示词 ' + bare + ' 组';
+  el.textContent = t;
+  el.className = 'meta' + ((over || hard) ? ' warn' : '');
+}
+
+/* 批量选择条：勾了组才出现；删/移/换顺序后序号会漂，一律清掉重来 */
+function paintSel() {
+  var bar = document.getElementById('selBar');
+  var n = selList().length;
+  if (bar) bar.classList.toggle('hidden', n === 0);
+  var el = document.getElementById('selN');
+  if (el) el.textContent = '已选 ' + n + ' 组';
+}
+function dropViewState() { FOLD = {}; SEL = {}; }
+function bindSel() {
+  var g = function (id) { return document.getElementById(id); };
+  g('btnSelClear').onclick = function () { SEL = {}; render(); };
+  g('btnSelFold').onclick = function () {
+    var l = selList();
+    if (!l.length) return toast('先勾几组');
+    l.forEach(function (i) { FOLD[i] = 1; });
+    SEL = {};
+    render();
+    toast('已折起 ' + l.length + ' 组');
+  };
+  g('btnSelPickImg').onclick = function () { openPickMulti('ref'); };
+  g('btnSelPickVid').onclick = function () { openPickMulti('vid'); };
+  g('btnSelPickAud').onclick = function () { openPickMulti('aud'); };
+  g('btnSelDel').onclick = function () {
+    var l = selList();
+    if (!l.length) return toast('先勾几组');
+    if (!confirm('删除选中的 ' + l.length + ' 组（组 ' + l.map(function (i) { return i + 1; }).join('、') + '）？')) return;
+    l.slice().sort(function (a, b) { return b - a; }).forEach(function (i) { state.groups.splice(i, 1); });
+    dropViewState();
+    if (!state.groups.length) state.groups = [newGroup()];
+    render(); save();
+    toast('已删除 ' + l.length + ' 组');
+  };
+}
+
+function slotsHTML(g, kind) {
+  var list = kind === 'ref' ? g.refs : (kind === 'vid' ? g.vids : g.auds);
+  var max = kind === 'ref' ? N_REF : (kind === 'vid' ? N_VID : N_AUD);
+  var lab = kind === 'ref' ? '图片' : (kind === 'vid' ? '视频' : '音频');
+  var out = '';
+  for (var i = 0; i < max; i++) {
+    var r = list[i];
+    var cls = 'slot' + (r ? ' filled' : '');
+    if (r && r.up) cls += ' busy';
+    if (r && r.err) cls += ' err';
+    var inner = !r ? '<span class="plus">+</span>'
+      : ((r.url && kind === 'ref') ? '<img src="' + esc(r.url) + '" alt="">' : '<span class="fn">' + esc(short(r.name)) + '</span>');
+    var tag = (r && r.up) ? '上传中…' : (lab + (i + 1));
+    out += '<div class="' + cls + '" data-kind="' + kind + '" data-si="' + i + '" draggable="' + (r ? 'true' : 'false') + '">' + inner +
+      '<span class="tag">' + tag + '</span>' +
+      (r ? '<span class="x" data-xk="' + kind + '" data-x="' + i + '">×</span>' : '') + '</div>';
+  }
+  return out;
+}
+
+var FOLD = {};   /* 本机视图状态：哪几组折起来了（只跟这台机器有关，不落后端） */
+var SEL = {};    /* 批量操作选中的组序号 */
+
+function cardHTML(g, gi) {
+  var p = planOf(g.sec);
+  var warn = p.frames > WIN_REC || p.clamped;
+  var folded = !!FOLD[gi];
+  var head = '<div class="ghd">' +
+    '<input type="checkbox" class="selck" data-sel="1"' + (SEL[gi] ? ' checked' : '') +
+    ' title="选中这一组：顶部会出现批量操作">' +
+    '<b>组 ' + (gi + 1) + '</b>' +
+    '<input class="in nm" data-f="name" value="' + esc(g.name) + '">' +
+    '<span class="lb">时长</span><input class="in sm" data-f="sec" value="' + g.sec + '"><span class="lb">秒</span>' +
+    '<span class="meta' + (warn ? ' warn' : '') + '">' + esc(metaText(p)) + '</span>' +
+    '<span class="sp"></span>' +
+    '<button class="btn" data-fold="1" title="折起 / 展开这一组">' + (folded ? '展开' : '折起') + '</button>' +
+    (gi > 0 ? '<button class="btn" data-mv="-1" title="上移一组">↑</button>' : '') +
+    (gi < state.groups.length - 1 ? '<button class="btn" data-mv="1" title="下移一组">↓</button>' : '') +
+    '<button class="btn dg" data-del="1">删除</button></div>';
+  var chips = '<div class="planrow" data-plan="' + gi + '">' + planChips(g, gi) + '</div>';
+  if (folded) return '<div class="card folded" data-gi="' + gi + '">' + head + chips + '</div>';
+  return '<div class="card" data-gi="' + gi + '">' + head + chips +
+
+    '<div class="srow"><span class="lb">参考图</span><div class="slots">' + slotsHTML(g, 'ref') + '</div>' +
+    '<button class="btn" data-many="1">+ 增加参考图</button>' +
+    '<button class="btn" data-pick="ref" title="从素材存档（input/）里挑已有文件，填进这一排的空槽">存档</button>' +
+    '<button class="btn" data-frame="1" title="从历史成片里取最后一帧，当这一组的参考图">取末帧</button></div>' +
+    '<div class="srow"><span class="lb">参考视频</span><div class="slots">' + slotsHTML(g, 'vid') + '</div>' +
+    '<button class="btn" data-pick="vid" title="从素材存档（input/）里挑已有文件，填进这一排的空槽">存档</button></div>' +
+    '<div class="srow"><span class="lb">参考音频</span><div class="slots">' + slotsHTML(g, 'aud') + '</div>' +
+    '<button class="btn" data-pick="aud" title="从素材存档（input/）里挑已有文件，填进这一排的空槽">存档</button></div>' +
+
+    '<div class="rowh" style="margin-top:2px">' +
+    (gi > 0
+      ? '<label class="ck"><input type="checkbox" data-f="link"' + (g.link ? ' checked' : '') + '>接上一组</label>' +
+        (g.link
+          ? '<select class="in sm" data-f="mode">' +
+            '<option value="first"' + ((g.mode || 'first') === 'first' ? ' selected' : '') + '>首帧条件（已验证 0.955）</option>' +
+            '<option value="ref"' + (g.mode === 'ref' ? ' selected' : '') + '>末帧参考（旧法 · 会漂）</option>' +
+            '</select>' +
+            (g.mode === 'ref'
+              ? '<span class="lb">取末</span><select class="in sm" data-f="carry">' + CARRY_CHOICES.map(function (n) {
+                  return '<option value="' + n + '"' + (Number(g.carry) === n ? ' selected' : '') + '>' + n + '</option>';
+                }).join('') + '</select><span class="hint">= ' + (Number(g.carry) / FPS).toFixed(2) + ' s</span>'
+              : '<span class="hint">= 取上一组最后一帧，钉住本组开头</span>') +
+            '<span class="sp"></span><label class="ck"><input type="checkbox" data-f="fuse"' + (g.fuse ? ' checked' : '') + '>接缝融合 2 帧</label>'
+          : '<span class="hint">勾上才接力</span>')
+      : '<span class="hint">首组：不用接</span>') +
+    '</div>' +
+
+    '<textarea data-atref="group" data-f="prompt" placeholder="本组提示词：只写这一组发生的事。参考图用 <Picture 1> 指，不写文件名。素材组一组 = 一窗一拍，组内不要用 || 拆拍。输入 @ 可插入本组素材引用">' + esc(g.prompt) + '</textarea>' +
+    '<div class="rowh" style="margin-top:6px"><span class="hint" data-words="1"></span>' +
+    '<span class="sp"></span><button class="btn" data-clone="1" title="整组复制一份，插在本组后面（素材、秒数、接力设置、提示词一起带过去）">克隆这组</button>' +
+    '<button class="btn" data-push="1" title="把本组的秒数与接力设置（首帧/末帧、取末帧数、接缝融合）套到其余各组；素材和提示词不动">设置套到其余组</button>' +
+    '<button class="btn" data-tpl="1" title="把本组（含素材与路径）存成模板，下次开新片直接建一组">存为模板</button>' +
+    '<button class="btn pri" data-copy="1" title="把本组的参数与提示词复制成文本">复制本组文本</button></div>' +
+    '</div>';
+}
+
+function render() {
+  document.getElementById('list').innerHTML = state.groups.map(cardHTML).join('');
+  state.groups.forEach(function (g, i) {
+    var w = document.querySelector('.card[data-gi="' + i + '"] [data-words]');
+    if (w) w.textContent = words(g.prompt);
+  });
+  paintSum();
+  paintSel();
+}
+function words(t) { var n = (String(t || '').match(/[A-Za-z0-9']+/g) || []).length; return n ? (n + ' 词') : ''; }
+
+function packSlot(r) {
+  if (!r) return null;
+  return { name: r.name || '', path: r.path || '', url: (r.url && r.url.indexOf('blob:') !== 0) ? (r.url || '') : '' };
+}
+
+/* 素材组与组模板落后端 data/groups.json：换机器、换浏览器、清缓存都还在。
+   本机 localStorage 只剩两个用处：首屏先用缓存垫一下、老数据一次性迁上去。 */
+var _dbReady = false, _localOnly = false, _pushTimer = 0, _pushBusy = false, _pushAgain = false;
+
+function docPay() {
+  return { q: state.q, steps: state.steps, templates: TPL,
+    groups: state.groups.map(function (g) {
+      return { name: g.name, sec: g.sec, link: g.link, mode: (g.mode || 'first'), carry: g.carry, fuse: !!g.fuse, prompt: g.prompt,
+        refs: g.refs.map(packSlot), vids: g.vids.map(packSlot), auds: g.auds.map(packSlot) };
+    }) };
+}
+function save() {
+  var pay = docPay();
+  try { localStorage.setItem(LS, JSON.stringify(pay)); } catch (e) {}
+  if (!_dbReady || _localOnly) return;      /* 没跟后端握上手之前只存本机，免得拿空档盖掉服务端 */
+  clearTimeout(_pushTimer);
+  _pushTimer = setTimeout(pushNow, 250);
+}
+function pushNow() {
+  if (_pushBusy) { _pushAgain = true; return; }
+  _pushBusy = true;
+  fetch('/api/groups', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(docPay()) })
+    .catch(function () {})
+    .then(function () { _pushBusy = false; if (_pushAgain) { _pushAgain = false; pushNow(); } });
+}
+function applyDoc(d) {
+  if (!d || !d.groups) return false;
+  state.q = d.q || '';
+  state.steps = Number(d.steps) || 4;
+  state.groups = d.groups.map(function (g) {
+    function rev(arr, n) {
+      return pad((arr || []).map(function (x) {
+        if (!x) return null;
+        if (typeof x === 'string') return x ? { name: x, path: '', url: '' } : null;
+        return { name: x.name || '', path: x.path || '', url: (x.url && x.url.indexOf('blob:') !== 0) ? (x.url || '') : '' };
+      }), n);
+    }
+    return { name: g.name || '', sec: g.sec || 8, link: g.link !== false, mode: (g && g.mode) || 'first', carry: g.carry || 22, fuse: !!g.fuse, prompt: g.prompt || '',
+      refs: rev(g.refs, N_REF), vids: rev(g.vids, N_VID), auds: rev(g.auds, N_AUD) };
+  });
+  if (Array.isArray(d.templates)) TPL = d.templates;
+  return true;
+}
+function load() {
+  try {
+    TPL = JSON.parse(localStorage.getItem(TPL_KEY) || '[]') || [];
+    if (!Array.isArray(TPL)) TPL = [];
+  } catch (e) { TPL = []; }
+  try { return applyDoc(JSON.parse(localStorage.getItem(LS) || 'null')); } catch (e) { return false; }
+}
+function syncFromServer() {
+  fetch('/api/groups', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var srv = (d && Array.isArray(d.groups)) ? d.groups : [];
+      _dbReady = true;
+      if (srv.length) {                     /* 后端有货：以后端为准 */
+        applyDoc(d);
+        bindTop(); render(); tplPaint();
+        return;
+      }
+      pushNow();                            /* 后端还空：把本机这份（含模板）迁上去 */
+      tplPaint();
+    })
+    .catch(function () { _localOnly = true; _dbReady = true; });
+}
+
+function exportOne(gi) {
+  var g = state.groups[gi], p = planOf(g.sec);
+  var steps = Number(state.steps);
+  if (!Number.isFinite(steps) || steps < 0) steps = 0;
+  var imgs = g.refs.filter(Boolean), vids = g.vids.filter(Boolean), auds = g.auds.filter(Boolean);
+  var refArgs = [], refNotes = [], miss = [], warn = [];
+
+  imgs.forEach(function (r, i) {
+    refNotes.push('图片' + (i + 1) + ' ' + r.name);
+    if (r.path) refArgs.push('--ref "' + r.path + ':' + refCap(imgs.length) + '"');
+    else miss.push('图片' + (i + 1) + ' ' + r.name);
+  });
+  vids.forEach(function (r, i) {
+    refNotes.push('视频' + (i + 1) + ' ' + r.name);
+    if (r.path) refArgs.push('--ref "' + r.path + '"');
+    else miss.push('视频' + (i + 1) + ' ' + r.name);
+  });
+  auds.forEach(function (r, i) {
+    refNotes.push('音频' + (i + 1) + ' ' + r.name);
+    if (r.path) refArgs.push('--ref "' + r.path + '"');
+    else miss.push('音频' + (i + 1) + ' ' + r.name);
+  });
+
+  var tags = imgs.map(function (_, i) { return '<Picture ' + (i + 1) + '>'; });
+  var head = state.q.trim() ? state.q.trim() + '\n' : '';
+  var tagLine = (tags.length && !/<picture/i.test(head + g.prompt)) ? tags.join(' ') + '\n' : '';
+
+  if (p.frames > WIN_REC) warn.push('单窗 ' + p.frames + ' 帧超过推荐 ' + WIN_REC + ' 帧（8.63s）：低步数下依从性可能下降');
+  if (auds.length > 1) warn.push('多条参考音频：引擎只认单条音轨，导出按 --audio generate 走');
+
+  var args = '--frames ' + p.frames + ' --window-frames ' + p.wf + ' --window-overlap ' + p.wo + ' --cfg 1.0';
+  if (steps > 0) args += ' --steps ' + steps;   /* 0 = 自动选用 LoRA，与主页面一致，不写 --steps */
+  if (refArgs.length) args += ' ' + refArgs.join(' ');
+
+  return { text: head + tagLine + 'TAKE 1. ' + (g.prompt.trim() || '[本组词还没写]'), args: args,
+    refs: refNotes, vids: [], auds: [], miss: miss, warn: warn,
+    used: { imgs: imgs.length, vids: vids.length, auds: auds.length },
+    guide: (gi > 0 && g.link), mode: (g.mode || 'first'), carry: Number(g.carry) || 22, fuse: !!g.fuse,
+    p: p, name: g.name };
+}
+
+function blockText(o) {
+  var t = o.text + '\n\n# tela\n' + o.args + '\n';
+  if (o.refs.length) t += '# refs: ' + o.refs.join(' | ') + '\n';
+  if (o.vids.length) t += '# video: ' + o.vids.join(' | ') + '\n';
+  if (o.auds.length) t += '# audio: ' + o.auds.join(' | ') + '\n';
+  if (o.miss.length) t += '# 未上传成功（导出缺路径）: ' + o.miss.join('、') + '\n';
+  o.warn.forEach(function (w) { t += '# warn: ' + w + '\n'; });
+  if (o.guide && o.mode === 'ref') t += '# guide: --ref 上一组末' + o.carry + '帧.mp4（取末 ' + (o.carry / FPS).toFixed(2) + 's，接缝 SSIM≈0.78，会漂）\n';
+  if (o.guide && o.mode !== 'ref') t += '# guide: --first-frame 上一组末帧.png（首帧条件，需 hybrid 模型，接缝 SSIM≈0.955）\n';
+  if (o.guide && o.fuse) t += '# fuse: 拼片时接缝溶 2 帧（ffmpeg，不改生成结果）\n';
+  t += '# note: 模型 / 尺寸 / 音频 / 种子等其余参数取主页面当前设置\n';
+  return t;
+}
+
+function exportAll() {
+  return state.groups.map(function (g, i) {
+    var o = exportOne(i);
+    return '=== 组 ' + (i + 1) + ' · ' + o.name + ' · ' + (o.p.frames / FPS).toFixed(2) + 's ===\n' + blockText(o);
+  }).join('\n');
+}
+
+/* 串行接力跑：把组计划发给主页面，由主页面用当前参数组装 VideoGenReq 提交，
+   后端逐组跑完自动抽末帧喂下一组。新标签页打开时没有主页面参数，只提示不提交。 */
+function chainPayload() {
+  var errs = [], groups = [];
+  state.groups.forEach(function (g, i) {
+    var tag = '第 ' + (i + 1) + ' 组' + (g.name ? '（' + g.name + '）' : '');
+    if (!String(g.prompt || '').trim()) errs.push(tag + '没写提示词');
+    var lastIdx = -1;
+    (g.refs || []).forEach(function (s, si) { if (s) lastIdx = si; });
+    var refs = [], hole = 0, noPath = 0;
+    (g.refs || []).forEach(function (s, si) {
+      if (si > lastIdx) return;
+      if (!s) { hole++; return; }
+      if (!s.path) { noPath++; return; }
+      refs.push(s.path);
+    });
+    if (hole) errs.push(tag + '参考图槽位中间是空的（后面还有图），请把后面的往前挪，否则 <Picture N> 会错位');
+    if (noPath) errs.push(tag + '有 ' + noPath + ' 个素材还没上传成功');
+    var vid = (g.vids || []).filter(function (s) { return s && s.path; })[0];
+    var auds = (g.auds || []).filter(function (s) { return s && s.path; }).map(function (s) { return s.path; });
+    groups.push({
+      name: g.name || ('组' + (i + 1)),
+      prompt: (state.q.trim() ? state.q.trim() + '\n' : '') + String(g.prompt || '').trim(),
+      seconds: planOf(g.sec).frames / FPS,
+      refs: refs,
+      video_ref: vid ? vid.path : '',
+      audio_refs: auds,
+      link: g.link !== false
+    });
+  });
+  return { groups: groups, errs: errs };
+}
+
+function runChain() {
+  if (!state.groups.length) return toast('还没有素材组');
+  if (!(window.parent && window.parent !== window)) {
+    return toast('串行跑要在主页面的素材组弹层里点：新标签页拿不到主页面的模型与采样参数');
+  }
+  var pack = chainPayload();
+  if (pack.errs.length) return toast(pack.errs.slice(0, 2).join('；'));
+  var btn = document.getElementById('btnRun');
+  btn.disabled = true; btn.textContent = '排队中…';
+  window.parent.postMessage({ type: 'pighoush-groups-chain', groups: pack.groups }, '*');
+  setTimeout(function () {
+    if (!btn.disabled) return;
+    btn.disabled = false; btn.textContent = '串行接力跑';
+  }, 6000);
+}
+
+/* 先算一遍：把组计划交给主页面，由它按当前模型/采样参数 dry_run 一遍再回传 */
+function planChain() {
+  if (!state.groups.length) return toast('还没有素材组');
+  if (!(window.parent && window.parent !== window)) {
+    return toast('先算一遍要在主页面的素材组弹层里点：要拿主页面当前的模型与采样参数');
+  }
+  var pack = chainPayload();
+  if (pack.errs.length) return toast(pack.errs.slice(0, 2).join('；'));
+  var btn = document.getElementById('btnPlan');
+  btn.disabled = true; btn.textContent = '🧮 核算中…';
+  var card = document.getElementById('planCard');
+  card.style.display = '';
+  document.getElementById('planHead').textContent = '正在按主页面当前参数逐组核算…';
+  document.getElementById('planRows').innerHTML = '';
+  state.planTimer = setTimeout(function () {
+    btn.disabled = false; btn.textContent = '🧮 先算一遍';
+    document.getElementById('planHead').textContent = '主页面没回话：先确认主页面开着、并且切在「H3 生视频」页';
+  }, 20000);
+  window.parent.postMessage({ type: 'pighoush-groups-chain-plan', groups: pack.groups }, '*');
+}
+
+function renderPlan(d) {
+  var btn = document.getElementById('btnPlan');
+  if (state.planTimer) { clearTimeout(state.planTimer); state.planTimer = 0; }
+  btn.disabled = false; btn.textContent = '🧮 先算一遍';
+  var card = document.getElementById('planCard');
+  card.style.display = '';
+  var head = document.getElementById('planHead');
+  var rows = document.getElementById('planRows');
+  rows.innerHTML = '';
+  if (!d.ok || !d.plan) {
+    head.textContent = '没算成：' + (d.msg || '主页面没响应');
+    return;
+  }
+  var p = d.plan || {};
+  var steps = p.steps || [];
+  var warns = 0;
+  steps.forEach(function (s) { warns += (s.warn_msgs || s.warnings || []).length; });
+  head.textContent = '共 ' + (p.count || steps.length) + ' 组 · 合计 '
+    + (Number(p.seconds_total) || 0).toFixed(2) + 's / ' + (p.frames_total || 0) + ' 帧'
+    + (warns ? ' · ' + warns + ' 条提醒（不拦提交，看着改）' : ' · 没有提醒，可以直接排');
+  steps.forEach(function (s) {
+    var el = document.createElement('div');
+    el.className = 'planrow';
+    var parts = [];
+    parts.push('<span class="pn">' + s.index + '</span>');
+    parts.push('<b>' + (Number(s.seconds) || 0).toFixed(2) + 's</b>');
+    parts.push('<span>' + (s.frames || 0) + ' 帧</span>');
+    parts.push('<span class="mono">' + (s.size || '—') + '</span>');
+    if (s.assets) parts.push('<span>参考图 ' + s.assets + ' 张</span>');
+    parts.push(s.carry_in ? '<span class="pc">接上一组末帧</span>' : '<span>' + (s.index === 1 ? '独立起跑' : '不接力') + '</span>');
+    (s.warn_msgs && s.warn_msgs.length ? s.warn_msgs : []).forEach(function (m) {
+      if (m) parts.push('<span class="pw">' + m + '</span>');
+    });
+    el.innerHTML = parts.join('');
+    rows.appendChild(el);
+  });
+}
+
+window.addEventListener('message', function (e) {
+  var d = e.data || {};
+  if (d.type === 'pighoush-groups-steps') {
+    var n = Math.round(Number(d.steps));
+    if (Number.isFinite(n) && n >= 0 && n <= 60) {
+      state.steps = n;
+      var el = document.getElementById('qSteps');
+      if (el) el.textContent = stepsLabel(n);
+      save();
+    }
+    return;
+  }
+  if (d.type === 'pighoush-groups-chain-plan-ack') { renderPlan(d); return; }
+  if (d.type !== 'pighoush-groups-chain-ack') return;
+  var btn = document.getElementById('btnRun');
+  if (btn) { btn.disabled = false; btn.textContent = '串行接力跑'; }
+  toast(d.ok ? ('已入队：' + (d.msg || '')) : ('没跑起来：' + (d.msg || '主页面没响应')));
+});
+
+/* ---- 步数：只显示主页面设置，这一层不再单独填 ---- */
+function stepsLabel(n) {
+  n = Number(n);
+  return (Number.isFinite(n) && n > 0) ? String(Math.round(n)) : '0（自动）';
+}
+function askHomeSteps() {
+  if (!(window.parent && window.parent !== window)) return;
+  try { window.parent.postMessage({ type: 'pighoush-groups-steps-req' }, '*'); } catch (e) {}
+}
+
+/* ---- 素材槽拖拽：同类槽互换 / 跨组搬移，顺序自动紧凑，<Picture N> 跟着重排 ---- */
+var dndSrc = null;
+function slotArr(g, kind) { return kind === 'ref' ? g.refs : (kind === 'vid' ? g.vids : g.auds); }
+function slotMaxN(kind) { return kind === 'ref' ? N_REF : (kind === 'vid' ? N_VID : N_AUD); }
+function slotKindLab(kind) { return kind === 'ref' ? '图片' : (kind === 'vid' ? '视频' : '音频'); }
+function slotToList(arr, kind) {
+  var out = (arr || []).filter(Boolean);
+  while (out.length < slotMaxN(kind)) out.push(null);
+  return out;
+}
+function writeSlots(g, kind, arr) {
+  var t = slotArr(g, kind);
+  for (var i = 0; i < t.length; i++) t[i] = (arr && arr[i]) ? arr[i] : null;
+}
+function moveSlot(from, to) {
+  if (from.kind !== to.kind) { toast('只能同类拖：图片↔图片 / 视频↔视频 / 音频↔音频'); return false; }
+  var sg = state.groups[from.gi], tg = state.groups[to.gi];
+  if (!sg || !tg) return false;
+  if (from.gi === to.gi && from.si === to.si) return false;
+  var sa = slotArr(sg, from.kind).slice(), ta = slotArr(tg, to.kind).slice();
+  var item = sa[from.si];
+  if (!item) return false;
+  if (from.gi === to.gi) {
+    var tgt = ta[to.si] || null;
+    ta[to.si] = item; ta[from.si] = tgt;          /* 有则互换，空则把源位腾空后紧凑 */
+    writeSlots(sg, from.kind, slotToList(ta, from.kind));
+  } else {
+    var other = ta[to.si] || null;
+    ta[to.si] = item; sa[from.si] = other;        /* 跨组：目标位的旧素材回填到源位，谁都不丢 */
+    writeSlots(sg, from.kind, slotToList(sa, from.kind));
+    writeSlots(tg, to.kind, slotToList(ta, to.kind));
+  }
+  render(); save();
+  toast('已把 组' + (from.gi + 1) + ' ' + slotKindLab(from.kind) + (from.si + 1) + ' → 组' + (to.gi + 1) +
+        ' ' + slotKindLab(to.kind) + (to.si + 1) + (from.kind === 'ref' ? '（<Picture N> 顺序已重排）' : ''));
+  return true;
+}
+function bindDnD() {
+  var list = document.getElementById('list');
+  function clearMarks() {
+    [].forEach.call(list.querySelectorAll('.slot.dragging, .slot.dnd-over'), function (s) {
+      s.classList.remove('dragging'); s.classList.remove('dnd-over');
+    });
+  }
+  list.addEventListener('dragstart', function (e) {
+    var slot = e.target.closest('.slot');
+    if (!slot) return;
+    if (slot.getAttribute('draggable') !== 'true') { e.preventDefault(); return; }
+    var card = slot.closest('.card[data-gi]');
+    if (!card) return;
+    dndSrc = { gi: +card.getAttribute('data-gi'), kind: slot.getAttribute('data-kind'), si: +slot.getAttribute('data-si') };
+    try {
+      e.dataTransfer.setData('text/plain', 'slot:' + dndSrc.gi + ':' + dndSrc.kind + ':' + dndSrc.si);
+      e.dataTransfer.effectAllowed = 'move';
+    } catch (err) {}
+    slot.classList.add('dragging');
+  });
+  list.addEventListener('dragend', function () { dndSrc = null; window._slotDragTs = Date.now(); clearMarks(); });
+  list.addEventListener('dragover', function (e) {
+    var slot = e.target.closest('.slot');
+    if (!slot || !dndSrc) return;
+    if (slot.getAttribute('data-kind') !== dndSrc.kind) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    if (!slot.classList.contains('dnd-over')) { clearMarks(); slot.classList.add('dnd-over'); }
+  });
+  list.addEventListener('dragleave', function (e) {
+    var slot = e.target.closest('.slot');
+    if (slot) slot.classList.remove('dnd-over');
+  });
+  list.addEventListener('drop', function (e) {
+    var slot = e.target.closest('.slot');
+    if (!slot || !dndSrc) return;
+    e.preventDefault(); e.stopPropagation();
+    var card = slot.closest('.card[data-gi]');
+    if (card) moveSlot(dndSrc, { gi: +card.getAttribute('data-gi'), kind: slot.getAttribute('data-kind'), si: +slot.getAttribute('data-si') });
+    dndSrc = null; window._slotDragTs = Date.now(); clearMarks();
+  });
+}
+
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('on'); }, 1600);
+}
+function copy(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast('已复制'); }, function () { fallback(text); });
+  } else fallback(text);
+}
+function fallback(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast('已复制'); } catch (e) { toast('复制失败，请手动选'); }
+  document.body.removeChild(ta);
+}
+
+/* ---- 素材存档：input/ 里已有的文件直接挑，不用每次重传 ---- */
+var pkTarget = { gi: -1, kind: 'ref' };
+var PK_KIND = { ref: 'image', vid: 'video', aud: 'audio' };
+var pkMode = 'archive';       /* archive=存档文件 / frame=从历史成片取末帧 */
+var pkScope = 'archive';      /* archive=存档+上传 / all=再把产物目录也列上 */
+var PK_SRC_LAB = { input: '存档', uploads: '旧上传', images: '产物图', videos: '成片', upscaled: '超分', audio: '音频' };
+
+function paintScope() {
+  var bar = document.getElementById('pkScope');
+  if (!bar) return;
+  bar.hidden = (pkMode === 'frame');
+  [].forEach.call(bar.querySelectorAll('[data-scope]'), function (b) {
+    b.classList.toggle('on', b.getAttribute('data-scope') === pkScope);
+  });
+}
+
+function openPick(gi, kind, mode) {
+  var g = state.groups[gi];
+  if (!g) return;
+  if (!slotArr(g, kind).some(function (x) { return !x; })) {
+    return toast('组' + (gi + 1) + ' 这一排已经满了：先删一个或拖到别的组');
+  }
+  pkMode = mode || 'archive';
+  pkScope = 'archive';
+  pkTarget = { gi: gi, kind: kind };
+  var m = document.getElementById('pkMask');
+  document.getElementById('pkTitle').textContent = (pkMode === 'frame' ? '取末帧 · 组' : '素材 · 组') +
+    (gi + 1) + ' 的' + slotKindLab(kind);
+  document.getElementById('pkQ').value = '';
+  document.getElementById('pkQ').placeholder = (pkMode === 'frame' ? '按成片名筛' : '按文件名筛');
+  paintScope();
+  m.classList.remove('hidden');
+  loadPick('');
+  document.getElementById('pkQ').focus();
+}
+
+/* 批量挂素材：选中的每个组各填一个空槽，挑一次就全挂上 */
+function selList() {
+  return Object.keys(SEL).filter(function (k) { return SEL[k]; }).map(Number)
+    .filter(function (i) { return !!state.groups[i]; }).sort(function (a, b) { return a - b; });
+}
+function openPickMulti(kind) {
+  var list = selList();
+  if (!list.length) return toast('先勾几组');
+  var anyFree = list.some(function (i) {
+    return slotArr(state.groups[i], kind).some(function (x) { return !x; });
+  });
+  if (!anyFree) return toast('选中的组这一排都满了');
+  pkMode = 'archive';
+  pkScope = 'archive';
+  pkTarget = { gi: -1, kind: kind, multi: list };
+  document.getElementById('pkTitle').textContent = '批量挂' + slotKindLab(kind) + ' · 选中 ' + list.length + ' 组';
+  document.getElementById('pkQ').value = '';
+  document.getElementById('pkQ').placeholder = '按文件名筛';
+  paintScope();
+  document.getElementById('pkMask').classList.remove('hidden');
+  loadPick('');
+  document.getElementById('pkQ').focus();
+}
+function closePick() {
+  var m = document.getElementById('pkMask');
+  if (m) m.classList.add('hidden');
+  pkMode = 'archive';
+  pkTarget = { gi: -1, kind: 'ref' };
+}
+function loadPick(q) {
+  var box = document.getElementById('pkList');
+  if (!box) return;
+  if (pkMode === 'frame') return loadFrameList(q || '');
+  box.innerHTML = '<div class="pk-empty">正在读素材存档…</div>';
+  var url = '/api/input?kind=' + encodeURIComponent(PK_KIND[pkTarget.kind] || '') +
+    '&q=' + encodeURIComponent(q || '') + '&scope=' + encodeURIComponent(pkScope);
+  fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    var items = (d && d.items) || [];
+    if (!items.length) {
+      box.innerHTML = (pkScope === 'all'
+        ? '<div class="pk-empty">产物目录里也没有这个类型的文件。</div>'
+        : '<div class="pk-empty">存档里还没有这个类型的素材。<br>' +
+          '点空槽上传一次，文件就进 <code class="mono">input/</code>，下次(含换机器)点这里直接选。<br>' +
+          '之前跑出来的成片、末帧、超分图在「产物」那一栏。</div>');
+      return;
+    }
+    box.innerHTML = items.map(function (x, i) {
+      var th = (x.kind === 'image')
+        ? '<img src="' + esc(x.url) + '" alt="">'
+        : (x.kind === 'video' ? '🎬' : '🎵');
+      var lab = PK_SRC_LAB[x.src] || '';
+      return '<div class="pk-item" data-pi="' + i + '" title="' + esc(x.path) + '">' +
+        (lab ? '<span class="src">' + esc(lab) + '</span>' : '') +
+        '<div class="th">' + th + '</div><div class="nm">' + esc(x.name) + '</div>' +
+        '<div class="sz">' + (x.size_mb || 0) + ' MB · ' + esc(x.mtime) + '</div></div>';
+    }).join('');
+    [].forEach.call(box.querySelectorAll('.pk-item'), function (el) {
+      el.addEventListener('click', function () { placeFromArchive(items[Number(el.getAttribute('data-pi'))]); });
+    });
+  }).catch(function () {
+    box.innerHTML = '<div class="pk-empty">素材存档读不出来（后端没应）</div>';
+  });
+}
+function placeFromArchive(item) {
+  if (!item) return;
+  var val = { name: item.name, path: item.path || '', url: item.url || '' };
+  if (pkTarget.multi && pkTarget.multi.length) {          /* 批量：每组建一个空槽 */
+    var done = 0, full = 0;
+    pkTarget.multi.forEach(function (i) {
+      var g = state.groups[i];
+      if (!g) return;
+      var arr = slotArr(g, pkTarget.kind);
+      var at = arr.findIndex(function (x) { return !x; });
+      if (at < 0) { full += 1; return; }
+      arr[at] = { name: val.name, path: val.path, url: val.url };
+      done += 1;
+    });
+    render(); save();
+    toast('已把 ' + short(item.name) + ' 挂到 ' + done + ' 组' + (full ? '（' + full + ' 组已满跳过）' : ''));
+    return;
+  }
+  if (pkTarget.gi < 0) return;
+  var g = state.groups[pkTarget.gi];
+  if (!g) return;
+  var arr = slotArr(g, pkTarget.kind);
+  var at = arr.findIndex(function (x) { return !x; });
+  if (at < 0) { toast('这一排已经满了'); return; }
+  arr[at] = val;
+  render(); save();
+  toast('已放 组' + (pkTarget.gi + 1) + ' ' + slotKindLab(pkTarget.kind) + (at + 1) + '：' + short(item.name));
+  if (!arr.some(function (x) { return !x; })) closePick();
+}
+
+/* 从历史成片取最后一帧当参考图：接上一次的片子往下拍时最常用 */
+function loadFrameList(q) {
+  var box = document.getElementById('pkList');
+  if (!box) return;
+  box.innerHTML = '<div class="pk-empty">正在读历史成片…</div>';
+  fetch('/api/history?kind=video&limit=200', { cache: 'no-store' })
+    .then(function (r) { return r.json(); }).then(function (d) {
+      var key = String(q || '').toLowerCase();
+      var items = ((d && d.items) || []).filter(function (x) {
+        return !key || String(x.out_name || x.output_name || '').toLowerCase().indexOf(key) >= 0;
+      });
+      if (!items.length) {
+        box.innerHTML = '<div class="pk-empty">历史里还没有成片。先跑一条，末帧就能拿来当参考图。</div>';
+        return;
+      }
+      box.innerHTML = items.map(function (x, i) {
+        var raw = String(x.out_name || x.output_name || '');
+        var lab = raw.replace(/^(vid|up2x|merged|img)_/i, '').replace(/\.[a-z0-9]+$/i, '');
+        return '<div class="pk-item wide" data-pi="' + i + '" title="' + esc(x.out_path || '') + '">' +
+          '<div class="th">🎞</div><div class="nm">' + esc(lab) + '</div>' +
+          '<div class="sz">' + esc(x.created_at || '') + ' · ' + esc(x.elapsed_text || '') + '</div></div>';
+      }).join('');
+      [].forEach.call(box.querySelectorAll('.pk-item'), function (el) {
+        el.addEventListener('click', function () { takeFrame(items[Number(el.getAttribute('data-pi'))]); });
+      });
+    }).catch(function () {
+      box.innerHTML = '<div class="pk-empty">历史读不出来（后端没应）</div>';
+    });
+}
+function takeFrame(item) {
+  if (!item || pkTarget.gi < 0) return;
+  var box = document.getElementById('pkList');
+  var name = item.out_name || item.output_name || '';
+  var path = item.out_path || '';
+  if (box) box.innerHTML = '<div class="pk-empty">正在抽末帧：' + esc(short(name)) + '…</div>';
+  fetch('/api/extract-last-frame', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: path, kind: 'video' })
+  }).then(function (r) {
+    return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status)); return j; });
+  }).then(function (j) {
+    placeFromArchive({ name: j.name, path: j.path, url: j.url || '' });
+  }).catch(function (e) {
+    if (box) box.innerHTML = '<div class="pk-empty">抽末帧失败：' + esc(e.message) + '</div>';
+    toast('抽末帧失败：' + e.message);
+  });
+}
+
+/* 选完即上传：拿到后端绝对路径，导出才能直接跑；失败保留本地预览并标红。 */
+function putSlot(host, key, idx, file, previewUrl) {
+  host[key][idx] = { name: file.name, path: '', url: previewUrl || '', up: true };
+  render(); save();
+  var fd = new FormData();
+  fd.append('file', file, file.name);
+  fetch('/api/upload', { method: 'POST', body: fd }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (j) {
+    host[key][idx] = { name: j.orig_name || file.name, path: j.path || '', url: j.url || previewUrl || '', up: false };
+    render(); save();
+  }).catch(function (e) {
+    host[key][idx] = { name: file.name, path: '', url: previewUrl || '', up: false, err: true };
+    render(); save();
+    toast('上传失败：' + e.message + '（导出会缺这一条的路径）');
+  });
+}
+
+function bindTop() {
+  var q = document.getElementById('q');
+  q.value = state.q;
+  q.oninput = function () { state.q = q.value; save(); };
+  var st = document.getElementById('qSteps');
+  st.textContent = stepsLabel(state.steps);
+  askHomeSteps();
+  document.getElementById('btnAdd').onclick = addGroup;
+  document.getElementById('btnAdd2').onclick = addGroup;
+  /* 统一时长：先按 2.96–21.96s 夹紧再写，夹过就在提示里说明，免得用户以为没生效 */
+  var secAll = document.getElementById('qSecAll');
+  var applySecAll = function () {
+    if (!state.groups.length) return toast('还没有素材组');
+    var want = Number(secAll.value);
+    if (!Number.isFinite(want) || want <= 0) return toast('先填个秒数，比如 5');
+    var min = MIN_FRAMES / FPS, max = WIN_HARD / FPS;
+    var sec = Math.min(max, Math.max(min, want));
+    state.groups.forEach(function (g) { g.sec = Math.round(sec * 100) / 100; });
+    render(); save();
+    var msg = '已把 ' + state.groups.length + ' 组都设为 ' + sec.toFixed(2) + ' 秒';
+    if (Math.abs(sec - want) > 0.001) msg += '（单组只能 ' + min.toFixed(2) + '–' + max.toFixed(2) + 's，已夹紧）';
+    toast(msg);
+  };
+  document.getElementById('btnSecAll').onclick = applySecAll;
+  secAll.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); applySecAll(); } };
+  tplPaint();
+  document.getElementById('btnTplAdd').onclick = addGroupFromTemplate;
+  document.getElementById('btnTplDel').onclick = delTemplate;
+  document.getElementById('btnRun').onclick = runChain;
+document.getElementById('btnPlan').onclick = planChain;
+document.getElementById('btnPlanClose').onclick = function () {
+  document.getElementById('planCard').style.display = 'none';
+};
+  document.getElementById('btnAll').onclick = function () {
+    if (!state.groups.length) return toast('还没有素材组');
+    copy(exportAll());
+  };
+  document.getElementById('btnClear').onclick = function () {
+    if (!confirm('清空全部素材组？')) return;
+    state.groups = [newGroup()]; render(); save(); toast('已清空');
+  };
+}
+
+function refreshMeta() {
+  state.groups.forEach(function (g, i) {
+    var p = planOf(g.sec), m = document.querySelector('.card[data-gi="' + i + '"] .meta');
+    if (m) {
+      m.textContent = metaText(p);
+      var warn = p.frames > WIN_REC || p.clamped;
+      m.className = 'meta' + (warn ? ' warn' : '');
+    }
+    var pl = document.querySelector('.card[data-gi="' + i + '"] [data-plan]');
+    if (pl) pl.innerHTML = planChips(g, i);
+  });
+  paintSum();
+}
+
+function addGroup() {
+  state.groups.push(newGroup());
+  render(); save();
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+/* 克隆：整组深拷一份插在原组后面。素材槽按值复制（name/path/url 各带一份），
+   所以复制完改新组换图，不会动到原来那组；上传中的 blob 预览也照抄，路径仍指向同一个已上传文件 */
+function copySlotForClone(r) {
+  if (!r) return null;
+  return { name: r.name || '', path: r.path || '', url: r.url || '' };
+}
+function cloneName(base) {
+  var stem = String(base || '组').replace(/ *副本\d*$/, '') || '组';
+  var used = {};
+  state.groups.forEach(function (g) { used[String(g.name || '')] = 1; });
+  var name = stem + ' 副本', n = 2;
+  while (used[name]) { name = stem + ' 副本' + n; n += 1; }
+  return name;
+}
+/* 设置下发：把本组的秒数与接力设置套到其余各组。素材、提示词、组名一律不动——
+   这三样本来就要一组一组单独写，套过去只会把内容冲掉 */
+function pushGroupSettings(gi) {
+  var src = state.groups[gi];
+  if (!src) return;
+  var others = state.groups.length - 1;
+  if (others <= 0) return toast('只有一组，没有别的组可套');
+  var sec = src.sec;
+  var mode = (src.mode || 'first') === 'ref' ? '末帧参考' : '首帧条件';
+  var lines = ['把组 ' + (gi + 1) + ' 的设置套到另外 ' + others + ' 组：', '· 时长 ' + sec + ' 秒'];
+  /* 首组的 link 只是"不用接"，不代表别的组也不接，所以这一项不从首组下发 */
+  if (gi > 0) {
+    lines.push('· 接力 ' + ((src.link === false) ? '不接' : (mode + '、取末 ' + (Number(src.carry) || 22) + ' 帧')));
+  } else {
+    lines.push('· 接力 各自保持（首组没有接力开关）');
+  }
+  lines.push('· 接缝融合 ' + (src.fuse ? '开' : '关'), '', '素材、提示词、组名不动。');
+  if (!confirm(lines.join('\n'))) return;
+  state.groups.forEach(function (g, i) {
+    if (i === gi) return;
+    g.sec = sec;
+    g.mode = src.mode || 'first';
+    g.carry = Number(src.carry) || 22;
+    g.fuse = !!src.fuse;
+    if (gi > 0 && i > 0) g.link = src.link !== false;   /* 首组那份 link 没有意义，不往下传 */
+  });
+  render(); save();
+  toast('已把组 ' + (gi + 1) + ' 的设置套到其余 ' + others + ' 组');
+}
+
+/* 组模板：连素材一起存（名称 + 路径 + 预览地址），下次开新片直接建一组。
+   跟素材组本体一起落后端 data/groups.json，换机器照样在；本机 localStorage 留一份备份。 */
+var TPL_KEY = 'pighoush_tela_group_tpl_v1';
+var TPL = [];
+
+function tplList() { return TPL; }
+function tplStore(list) {
+  TPL = Array.isArray(list) ? list : [];
+  try { localStorage.setItem(TPL_KEY, JSON.stringify(TPL)); } catch (e) {}
+}
+function tplPaint() {
+  var sel = document.getElementById('tplSel');
+  if (!sel) return;
+  var list = tplList();
+  if (!list.length) { sel.innerHTML = '<option value="">（还没有模板）</option>'; return; }
+  sel.innerHTML = list.map(function (t) {
+    var n = (t.refs || []).filter(Boolean).length + (t.vids || []).filter(Boolean).length + (t.auds || []).filter(Boolean).length;
+    return '<option value="' + esc(t.name) + '">' + esc(t.name) + ' · ' + t.sec + 's · ' + n + ' 个素材</option>';
+  }).join('');
+}
+function saveGroupAsTemplate(gi) {
+  var g = state.groups[gi];
+  if (!g) return;
+  var name = prompt('模板名（从模板建组时按这个名字找）', g.name || ('模板' + (tplList().length + 1)));
+  if (name === null) return;
+  name = String(name).trim() || ('模板' + (tplList().length + 1));
+  var tpl = {
+    name: name, sec: g.sec, link: g.link !== false, mode: g.mode || 'first', carry: Number(g.carry) || 22,
+    fuse: !!g.fuse, prompt: g.prompt || '', saved: Date.now(),
+    refs: (g.refs || []).map(copySlotForClone), vids: (g.vids || []).map(copySlotForClone), auds: (g.auds || []).map(copySlotForClone)
+  };
+  var list = tplList(), at = -1;
+  list.forEach(function (t, i) { if (t.name === name) at = i; });
+  if (at >= 0) {
+    if (!confirm('已有同名模板「' + name + '」，覆盖它？')) return;
+    list[at] = tpl;
+  } else {
+    list.push(tpl);
+  }
+  tplStore(list); tplPaint(); save();
+  var n = tpl.refs.filter(Boolean).length + tpl.vids.filter(Boolean).length + tpl.auds.filter(Boolean).length;
+  toast('已存为模板「' + name + '」，带 ' + n + ' 个素材');
+}
+function addGroupFromTemplate() {
+  var sel = document.getElementById('tplSel');
+  var name = sel && sel.value;
+  if (!name) return toast('先选一个模板，或者先把某组「存为模板」');
+  var tpl = null;
+  tplList().forEach(function (t) { if (t.name === name) tpl = t; });
+  if (!tpl) return toast('这个模板已经不存在了');
+  var g = {
+    name: freeName(tpl.name), sec: tpl.sec || 8, link: tpl.link !== false, mode: tpl.mode || 'first',
+    carry: Number(tpl.carry) || 22, fuse: !!tpl.fuse, prompt: tpl.prompt || '',
+    refs: pad((tpl.refs || []).map(copySlotForClone), N_REF),
+    vids: pad((tpl.vids || []).map(copySlotForClone), N_VID),
+    auds: pad((tpl.auds || []).map(copySlotForClone), N_AUD)
+  };
+  state.groups.push(g);
+  render(); save();
+  toast('已按模板「' + name + '」建了一组：' + g.name);
+}
+function delTemplate() {
+  var sel = document.getElementById('tplSel');
+  var name = sel && sel.value;
+  if (!name) return toast('先选一个要删的模板');
+  if (!confirm('删掉模板「' + name + '」？（素材组本体不受影响）')) return;
+  tplStore(tplList().filter(function (t) { return t.name !== name; }));
+  tplPaint(); save();
+  toast('已删模板「' + name + '」');
+}
+
+function cloneGroup(gi) {
+  var src = state.groups[gi];
+  if (!src) return;
+  var copy = {
+    name: cloneName(src.name), sec: src.sec, link: src.link, mode: src.mode || 'first',
+    carry: src.carry, fuse: !!src.fuse, prompt: src.prompt,
+    refs: src.refs.map(copySlotForClone), vids: src.vids.map(copySlotForClone), auds: src.auds.map(copySlotForClone)
+  };
+  /* 插到本组已有副本的最后面：连点两次是 副本、副本2 顺着排，不会顶着原组倒序堆 */
+  var stem = String(src.name || '').replace(/ *副本\d*$/, '');
+  var at = gi + 1;
+  while (at < state.groups.length) {
+    if (String(state.groups[at].name || '').replace(/ *副本\d*$/, '') !== stem) break;
+    at += 1;
+  }
+  state.groups.splice(at, 0, copy);
+  dropViewState();
+  render(); save();
+  toast('已克隆为「' + copy.name + '」，插在组 ' + (gi + 1) + ' 后面');
+}
+
+function bindList() {
+  var list = document.getElementById('list');
+  list.addEventListener('input', function (e) {
+    var el = e.target, card = el.closest('.card[data-gi]');
+    if (!card) return;
+    var gi = +card.getAttribute('data-gi'), g = state.groups[gi], f = el.getAttribute('data-f');
+    if (f === 'name') g.name = el.value;
+    else if (f === 'sec') {
+      var sec = Number(el.value);
+      if (Number.isFinite(sec) && sec > WIN_HARD / FPS) {
+        sec = WIN_HARD / FPS; el.value = sec;
+        toast('单组最长 ' + sec.toFixed(2) + 's（RoPE 硬上限 ' + WIN_HARD + ' 帧），再长请拆组');
+      }
+      g.sec = el.value; refreshMeta();
+    }
+    else if (f === 'link') g.link = el.checked;
+    else if (f === 'carry') g.carry = Number(el.value) || 22;
+    else if (f === 'mode') { g.mode = el.value === 'ref' ? 'ref' : 'first'; render(); }
+    else if (f === 'fuse') g.fuse = el.checked;
+    else if (f === 'prompt') { g.prompt = el.value; var w = card.querySelector('[data-words]'); if (w) w.textContent = words(el.value); refreshMeta(); }
+    save();
+  });
+  list.addEventListener('click', function (e) {
+    var card = e.target.closest('.card[data-gi]');
+    if (!card) return;
+    var gi = +card.getAttribute('data-gi'), g = state.groups[gi];
+
+    var x = e.target.closest('[data-x]');
+    if (x) {
+      var kk = x.getAttribute('data-xk'), ii = +x.getAttribute('data-x');
+      if (kk === 'ref') g.refs[ii] = null; else if (kk === 'vid') g.vids[ii] = null; else g.auds[ii] = null;
+      render(); save(); return;
+    }
+    var mv = e.target.closest('[data-mv]');
+    if (mv) {
+      var d = +mv.getAttribute('data-mv'), j = gi + d;
+      if (j >= 0 && j < state.groups.length) {
+        var tmp = state.groups[gi]; state.groups[gi] = state.groups[j]; state.groups[j] = tmp;
+        dropViewState();
+        render(); save();
+      }
+      return;
+    }
+    if (e.target.closest('[data-del]')) {
+      if (!confirm('删除组 ' + (gi + 1) + '？')) return;
+      state.groups.splice(gi, 1); dropViewState(); render(); save(); return;
+    }
+    if (e.target.closest('[data-fold]')) {
+      if (FOLD[gi]) delete FOLD[gi]; else FOLD[gi] = 1;
+      render(); return;
+    }
+    if (e.target.closest('[data-copy]')) { copy(blockText(exportOne(gi))); return; }
+    if (e.target.closest('[data-clone]')) { cloneGroup(gi); return; }
+    if (e.target.closest('[data-push]')) { pushGroupSettings(gi); return; }
+    if (e.target.closest('[data-tpl]')) { saveGroupAsTemplate(gi); return; }
+    if (e.target.closest('[data-many]')) { cur.gi = gi; document.getElementById('fImgs').click(); return; }
+    var pick = e.target.closest('[data-pick]');
+    if (pick) { openPick(gi, pick.getAttribute('data-pick')); return; }
+    if (e.target.closest('[data-frame]')) { openPick(gi, 'ref', 'frame'); return; }
+
+    var slot = e.target.closest('.slot');
+    if (slot) {
+      if (Date.now() < (window._slotDragTs || 0) + 260) return;   /* 刚拖拽完，别当成点选打开文件框 */
+      cur.gi = gi; cur.kind = slot.getAttribute('data-kind'); cur.si = +slot.getAttribute('data-si');
+      var id = cur.kind === 'ref' ? 'fImg' : (cur.kind === 'vid' ? 'fVid' : 'fAud');
+      document.getElementById(id).click();
+    }
+  });
+  list.addEventListener('change', function (e) {
+    var el = e.target;
+    if (!el.hasAttribute('data-sel')) return;
+    var card = el.closest('.card[data-gi]');
+    if (!card) return;
+    var gi = +card.getAttribute('data-gi');
+    if (el.checked) SEL[gi] = 1; else delete SEL[gi];
+    paintSel();
+  });
+}
+
+function bindFiles() {
+  document.getElementById('fImg').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    var g = state.groups[cur.gi];
+    putSlot(g, 'refs', cur.si, f, URL.createObjectURL(f));
+    e.target.value = '';
+  });
+  document.getElementById('fImgs').addEventListener('change', function (e) {
+    var g = state.groups[cur.gi], fs = Array.prototype.slice.call(e.target.files);
+    if (!fs.length) { e.target.value = ''; return; }
+    var used = g.refs.filter(Boolean).length, take = Math.min(fs.length, Math.max(0, N_REF - used));
+    if (fs.length > take) toast('参考图最多 ' + N_REF + ' 张：本次加入 ' + take + ' 张，其余 ' + (fs.length - take) + ' 张未加');
+    fs.slice(0, take).forEach(function (f) {
+      var idx = 0; while (idx < N_REF && g.refs[idx]) idx++;
+      if (idx >= N_REF) return;
+      putSlot(g, 'refs', idx, f, URL.createObjectURL(f));
+    });
+    e.target.value = '';
+  });
+  document.getElementById('fVid').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    putSlot(state.groups[cur.gi], 'vids', cur.si, f, URL.createObjectURL(f));
+    e.target.value = '';
+  });
+  document.getElementById('fAud').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    putSlot(state.groups[cur.gi], 'auds', cur.si, f, URL.createObjectURL(f));
+    e.target.value = '';
+  });
+}
+
+(function init() {
+  if (!load()) {
+    // 两个默认组要分开建：nextName() 读的是 state.groups，同一行里建两个会都叫「组1」
+    state.groups = [newGroup()];
+    state.groups.push(newGroup());
+  }
+  bindTop(); bindList(); bindFiles(); bindDnD(); bindSel(); render(); tplPaint();
+  syncFromServer();          /* 后端有货就以后端为准，空就把本机这份迁上去 */
+
+  var pkQ = document.getElementById('pkQ');
+  if (pkQ) {
+    var t = 0;
+    pkQ.addEventListener('input', function () {
+      clearTimeout(t);
+      var v = pkQ.value;
+      t = setTimeout(function () { loadPick(v); }, 200);
+    });
+  }
+  var pkScopeEl = document.getElementById('pkScope');
+  if (pkScopeEl) {
+    pkScopeEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-scope]');
+      if (!b) return;
+      pkScope = b.getAttribute('data-scope');
+      paintScope();
+      loadPick(document.getElementById('pkQ').value || '');
+    });
+  }
+  var pkMask = document.getElementById('pkMask');
+  if (pkMask) pkMask.addEventListener('mousedown', function (e) { if (e.target === pkMask) closePick(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { var m = document.getElementById('pkMask'); if (m && !m.classList.contains('hidden')) closePick(); }
+  });
+})();
+/* ===== 提示词 @ 素材引用插入器（组内槽位） ===== */
+var _atRefTarget = null, _atRefAtPos = -1, _atRefGi = -1;
+function _atRefMenuEl() {
+  var m = document.getElementById('atRefMenu');
+  if (!m) { m = document.createElement('div'); m.id = 'atRefMenu'; document.body.appendChild(m); }
+  return m;
+}
+function atRefCands(gi) {
+  var out = [], g = state.groups[gi];
+  if (!g) return out;
+  (g.refs || []).forEach(function (r, i) { if (r) out.push({ tag: '<Picture ' + (i + 1) + '>', name: r.name || '' }); });
+  (g.vids || []).forEach(function (r, i) { if (r) out.push({ tag: '<Video ' + (i + 1) + '>', name: r.name || '' }); });
+  (g.auds || []).forEach(function (r, i) { if (r) out.push({ tag: '<Audio ' + (i + 1) + '>', name: r.name || '' }); });
+  return out;
+}
+function atRefClose() {
+  var m = document.getElementById('atRefMenu');
+  if (m) { m.classList.remove('on'); m.innerHTML = ''; }
+  _atRefTarget = null; _atRefAtPos = -1; _atRefGi = -1;
+}
+function atRefOpen(ta, atPos, gi) {
+  var c = atRefCands(gi), m = _atRefMenuEl();
+  if (!c.length) {
+    atRefClose();
+    toast('组 ' + (gi + 1) + ' 还没挂素材：先在该组放参考图 / 视频 / 音频，再用 @ 引用');
+    return;
+  }
+  m.innerHTML = '<div class="atref-hd">插入本组素材引用（' + c.length + '）</div>'
+    + c.map(function (x, i) {
+        return '<div class="atref-item" data-i="' + i + '"><span class="atref-tag">' + esc(x.tag)
+          + '</span><span class="atref-name">' + esc(x.name) + '</span></div>';
+      }).join('')
+    + '<div class="atref-foot">Esc 或点空白处取消 · 编号即该组槽位角标</div>';
+  m.classList.add('on');
+  var r = ta.getBoundingClientRect();
+  var left = Math.min(r.left, window.innerWidth - m.offsetWidth - 8);
+  var top = r.bottom + 6;
+  if (top + m.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - m.offsetHeight - 6);
+  m.style.left = Math.max(8, left) + 'px';
+  m.style.top = Math.max(8, top) + 'px';
+  _atRefTarget = ta; _atRefAtPos = atPos; _atRefGi = gi;
+  [].forEach.call(m.querySelectorAll('.atref-item'), function (el) {
+    el.addEventListener('mousedown', function (ev) {
+      ev.preventDefault();
+      var x = c[Number(el.getAttribute('data-i'))];
+      atRefInsert(x ? x.tag : '');
+    });
+  });
+}
+function atRefInsert(tag) {
+  var ta = _atRefTarget, at = _atRefAtPos;
+  if (!ta || at < 0 || !tag) { atRefClose(); return; }
+  var v = ta.value;
+  var caret = (ta.selectionStart != null && ta.selectionStart > at) ? ta.selectionStart : at + 1;
+  var ins = tag + ' ';
+  ta.value = v.slice(0, at) + ins + v.slice(caret);
+  var pos = at + ins.length;
+  ta.focus();
+  try { ta.setSelectionRange(pos, pos); } catch (e) {}
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  atRefClose();
+}
+document.addEventListener('input', function (e) {
+  var ta = e.target;
+  if (!ta || !ta.dataset || ta.dataset.atref !== 'group') return;
+  var caret = ta.selectionStart || 0;
+  if (caret > 0 && ta.value.slice(caret - 1, caret) === '@') {
+    var card = ta.closest('.card[data-gi]');
+    atRefOpen(ta, caret - 1, card ? Number(card.getAttribute('data-gi')) : -1);
+    return;
+  }
+  var m = document.getElementById('atRefMenu');
+  if (m && m.classList.contains('on') && _atRefTarget === ta && caret !== _atRefAtPos + 1) atRefClose();
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') atRefClose(); });
+document.addEventListener('mousedown', function (e) {
+  var m = document.getElementById('atRefMenu');
+  if (!m || !m.classList.contains('on')) return;
+  if (m.contains(e.target)) return;
+  atRefClose();
+}, true);
+</script>
+</body>
+</html>

@@ -1,0 +1,371 @@
+"""在线更新：从公开仓库直接取最新代码落到本机。
+
+设计口径（这几条是硬线，改之前先想清楚）：
+- 只覆盖代码与文档白名单，`data/`、`engine/`、`models/`、`input/`、`outputs/`、
+  `.venv`、`.git` 一律不碰，用户的配置、素材、产物、历史都不受影响。
+- 每个要覆盖的文件先备份到 `data/update-backup/<时间戳>/`，中途任何异常按备份回滚。
+- 只认 main 分支快照（仓库没有 tag/release，main 的 pyproject 版本号是唯一稳定的版本来源）。
+- 下载体积与文件数量有上限，压缩包内路径做穿越校验，不信任远端文件名。
+- 更新只写盘，不自动重启：服务跑的是内存里的旧代码，重启后才生效。
+"""
+
+import hashlib
+import io
+import json
+import pathlib
+import re
+import threading
+import time
+import typing
+import urllib.request
+import zipfile
+
+from . import settings
+from .paths import DATA, ROOT
+
+REPO = "PigHoush/PigHoush-Tela"
+BRANCH = "main"
+
+API_COMMIT = f"https://api.github.com/repos/{REPO}/commits/{BRANCH}"
+FEED_COMMIT = f"https://github.com/{REPO}/commits/{BRANCH}.atom"
+RAW_PYPROJECT = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/pyproject.toml"
+ARCHIVE = f"https://codeload.github.com/{REPO}/zip/refs/heads/{BRANCH}"
+BLOB_PAGE = f"https://github.com/{REPO}/blob/{BRANCH}/"
+UA = "PigHoush-Tela-Updater"
+
+# 覆盖范围：代码、文档、工具脚本、测试与 CI；不含任何运行期数据
+ALLOW_DIRS = ("app", "web", "tools", "docs", "tests", ".github")
+ALLOW_ROOT = (
+    "run_tela.py", "requirements.txt", "requirements.lock.txt", "requirements-dev.txt",
+    "pyproject.toml", "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
+    "THIRD-PARTY.md", "LICENSE", ".gitignore", ".gitattributes", ".editorconfig",
+)
+ALLOW_SUFFIX = (".bat",)
+SKIP_PARTS = {"__pycache__", ".fixture", ".venv", ".git", "node_modules"}
+# Windows 脚本要 CRLF，远端压缩包是 LF
+CRLF_SUFFIX = (".bat", ".cmd", ".ps1")
+# 只对文本做换行归一：二进制（png/jpg/mp4/safetensors）里也常有 0x0D 0x0A 字节，
+# 一律转换会把图片写坏，这类文件必须逐字节原样落盘
+TEXT_SUFFIX = (".py", ".pyi", ".html", ".htm", ".js", ".mjs", ".css", ".json", ".md",
+               ".txt", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".lock", ".sh", ".svg")
+DOT_TEXT = (".gitignore", ".gitattributes", ".editorconfig")
+
+MAX_BYTES = 200 * 1024 * 1024      # 压缩包上限
+MAX_FILES = 4000                   # 包内文件数上限
+HTTP_TIMEOUT = 20
+DOWNLOAD_TIMEOUT = 90
+
+STATE_FILE = DATA / "update_state.json"
+BACKUP_ROOT = DATA / "update-backup"
+
+STATE: dict[str, typing.Any] = {
+    "running": False, "stage": "", "done": 0, "total": 0,
+    "error": "", "result": None, "started": 0.0, "finished": 0.0,
+}
+_LOCK = threading.Lock()
+
+
+def _say(stage: str, done: int = 0, total: int = 0) -> None:
+    with _LOCK:
+        STATE["stage"] = stage
+        STATE["done"] = done
+        STATE["total"] = total
+
+
+def _http_get(url: str, timeout: int = HTTP_TIMEOUT, limit: int = MAX_BYTES) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        buf = resp.read(limit + 1)
+    if len(buf) > limit:
+        raise ValueError("下载内容超出体积上限")
+    return buf
+
+
+def version_key(raw: str) -> tuple[int, ...]:
+    """把 "0.14.84" 变成可比较的元组；解析不出主版本号的返回空元组。"""
+    nums = re.findall(r"\d+", str(raw or ""))
+    return tuple(int(n) for n in nums[:6]) if nums else ()
+
+
+def parse_pyproject_version(text: str) -> str:
+    m = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
+    return m.group(1).strip() if m else ""
+
+
+def _parse_feed(raw: bytes) -> dict[str, str]:
+    """提交 Atom 源：免 token、不限流，拿最新一条的 sha / 说明 / 时间。
+
+    先走这条，GitHub API 匿名访问会被限流（403 rate limit），限流时连提交号都拿不到。
+    """
+    text = raw.decode("utf-8", "replace")
+    entry = re.search(r"<entry>(.*?)</entry>", text, re.S)
+    if not entry:
+        raise ValueError("提交源里没有条目")
+    body = entry.group(1)
+    sha = ""
+    m = re.search(r"Grit::Commit/([0-9a-f]{7,40})", body)
+    if m:
+        sha = m.group(1)
+    title = ""
+    m = re.search(r"<title>(.*?)</title>", body, re.S)
+    if m:
+        title = m.group(1).strip().splitlines()[0] if m.group(1).strip() else ""
+    updated = ""
+    m = re.search(r"<updated>(.*?)</updated>", body)
+    if m:
+        updated = m.group(1).strip()
+    if not (sha or title):
+        raise ValueError("提交源条目解析为空")
+    return {"sha": sha, "notes": title, "published_at": updated}
+
+
+def remote_info() -> dict[str, typing.Any]:
+    """远端最新状态：提交号、时间、说明，以及 pyproject 里的版本号。"""
+    out: dict[str, typing.Any] = {
+        "ok": False, "error": "", "sha": "", "commit_url": BLOB_PAGE,
+        "published_at": "", "latest": "", "notes": "", "source": ARCHIVE,
+    }
+    try:
+        got = _parse_feed(_http_get(FEED_COMMIT, limit=2 * 1024 * 1024))
+        out.update(got)
+        if got.get("sha"):
+            out["commit_url"] = f"https://github.com/{REPO}/commit/{got['sha']}"
+        out["ok"] = True
+    except Exception as err:
+        out["error"] = f"{type(err).__name__}: {err}"
+        try:   # 提交源没读到时再问 API 一次（有 token 才稳，没有就继续报错）
+            commit = json.loads(_http_get(API_COMMIT, limit=2 * 1024 * 1024) or b"{}")
+            meta = commit.get("commit") or {}
+            out["sha"] = str(commit.get("sha") or "")
+            out["published_at"] = str((meta.get("author") or {}).get("date") or "")
+            out["notes"] = str(meta.get("message") or "").splitlines()[0] if meta.get("message") else ""
+            if out["sha"]:
+                out["commit_url"] = f"https://github.com/{REPO}/commit/{out['sha']}"
+            out["ok"] = True
+            out["error"] = ""
+        except Exception as err2:
+            out["error"] = f"{out['error']} / {type(err2).__name__}: {err2}"
+    try:
+        out["latest"] = parse_pyproject_version(_http_get(RAW_PYPROJECT, limit=512 * 1024).decode("utf-8", "replace"))
+    except Exception as err:
+        out["error"] = out["error"] or f"{type(err).__name__}: {err}"
+    return out
+
+
+def check() -> dict[str, typing.Any]:
+    """本地与远端对照。has_update 只在远端版本号确实更高时为真。"""
+    local = str(getattr(settings, "VERSION", "") or "")
+    info = remote_info()
+    latest = str(info.get("latest") or "")
+    has_update = bool(version_key(latest) and version_key(latest) > version_key(local))
+    return {"current": local, "latest": latest, "has_update": has_update,
+            "remote": info, "state": status()}
+
+
+def _rel_from_zip(name: str, top: str) -> str:
+    """压缩包条目名 → 工程内相对路径；不合规直接抛错，不做猜测性修正。"""
+    if not name.startswith(top + "/"):
+        raise ValueError(f"压缩包结构不认识：{name}")
+    rel = name[len(top) + 1:].replace("\\", "/")
+    if rel == "" or rel.startswith("/") or ".." in pathlib.PurePosixPath(rel).parts:
+        raise ValueError(f"压缩包里有可疑路径：{name}")
+    return rel
+
+
+def is_allowed(rel: str) -> bool:
+    parts = pathlib.PurePosixPath(rel).parts
+    if any(p in SKIP_PARTS for p in parts):
+        return False
+    if len(parts) == 1:
+        head = parts[0]
+        return head in ALLOW_ROOT or head.endswith(ALLOW_SUFFIX)
+    if parts[0] not in ALLOW_DIRS:
+        return False
+    return pathlib.PurePosixPath(rel).suffix != ".pyc"
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def is_text(rel: str) -> bool:
+    return rel.endswith(TEXT_SUFFIX) or rel.endswith(CRLF_SUFFIX) or rel in DOT_TEXT
+
+
+def _normalize(rel: str, data: bytes, target: pathlib.Path) -> bytes:
+    """换行规则：Windows 脚本一律 CRLF，其余文本跟着目标文件现状走。
+
+    .bat/.cmd/.ps1 强制 CRLF：LF 的 .ps1 在 Windows PowerShell 5.1 下会解析报错
+    （"Missing closing '}'"），LF 的 .bat 会把 if 块拆错。这两类不看本地现状。
+    其它文本：本地是 CRLF 就继续 CRLF，是 LF 就保持 LF，避免整仓变成全文件改动。
+    非文本（png/mp4/safetensors 等）原样返回，里面也有 0x0D 0x0A 字节。
+    """
+    if not is_text(rel):
+        return data
+    lf = data.replace(b"\r\n", b"\n")
+    if rel.endswith(CRLF_SUFFIX):
+        return lf.replace(b"\n", b"\r\n")
+    if target.is_file():
+        try:
+            use_crlf = b"\r\n" in target.read_bytes()
+        except OSError:
+            use_crlf = False
+    else:
+        use_crlf = False
+    return lf.replace(b"\n", b"\r\n") if use_crlf else lf
+
+
+def _same(data: bytes, target: pathlib.Path) -> bool:
+    """逐字节比对。data 已按目标文件的换行规则归一，所以这里不需要再做行尾宽容，
+    否则 LF 的 .ps1 会被判成"没变"而永远修不成 CRLF。"""
+    try:
+        return target.read_bytes() == data
+    except OSError:
+        return False
+
+
+def plan_from_zip(zf: zipfile.ZipFile) -> list[tuple[str, bytes]]:
+    """把压缩包里属于白名单、且与本机内容不同的文件挑出来。"""
+    names = [n for n in zf.namelist() if not n.endswith("/")]
+    if len(names) > MAX_FILES:
+        raise ValueError(f"压缩包文件过多（{len(names)}），不像正常发布包")
+    tops = {n.split("/")[0] for n in names if "/" in n}
+    if len(tops) != 1:
+        raise ValueError("压缩包顶层目录不唯一，拒绝处理")
+    top = tops.pop()
+    picked: list[tuple[str, bytes]] = []
+    for name in names:
+        rel = _rel_from_zip(name, top)
+        if not is_allowed(rel):
+            continue
+        info = zf.getinfo(name)
+        if info.file_size > 8 * 1024 * 1024 * 1024:
+            continue
+        target = ROOT / rel
+        data = _normalize(rel, zf.read(name), target)
+        if _same(data, target):
+            continue   # 内容没变，不备份也不写
+        picked.append((rel, data))
+    return picked
+
+
+def _apply(picked: list[tuple[str, bytes]], stamp: pathlib.Path) -> dict[str, typing.Any]:
+    """备份 + 覆盖，出错按备份回滚。"""
+    done: list[tuple[str, pathlib.Path | None]] = []
+    try:
+        for i, (rel, data) in enumerate(picked, start=1):
+            _say(f"写入 {rel}", i, len(picked))
+            target = ROOT / rel
+            backup: pathlib.Path | None = None
+            if target.is_file():
+                backup = stamp / rel
+                backup.parent.mkdir(parents=True, exist_ok=True)
+                backup.write_bytes(target.read_bytes())
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            done.append((rel, backup))
+    except Exception:
+        for rel, backup in reversed(done):
+            try:
+                if backup is not None:
+                    (ROOT / rel).write_bytes(backup.read_bytes())
+                elif (ROOT / rel).is_file():
+                    (ROOT / rel).unlink()
+            except Exception:
+                pass
+        raise
+    return {"changed": [rel for rel, _ in done], "count": len(done)}
+
+
+def _work() -> None:
+    try:
+        _say("下载仓库压缩包")
+        raw = _http_get(ARCHIVE, timeout=DOWNLOAD_TIMEOUT)
+        _say("解包与比对")
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            picked = plan_from_zip(zf)
+        if not picked:
+            with _LOCK:
+                STATE["result"] = {"count": 0, "changed": [], "backup": "", "restart_required": False}
+                STATE["finished"] = time.time()
+                STATE["running"] = False
+                STATE["stage"] = "已是最新，无需写入"
+            return
+        stamp = BACKUP_ROOT / time.strftime("%Y%m%d-%H%M%S")
+        stamp.mkdir(parents=True, exist_ok=True)
+        got = _apply(picked, stamp)
+        info = remote_info()
+        record = {
+            "previous_version": str(getattr(settings, "VERSION", "") or ""),
+            "version": str(info.get("latest") or ""),
+            "sha": str(info.get("sha") or ""),
+            "applied_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "backup": str(stamp),
+            "changed": got["changed"][:200],
+        }
+        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        STATE_FILE.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+        restart = bool(record["version"]) and version_key(record["version"]) != version_key(record["previous_version"])
+        with _LOCK:
+            STATE["result"] = {"count": got["count"], "changed": got["changed"],
+                               "backup": str(stamp), "record": record, "restart_required": restart}
+            STATE["finished"] = time.time()
+            STATE["running"] = False
+            STATE["stage"] = "写入完成，重启服务后生效" if restart else "写入完成"
+    except Exception as err:
+        with _LOCK:
+            STATE["error"] = f"{type(err).__name__}: {err}"
+            STATE["running"] = False
+            STATE["finished"] = time.time()
+            STATE["stage"] = "失败"
+
+
+def _runtime_busy() -> str:
+    """跑片或下载中不替换代码：引擎子进程正读着这些文件。"""
+    try:
+        from .state import QUEUE, RUNTIME
+        if RUNTIME.snapshot().get("running"):
+            return "正在跑片"
+        if QUEUE.snapshot().get("system_busy"):
+            return "队列正在跑"
+    except Exception:
+        pass
+    try:
+        from . import envfix
+        if envfix.STATE.get("running"):
+            return "正在下载模型"
+    except Exception:
+        pass
+    return ""
+
+
+def start(force: bool = False) -> dict[str, typing.Any]:
+    busy = _runtime_busy()
+    if busy:
+        raise ValueError(f"{busy}，先停下再更新")
+    if not force:
+        info = remote_info()
+        latest = str(info.get("latest") or "")
+        local = str(getattr(settings, "VERSION", "") or "")
+        if version_key(latest) and version_key(latest) < version_key(local):
+            raise ValueError(f"本地 v{local} 比远端 v{latest} 新（本地可能有还没推的改动）；"
+                             "仍要按远端覆盖就勾选强制")
+    with _LOCK:
+        if STATE["running"]:
+            raise ValueError("已经有一次更新在进行")
+        STATE.update({"running": True, "stage": "准备中", "done": 0, "total": 0,
+                      "error": "", "result": None, "started": time.time(), "finished": 0.0})
+    threading.Thread(target=_work, daemon=True).start()
+    return {"ok": True, "started": True}
+
+
+def status() -> dict[str, typing.Any]:
+    with _LOCK:
+        snap = dict(STATE)
+    try:
+        record = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        record = {}
+    snap["record"] = record
+    snap["restart_required"] = bool(record) and str(record.get("version") or "") != str(getattr(settings, "VERSION", "") or "")
+    return snap

@@ -1,0 +1,23 @@
+# 统一换行与二进制标记：仓库内部一律存 LF，Windows 脚本检出成 CRLF。
+# 不加这一层，外面的人用任何编辑器改一行都会被算成整文件改动。
+* text=auto eol=lf
+
+# Windows 批处理必须 CRLF：LF 行尾会让 cmd 把 `if (` 块拆错（实测会把 -ExecutionPolicy 截断）
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制：别让 git 试图做文本转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.mp4 binary
+*.webm binary
+*.wav binary
+*.mp3 binary
+*.zip binary
+*.safetensors binary
+*.dll binary
+*.exe binary

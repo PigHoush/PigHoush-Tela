@@ -1,0 +1,52 @@
+# 只跑「不需要引擎、不需要显存」的那部分：单元测试 + 语法体检 + 路径体检。
+# 冒烟（tests/smoke）要真服务、真引擎、真显卡，放本地跑，不进 CI。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: 单元测试（Python ${{ matrix.python-version }}）
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: 单元测试
+        run: python -m pytest tests/unit -q
+
+      - name: 全量语法编译
+        run: python -m compileall -q app run_tela.py
+
+      - name: 拦截本机绝对路径
+        # 只认「盘符 + 本机目录名」这一种特征（PigHoush / Users），
+        # 不扫 D:\Tela_Models 这类正当示例，也不扫正则里的 Duration:\s*
+        # 全仓都扫（docs 不例外），避免文档里漏掉本机盘符
+        run: |
+          hits=$(git grep -nIE '[A-Za-z]:\\{1,2}(PigHoush|Users)' -- . || true)
+          if [ -n "$hits" ]; then
+            echo "$hits"
+            echo "::error::发现本机盘符路径，请改成仓库相对的写法"
+            exit 1
+          fi

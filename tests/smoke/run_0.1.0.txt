@@ -1,0 +1,16 @@
+PASS S01 首页可打开
+PASS S02 状态首屏五块齐全 + key 脱敏
+PASS S03 任务运行态形状
+PASS S04 版本信息：远端不可达不报错
+PASS S05 命令预览只算不跑
+PASS S06 校验通道：非法窗口帧数必须被诊断出来
+PASS S07 队列快照形状
+PASS S10 历史列表带产物文件名
+PASS S11 历史详情 404 语义
+PASS S12 画廊形状
+PASS S14 配方列表非空且形状正确
+PASS S15 日志全量可读
+PASS S16 分拍规划自洽
+PASS S20 超分状态可查
+
+合计: 14 passed, 0 failed, 0 skipped  @ http://127.0.0.1:17861

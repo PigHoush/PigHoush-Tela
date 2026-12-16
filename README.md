@@ -1,0 +1,199 @@
+# PigHoush Tela
+
+**Windows 本地视频生成工作台（Studio 层）**：把 `tela` 引擎包成一整套能用的界面——参数档、素材组接力、队列、历史、超分、模型体检都在这里，双击一个 bat 就能起。
+
+[![MIT](https://img.shields.io/badge/license-MIT-3da639.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776AB.svg)](https://www.python.org/)
+[![Platform](https://img.shields.io/badge/platform-Windows-0078D4.svg)](#前置条件)
+[![CI](https://github.com/PigHoush/PigHoush-Tela/actions/workflows/ci.yml/badge.svg)](https://github.com/PigHoush/PigHoush-Tela/actions/workflows/ci.yml)
+[![Engine](https://img.shields.io/badge/engine-tela%20·%20BUSL--1.1-orange.svg)](THIRD-PARTY.md)
+[![No build step](https://img.shields.io/badge/frontend-原生%20ES%20模块%20·%20无构建-555.svg)](#目录)
+
+> **没有引擎和模型权重，这个仓库跑不出任何片子。** 前后端、界面、脚本是完整的，服务起得来、界面点得动，但每一次「生成」最后都要调 `engine/tela.exe`；引擎、模型权重、ffmpeg 都不随本仓分发（各按自己条款，见 [`THIRD-PARTY.md`](THIRD-PARTY.md)）。
+>
+> **许可分两层，别混淆：** 本仓代码是 **MIT**；跑片必需的 `tela` 引擎是 **BUSL-1.1**，允许个人/非商业的生产使用，商业使用有单独条件。在公司里用、或者给客户出片之前，先读引擎自己的条款。本仓不随附引擎，也不再许可它。
+
+![主界面：角色替换页，三栏布局（左参数与素材 / 中预览与生成历史 / 右目标参数）](docs/images/main-ui.png)
+
+## 界面
+
+三个页签共用同一套壳：顶栏读机器状态（显卡 / 引擎版本 / 显存 / 内存），中间是参数与素材，底部是操作条。
+
+| H3 生视频（文生 / 单图 / 多参 / 首尾帧） | H3 生图片（原生 4–16MP，6 步直出） |
+|---|---|
+| ![](docs/images/ui-video.png) | ![](docs/images/ui-image.png) |
+
+| 模型体检（用途齐不齐、缺几件、要下多少） | 任务中心（历史 / 队列 / 提示词库） |
+|---|---|
+| ![](docs/images/ui-models.png) | ![](docs/images/ui-center.png) |
+
+![高清超分：RelayVSR 快档与 SeedVR2 重绘两条路，可直接从生成历史里挑成片](docs/images/ui-upscale.png)
+
+## 能做什么
+
+| 面板 | 用户看到什么 / 能做什么 |
+|---|---|
+| **角色替换** | 一张角色图 + 一段原视频，一键换人；双栏 / 拉幕对照，可选 `--ref-mod` 替代角色参考图 |
+| **H3 生视频** | 文生、单图、多参（≤9 图 + 3 视 + 3 音）、首尾帧；6 个自定义参数档，点选即换 |
+| **H3 生图片** | 原生 H3-Image 6 步直出 4–16MP；局部重绘 / 人脸精修，生成后一键送去角色替换或当首帧 |
+| **高清超分** | 已有产物直接超分：RelayVSR ×2 快档，或 SeedVR2 3B 重绘；也能从生成历史里挑 |
+| **生成历史** | 缩略图墙、单张删除、批量删除（全选 / 反选，删进回收站）、素材包导出、打开输出目录 |
+| **任务中心** | 历史 / 队列 / 提示词库三个页签；整条停队列、重跑某条、看分步日志 |
+| **模型体检** | 按用途列出该装的权重，齐 / 缺与待下体积逐条写明；权重目录可关联 / 扫描已有模型目录（只登记不搬文件） |
+| **工坊** | 分镜拆词、整链接力、素材组规划与合并、素材包导出与导回 |
+
+## 前置条件
+
+| 依赖 | 从哪来 | 放哪 |
+|---|---|---|
+| `tela` 引擎（`tela.exe` + `tela.dll` / `h3.dll` + CUDA 运行库） | [sfumato-ai/tela](https://github.com/sfumato-ai/tela) 自行下载，BUSL-1.1 | 项目内 `engine/`，设置页把引擎路径指到 `engine/tela.exe` |
+| 模型权重（checkpoint / LoRA / text encoder / VAE 等） | 各发布方，注意各自许可 | 放在工程目录外任一位置，设置页指过去 |
+| `ffmpeg` / `ffprobe` | 官方构建 | 项目内 `engine/`，或系统 PATH |
+| NVIDIA 显卡 + 对应驱动 | — | 引擎按画幅、帧数、步数吃显存，需求不是一个定值；实际占用看引擎日志里的 VRAM 行 |
+
+`engine/`、模型目录、`data/`、`outputs/`、`input/` 都不入库（`.gitignore` 挡住），换机器要重新指一遍——设置页有一份「换机器还要重指的配置」清单。
+
+## 启动
+
+双击 `启动 PigHoush Tela.bat`：服务没跑就起进程并等它可用，已经在跑就只打开页面；起不来会把错误日志贴在窗口里并停住，不会一闪就没；停服务用 `停止 PigHoush Tela.bat`。
+
+端口写在 `data/settings.json` 的 `port`（默认 17861），启动器、停止脚本、`run_tela.py` 都读这一个值；想临时换端口就设环境变量 `TELA_PORT`（前面三个地方一样认它），平时改端口只改配置文件。
+
+手工起也可以：
+
+```pwsh
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe run_tela.py
+```
+
+`--port` 显式给了就优先用命令行，其次环境变量 `TELA_PORT`，最后才读配置文件。
+
+## 安全边界（请先读这一节）
+
+这是一个**本地单机工具**，按「只服务自己这台机器」设计：
+
+- 默认只监听 `127.0.0.1`（`run_tela.py --host` 默认值），不带任何鉴权，也没有跨域白名单——它假定调用方就是本机的你自己。
+- 接口能做的事不止生成：读写 `outputs/` 与 `input/`、删除产物、调用系统资源管理器与回收站、读取模型目录、启动引擎子进程。
+- 所以**不要把端口暴露到公网**，也不要把 `--host` 改成 `0.0.0.0` 挂在共享网络上。真要远程访问，请套一层带认证的反向代理，并只在自己可信的网络里用。
+- 静态目录挂载关掉了符号链接跟随（`follow_symlink=False`）；删产物先 `resolve()` 再校验是否在 `outputs/` 内。但界面里的「打开输出目录」「打开回收站」会真的调起本机程序，这点按设计如此。
+
+发现安全问题请按 [`SECURITY.md`](SECURITY.md) 里的方式反馈，别开公开 issue。
+
+## 范围
+
+- 包含：Studio 层的后端、前端、脚本、文档，全部在本仓维护
+- 不包含：`tela` 引擎、模型权重、ffmpeg 的**分发**（按各自条款单独获取）；本机把引擎与 ffmpeg 放在项目的 `engine/` 目录，模型目录通过配置指向，都留在项目外
+
+## 代码归属与许可
+
+- 本仓源码 **MIT**（`LICENSE`），版权归 PigHoush
+- Studio 层代码都在本仓内，结构与命名按本项目规范
+- 本工具的交互结构与参数面板布局，参考了同类 H3 前端工具的通用做法；仓库内代码为本项目自行编写，未包含第三方源代码
+- 第三方组件的来源与条款见 `THIRD-PARTY.md`；`tela` 引擎、模型权重、ffmpeg 各自按自己的条款，不随本仓再许可
+- 文案、参数默认值、预设都在本仓内维护；引擎与模型信息运行时从引擎目录读取
+
+## 文档
+
+- `docs/contracts.md` —— 接口契约（每个路由的入参、返回与行为）
+- `docs/features.md` —— 功能清单与验收方式（按面板逐项列“用户看到什么、能做什么、边界在哪”）
+- `docs/findings.md` —— 缺陷登记（踩过的坑与本项目的处理方式）
+- `CHANGELOG.md` —— 版本变更记录（每个版本改了什么、结论是什么）
+- `docs/card-specs.json` —— 界面卡片的结构规格（编号、字段、素材位、按钮动作）
+- `tests/smoke/` —— 冒烟用例
+
+## 状态
+
+- [x] 目录骨架
+- [x] 契约清单 → `docs/contracts.md`
+- [x] 功能清单 → `docs/features.md`
+- [x] 冒烟用例 → `tests/smoke/`
+- [x] 后端：运行态 / 队列 / 历史 / 提示词 / 参数档 / 预览 / 提交
+- [x] 素材与文字域：上传 / 探测 / 抽末帧 / 拆词 / 素材组规划与合并 / 素材包导出
+- [x] 图片 / 换人 / 超分 / 版本 / RefMod / 引擎体检 / 模型清单
+- [x] 素材组整链跑片（逐组接力抽末帧）
+- [x] 已有产物超分（快档 ffmpeg / 引擎重绘两条路）
+- [x] 环境修复与下载（体检待办 / ffmpeg 指路 / 模型清单 / 断点下载 + sha256 / 量化入口 / 升级整包）
+- [x] 前端重写：左侧竖排导航 + 顶栏状态 + 两列卡片 + 底部操作条
+- [x] 工坊页（分镜拆词 / 整链接力 / 素材组 / 素材包）
+- [x] 开工检查向导（引擎 / 模型 / ffmpeg / 显卡 / 出第一条片）
+- [x] 命名与结构统一
+- [x] 文案集中：界面中文写在 `web/index.html` 与 `web/static/pighoush/*.js` 里（没有独立语言包目录，改文案就在这两处找）
+- [x] 素材包导回（`POST /api/packs/import` + 工坊页「导回」）
+- [x] 启动器与端口配置化（`启动/停止 PigHoush Tela.bat`，端口读 `data/settings.json`）
+- [x] 引擎与 ffmpeg 归入项目 `engine/` 目录（不入库，设置指向本地路径）
+- [x] 仓库门面：`.gitattributes` / `.editorconfig` / 行尾统一 / CI / 安全边界声明
+
+## 目录
+
+```
+app/            Studio 后端
+  paths.py      目录定义（目录、FPS、15+8k 换算）
+  settings.py   配置读写（读侧永不吐 key）
+  runtime.py    单任务运行态 + 取消 + 日志流
+  queueing.py   可暂停 FIFO，暂停不打断当前
+  library.py    历史与产物索引（只动索引不动文件）
+  store.py      提示词库 / 参数档 / 素材组与模板
+  jobkit/       参数归一化（plan.py）+ 起进程（launcher.py）
+  api/          system / jobs / library_api / content / groups 五个域
+input/          素材存档：上传的图 / 视频 / 音频按文件名放这里
+outputs/        产物、缓存、素材包（上传历史里的老素材在 outputs/uploads）
+data/           配置与索引（settings / history / queue / groups / prompts …）
+web/            前端（原生 ES 模块，无构建步骤）
+tools/          启停脚本（start-tela.ps1 / stop-tela.ps1）
+engine/         引擎与 ffmpeg（本地放置，不入库）
+tests/smoke/    冒烟用例 + 实跑记录
+```
+
+## 换机器怎么带走
+
+整个工程目录拷走就能用：素材在 `input/`，产物与素材包在 `outputs/`，索引在 `data/`。
+落盘 JSON 里的路径一律存 `<ROOT>` / `<OUT>` / `<IN>` 这类 token，读出来再展开成本机绝对路径，
+所以换盘符、换用户名都不影响历史、队列、素材组和素材包。
+
+只有一种情况会断：把 `data/settings.json` 的 `output_dir` 指到工程外面——那时产物不在目录里，
+拷走工程就没有那些片子。设置页会直接标出「可搬迁 / 不可搬迁」，工程外时给一个「把产物搬回工程内」
+按钮（只复制不删原件）。引擎路径、ffmpeg、模型目录这些属于这台机器，设置页有一份「换机器还要重指的
+配置」清单，对着重指一遍即可。
+
+## 开发与测试
+
+依赖分三层，按需要装：
+
+| 文件 | 内容 | 什么时候装 |
+|---|---|---|
+| `requirements.txt` | 三条直接依赖，锁到实测版本（`==`） | 正常跑服务 |
+| `requirements.lock.txt` | 完整快照，含 20 个传递依赖 | 想完全复现开发环境 |
+| `requirements-dev.txt` | 上面那套 + pytest | 跑单元测试 |
+
+`pyproject.toml` 只是元数据与工具配置（`requires-python` = **>=3.11**，开发与实测在 3.13.16）。
+运行**不需要**安装成包，克隆下来 `python run_tela.py` 就行。
+
+单元测试不需要引擎、不需要显卡、一秒钟跑完：
+
+```pwsh
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest tests/unit -q
+```
+
+覆盖的是「算错就静默出错」的那部分：帧网格吸附（17k+5）、尺寸档位表、取消时清半截产物、
+版本号四处一致、源码能不能按 3.11 语法解析。引擎和显存的活归冒烟管，见下一节。
+
+推上去之后 GitHub Actions 会在 3.11 / 3.12 / 3.13 三个版本上跑同一套单元测试，
+外加一道闸：仓里出现本机盘符路径（`D:\` 之类）直接失败。
+
+## 怎么跑冒烟
+
+```pwsh
+python tests\smoke\smoke_baseline.py --list                    # 看全部用例
+python tests\smoke\smoke_baseline.py                           # 只跑只读用例
+python tests\smoke\smoke_baseline.py --base http://127.0.0.1:17861
+python tests\smoke\smoke_baseline.py --writes --only S18,S19    # 写侧用例要显式开
+```
+
+脚本前置会检查本机是否在跑任务，忙则直接中止（避免抢占显存，也避免把忙时的 409 误判成缺陷）。
+
+## 参与
+
+改动前请读 [`CONTRIBUTING.md`](CONTRIBUTING.md)：本地怎么起、测试怎么跑、PR 要带什么、提交信息怎么写。
+行尾和编码跟着 `.gitattributes` / `.editorconfig` 走，别让编辑器把整文件重写。

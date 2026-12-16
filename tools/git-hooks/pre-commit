@@ -1,0 +1,32 @@
+#!/bin/sh
+# 提交身份闸门（pre-commit）
+# 目的：拦住占位 / 伪造的提交邮箱，避免提交被 GitHub 归到别人账号（或变成无人认领）。
+# 只依赖 shell 内建能力，不调用 grep 等外部命令（Git 之外的 shell 里也能跑）。
+# 安装：powershell -File tools/install-git-hooks.ps1
+
+bad=0
+
+check() {
+  addr="$1"
+  src="$2"
+  [ -z "$addr" ] && return 0
+  case "$addr" in
+    *example.com*|*.local|*@local|*@localhost|*localdomain*)
+      echo "" >&2
+      echo "提交被拒绝：提交身份使用了占位或伪造的邮箱地址。" >&2
+      echo "  来源：$src" >&2
+      echo "  地址：$addr" >&2
+      echo "  GitHub 按邮箱归属提交，这类地址会让提交算到别的账号，或直接不计入任何账号。" >&2
+      echo "  修法：git config --local user.email <自己在 GitHub 上验证过的邮箱>" >&2
+      echo "" >&2
+      bad=1
+      ;;
+  esac
+  return 0
+}
+
+check "$GIT_AUTHOR_EMAIL" "环境变量 GIT_AUTHOR_EMAIL"
+check "$GIT_COMMITTER_EMAIL" "环境变量 GIT_COMMITTER_EMAIL"
+check "$(git config --get user.email)" "git config user.email"
+
+exit $bad

@@ -1,0 +1,178 @@
+"""环境体检：给前端首屏所需的一切事实，缺什么就说缺什么。"""
+
+import ctypes, os, shutil, subprocess
+
+# 本机是不是 Windows：内存/盘符探测只在 Windows 有意义
+WINDOWS = os.name == "nt"
+import pathlib, typing
+
+MODEL_SUBDIRS = {
+    "diffusion_models": "主模型 DiT",
+    "text_encoders": "文本编码器",
+    "vae": "VAE",
+    "loras": "LoRA",
+    "clip_vision": "参考视觉",
+    "audio_encoders": "音频编码",
+}
+
+WEIGHT_EXT = {".safetensors", ".gguf", ".pt", ".bin", ".ckpt"}
+
+
+def _find_ffmpeg(ffmpeg_dir: str = "") -> str:
+    """优先用配置里指定的目录，其次 PATH，最后看引擎同目录有没有自带。"""
+    if ffmpeg_dir:
+        for name in ("ffmpeg.exe", "ffmpeg"):
+            cand = pathlib.Path(ffmpeg_dir) / name
+            if cand.exists():
+                return str(cand)
+    hit = shutil.which("ffmpeg") or ""
+    return hit
+
+
+GB = 1024 ** 3
+
+# 字段名与宽度照 Windows 的 GlobalMemoryStatusEx 契约写死；用字符串表描述，
+# 免得手工摊成一堆类型声明。
+_MEM_LAYOUT = (
+    "dwLength u4 dwMemoryLoad u4 ullTotalPhys u8 ullAvailPhys u8 "
+    "ullTotalPageFile u8 ullAvailPageFile u8 ullTotalVirtual u8 "
+    "ullAvailVirtual u8 ullAvailExtendedVirtual u8"
+)
+
+
+def _mem() -> dict[str, typing.Any]:
+    """本机物理/提交内存；非 Windows 或取不到就返回空字典，不编数字。"""
+    if WINDOWS is False:
+        return dict()
+    tokens = _MEM_LAYOUT.split()
+    spec = list(zip(tokens[0::2], tokens[1::2]))
+    try:
+        struct_cls = type(
+            "MemoryStatusEx",
+            (ctypes.Structure,),
+            {"_fields_": [(name, ctypes.c_ulong if width == "u4" else ctypes.c_ulonglong)
+                          for name, width in spec]},
+        )
+        box = struct_cls()
+        box.dwLength = ctypes.sizeof(struct_cls)
+        ok = ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(box))  # type: ignore[attr-defined]
+        if ok == 0:
+            return dict()
+        return dict(
+            phys_total_gb=round(box.ullTotalPhys / GB, 1),
+            phys_free_gb=round(box.ullAvailPhys / GB, 1),
+            commit_total_gb=round(box.ullTotalPageFile / GB, 1),
+            commit_free_gb=round(box.ullAvailPageFile / GB, 1),
+        )
+    except Exception as _fault:
+        return dict()
+
+
+def _gpus() -> list[dict[str, typing.Any]]:
+    exe = shutil.which("nvidia-smi")
+    if not exe:
+        return list()
+    try:
+        raw = subprocess.run(
+            [exe, "--query-gpu=index,name,memory.total,memory.used,driver_version",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        ).stdout
+    except Exception as _fault:
+        return list()
+    acc = []
+    rows = [[p.strip() for p in line.split(",")] for line in raw.strip().splitlines()]
+    for parts in [r for r in rows if len(r) >= 5]:
+        acc.append({
+            "index": int(parts[0]),
+            "name": str(parts[1]),
+            "vram_total_mb": int(float(parts[2])),
+            "vram_used_mb": int(float(parts[3])),
+            "driver": parts[4],
+        })
+    return acc
+
+
+def _drives() -> list[dict[str, typing.Any]]:
+    """每个盘一条：盘符、剩余/总容量、默认落点（<盘>:\\Tela_Models）。
+    前端拿它画一排「C: 剩 90G」的胶囊，点一下就把落点填进目录框。"""
+    if WINDOWS is False:
+        usage = shutil.disk_usage("/")
+        return [{
+            "drive": "/",
+            "free_gb": round(usage.free / 1024 ** 3, 1),
+            "total_gb": round(usage.total / 1024 ** 3, 1),
+            "default_dir": str(pathlib.Path.home() / "Tela_Models"),
+        }]
+    out = []
+    for c in "CDEFGHIJ":
+        root = pathlib.Path(f"{c}:\\")
+        if not root.exists():
+            continue
+        try:
+            usage = shutil.disk_usage(str(root))
+        except OSError:
+            continue
+        out.append({
+            "drive": f"{c}:",
+            "free_gb": round(usage.free / 1024 ** 3, 1),
+            "total_gb": round(usage.total / 1024 ** 3, 1),
+            "default_dir": f"{c}:\\Tela_Models",
+        })
+    return out
+
+
+def scan_models(models_dir: str) -> dict[str, typing.Any]:
+    if not models_dir:
+        return {"configured": False, "slots": {}, "names": []}
+    root = pathlib.Path(models_dir)
+    slots: dict[str, typing.Any] = {}
+    all_names: list[str] = []
+    for sub, label in MODEL_SUBDIRS.items():
+        path = root / sub
+        files = []
+        if path.exists():
+            files = [p.name for p in path.iterdir() if p.is_file() and p.suffix.lower() in WEIGHT_EXT]
+        slots[sub] = {"label": label, "dir": str(path), "exists": path.exists(),
+                      "files": files, "count": len(files)}
+        all_names.extend(files)
+    return {"configured": True, "root": str(root), "slots": slots,
+            "names": all_names, "main_candidates": slots["diffusion_models"]["files"]}
+
+
+def build_env(cfg: dict[str, typing.Any], models: dict[str, typing.Any]) -> dict[str, typing.Any]:
+    engine = str(cfg.get("engine_path", "") or "")
+    tela_dir = pathlib.Path(engine) if engine else None
+    tela_ok = bool(tela_dir and tela_dir.exists())
+    cublas = False
+    if tela_ok:
+        cublas = any(p.name.lower().startswith("cublas") for p in tela_dir.parent.rglob("*cublas*"))
+    ffmpeg = _find_ffmpeg(str(cfg.get("ffmpeg_dir", "") or ""))
+    ffmpeg_ok = bool(ffmpeg)
+    gpus = _gpus()
+    active = int(cfg.get("gpu_index", 0) or 0)
+    # 显存档位：按当前这张卡的实际总显存与空闲显存算，页面三档卡片读的就是这组
+    from . import sysmon
+    live = sysmon.gpu(active)
+    total_gb = float(live.get("vram_total") or 0) / 1024
+    free = live.get("vram_free")
+    free_gb = (total_gb - float(live.get("vram_used") or 0) / 1024) if live.get("vram_used") is not None else None
+    busy_gb = sysmon.compute_vram_mb(active) / 1024
+    presets = sysmon.vram_presets(total_gb, free_gb, busy_gb)
+    payload: dict[str, typing.Any] = {
+        "root": str(pathlib.Path(__file__).resolve().parent.parent),
+        "tela_exe": engine,
+        "tela_exe_ok": tela_ok,
+        "cublas_ok": cublas,
+        "ffmpeg": ffmpeg or "",
+        "ffmpeg_ok": ffmpeg_ok,
+        "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES", ""),
+        "gpus": list(gpus),
+        "active_gpu_device": active if gpus else None,
+        "drives": _drives(),
+        "models_dir": cfg.get("models_dir", ""),
+        "models_configured": bool(models.get("configured")),
+        "memory": _mem(),
+        "vram_presets": presets,
+    }
+    return payload

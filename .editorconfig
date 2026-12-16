@@ -1,0 +1,23 @@
+# 编辑器基线：缩进、换行、编码跟着仓库走，别让保存时改一堆无关行。
+# 换行以 .gitattributes 为准（文本存 LF，Windows 脚本检出 CRLF）。
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{html,css,js,json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{bat,cmd,ps1}]
+end_of_line = crlf
+
+[*.py]
+max_line_length = 120

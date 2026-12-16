@@ -1,0 +1,59 @@
+# 工程元数据与工具配置。
+# 运行不依赖安装：克隆后 `python run_tela.py` 就行（见 README「启动」）。
+# 这里声明的信息给工具读：pip 的 requires-python、CI、pytest。
+#
+# 依赖写在两处，分工不同：
+#   pyproject.toml   → 兼容范围（`>=`），给 pip 装包时判断
+#   requirements.txt → 锁到实测通过的版本（`==`），装出来跟开发机一致
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pighoush-tela"
+version = "0.14.90"
+description = "MiniMax-H3 本地视频/图像生成的 WebUI：任务队列、素材槽位、实时预览"
+readme = "README.md"
+license = { text = "MIT" }
+# 代码只用到 3.11 之前就有的语法与标准库；开发与实测环境是 3.13.16。
+requires-python = ">=3.11"
+authors = [{ name = "PigHoush" }]
+keywords = ["video-generation", "text-to-video", "webui", "fastapi", "minimax-h3", "local", "windows"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Video",
+    "Topic :: Multimedia :: Video :: Non-Linear Editor",
+]
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.20",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9"]
+
+[project.urls]
+Homepage = "https://github.com/PigHoush/PigHoush-Tela"
+Issues = "https://github.com/PigHoush/PigHoush-Tela/issues"
+Security = "https://github.com/PigHoush/PigHoush-Tela/blob/main/SECURITY.md"
+Changelog = "https://github.com/PigHoush/PigHoush-Tela/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+# 只收 tests/unit：tests/smoke 需要真服务 + 真引擎 + 显存，不进自动跑
+testpaths = ["tests/unit"]
+addopts = "-q"

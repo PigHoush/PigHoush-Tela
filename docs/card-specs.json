@@ -1,0 +1,3036 @@
+{
+  "note": "字段与结构规格：卡片编号、字段清单、素材位、按钮动作",
+  "source": "web/index.html（生成时点的界面快照，路径按仓库相对记）",
+  "cards": [
+    {
+      "id": "swpCol1",
+      "tab": "swap",
+      "step": "1",
+      "title": "模型参数",
+      "fields": [
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpEngineSel",
+          "value": "ref2va",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "",
+          "hint": "",
+          "options": [
+            {
+              "value": "ref2va",
+              "label": "Ref2VA 经典角色替换（多参 / 首帧接力）"
+            },
+            {
+              "value": "viggle_swap",
+              "label": "Viggle 角色替换 6 步（需 Remake swap 底座 11.78G）"
+            },
+            {
+              "value": "viggle_edit",
+              "label": "Viggle 视频编辑 6 步（需 Remake edit 底座 11.78G）"
+            }
+          ],
+          "label": "角色替换引擎"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpCkptSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "Ref2VA 走 LoRA 6 步；Viggle 系列固定 euler + CFG 1.0 + 官方 6 步 knots，不走 LoRA，参考 Token 只能 full。",
+          "options": [],
+          "label": "Ref2VA 主模型"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpLoraSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "加速 / 风格 LoRA + 强度"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "swpLoraStrInp",
+          "value": "1.00",
+          "placeholder": "",
+          "min": "0",
+          "max": "2.0",
+          "step": "0.01",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": ""
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpDitQuantSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "DiT 自动"
+            },
+            {
+              "value": "nvfp4",
+              "label": "nvfp4 (50系)"
+            },
+            {
+              "value": "nvfp4a8",
+              "label": "nvfp4a8"
+            },
+            {
+              "value": "w4a8",
+              "label": "w4a8 (INT4)"
+            },
+            {
+              "value": "int8",
+              "label": "int8"
+            }
+          ],
+          "label": "DiT 精度"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpTextEncSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "文本编码器"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpRefTokensSel",
+          "value": "full",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "full",
+              "label": "full (完整参考)"
+            },
+            {
+              "value": "codec",
+              "label": "codec (提速 1.8×)"
+            },
+            {
+              "value": "pcrg",
+              "label": "pcrg (动态裁剪)"
+            }
+          ],
+          "label": "参考 Token 裁剪"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpRefCacheSel",
+          "value": "off",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "off",
+              "label": "off (关闭)",
+              "selected": true
+            },
+            {
+              "value": "auto",
+              "label": "auto (引擎自选)"
+            },
+            {
+              "value": "dna",
+              "label": "dna (DnA 缓存)"
+            },
+            {
+              "value": "dna:4",
+              "label": "dna:4 (4 步)"
+            },
+            {
+              "value": "dna:8",
+              "label": "dna:8 (8 步)"
+            },
+            {
+              "value": "dna:16",
+              "label": "dna:16 (16 步)"
+            }
+          ],
+          "label": "参考缓存 DnA (--ref-cache)"
+        }
+      ],
+      "extras": [
+        {
+          "kind": "action",
+          "onclick": "openModal('mdlModalBox')",
+          "label": "模型管理"
+        }
+      ],
+      "html_bytes": 3763
+    },
+    {
+      "id": "swpCol2",
+      "tab": "swap",
+      "step": "2",
+      "title": "相关素材",
+      "fields": [
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "pSwapPins",
+          "value": "",
+          "placeholder": "如 12,184 或 none,0（项数必须=参考图张数）",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "关键帧锚定 (--pins，可选，逗号分隔)"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "pSwapKeyframeUntil",
+          "value": "0.9",
+          "placeholder": "",
+          "min": "0",
+          "max": "1",
+          "step": "0.01",
+          "rows": "",
+          "group": "g2",
+          "hint": "每张参考图一个 0-based 帧号，none = 该图不锚定；留空 = 三视图自由角色替换。",
+          "options": [],
+          "label": "关键帧释放阈值 (--keyframe-until)"
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "swpTargetInp",
+          "value": "",
+          "placeholder": "单人镜头可留空",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "0..1，默认 0.9；pins 生效期间引擎会跳过 DnA 参考缓存。",
+          "options": [],
+          "label": "原视频要换谁"
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "swpRoleDescInp",
+          "value": "",
+          "placeholder": "输入外观或点 AI 识别",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "新角色特征"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpCharTypeSel",
+          "value": "realistic",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "realistic",
+              "label": "真人写实"
+            },
+            {
+              "value": "cartoon_3d",
+              "label": "3D 卡通 / Q版 (自动提精细度)"
+            },
+            {
+              "value": "anime",
+              "label": "二次元动漫"
+            }
+          ],
+          "label": "角色类型"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpStyleSel",
+          "value": "concise",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "concise",
+              "label": "Tela 简洁单句 (推荐)"
+            },
+            {
+              "value": "h3_6section",
+              "label": "H3 六段式强锁结构"
+            }
+          ],
+          "label": "指令结构"
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "id": "swpCustomPromptInp",
+          "value": "",
+          "placeholder": "留空则按上方表单自动生成标准角色替换指令...",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "3",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "最终角色替换提示词（可自定义微调）"
+        }
+      ],
+      "extras": [
+        {
+          "kind": "action",
+          "onclick": "aiPolishSwap(this)",
+          "label": "AI 扩写角色替换指令"
+        },
+        {
+          "kind": "drop",
+          "id": "swpRoleDropBox",
+          "label": "角色 角色参考图 <Picture 1>"
+        },
+        {
+          "kind": "drop",
+          "id": "swpVidDropBox",
+          "label": "视频 原动作视频 <Video 1>"
+        },
+        {
+          "kind": "slots",
+          "id": "pSwapExtraSlots",
+          "label": ""
+        },
+        {
+          "kind": "action",
+          "onclick": "aiAnalyzeSwap('video', this)",
+          "label": "AI 识别"
+        },
+        {
+          "kind": "action",
+          "onclick": "aiAnalyzeSwap('role', this)",
+          "label": "AI 识别"
+        },
+        {
+          "kind": "action",
+          "onclick": "resetSwapCustomPrompt()",
+          "label": "重置为自动拼接"
+        }
+      ],
+      "html_bytes": 4011
+    },
+    {
+      "id": "swpCol3",
+      "tab": "swap",
+      "step": "3",
+      "title": "视频参数",
+      "fields": [
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpAspectSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "自动匹配原片"
+            },
+            {
+              "value": "9:16",
+              "label": "9:16 竖屏"
+            },
+            {
+              "value": "16:9",
+              "label": "16:9 横屏"
+            },
+            {
+              "value": "3:4",
+              "label": "3:4"
+            },
+            {
+              "value": "4:3",
+              "label": "4:3"
+            },
+            {
+              "value": "1:1",
+              "label": "1:1"
+            }
+          ],
+          "label": "输出比例"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpMpSel",
+          "value": "0.98",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "0.2",
+              "label": "0.2 MP (极省)"
+            },
+            {
+              "value": "0.3",
+              "label": "0.3 MP (轻量)"
+            },
+            {
+              "value": "0.4",
+              "label": "0.4 MP (极速)"
+            },
+            {
+              "value": "0.5",
+              "label": "0.5 MP (流畅)"
+            },
+            {
+              "value": "0.6",
+              "label": "0.6 MP (省显存)"
+            },
+            {
+              "value": "0.7",
+              "label": "0.7 MP (均衡)"
+            },
+            {
+              "value": "0.8",
+              "label": "0.8 MP (均衡+)"
+            },
+            {
+              "value": "0.9",
+              "label": "0.9 MP (高清)"
+            },
+            {
+              "value": "0.98",
+              "label": "0.98 MP (标准高清)",
+              "selected": true
+            },
+            {
+              "value": "1.0",
+              "label": "1.0 MP (高清+)"
+            },
+            {
+              "value": "1.2",
+              "label": "1.2 MP (超清)"
+            },
+            {
+              "value": "1.5",
+              "label": "1.5 MP (超清+)"
+            },
+            {
+              "value": "1.8",
+              "label": "1.8 MP (极致)"
+            },
+            {
+              "value": "2.0",
+              "label": "2.0 MP (官方上限)"
+            }
+          ],
+          "label": "官方像素档位"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "pSwapDurSec",
+          "value": "preview_5s",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "preview_5s",
+              "label": "5 秒试片"
+            },
+            {
+              "value": "full",
+              "label": "完整原片 (不限时长)"
+            }
+          ],
+          "label": "片段长度"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "pSwapStart",
+          "value": "4.0",
+          "placeholder": "",
+          "min": "0",
+          "max": "600",
+          "step": "0.5",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "试片起始秒"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpGuideMpSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "自动 (卡通0.46 / 其余0.23)"
+            },
+            {
+              "value": "0.23",
+              "label": "0.23 MP (极速默认)"
+            },
+            {
+              "value": "0.46",
+              "label": "0.46 MP (保轮廓推荐)"
+            },
+            {
+              "value": "0.7",
+              "label": "0.70 MP (高精)"
+            }
+          ],
+          "label": "引导视频精细度"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpBlurSel",
+          "value": "none",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "none",
+              "label": "不柔化 (推荐，单次编码)"
+            },
+            {
+              "value": "head_only",
+              "label": "仅头部柔化"
+            },
+            {
+              "value": "full_body",
+              "label": "全身柔化"
+            }
+          ],
+          "label": "原片防残留柔化"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpAudioSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "自动继承原声"
+            },
+            {
+              "value": "generate",
+              "label": "AI 重新配音"
+            },
+            {
+              "value": "none",
+              "label": "静音"
+            }
+          ],
+          "label": "音轨策略"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpWinModeSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "自动（推荐）：能一段出就一段，太长才拆",
+              "selected": true
+            },
+            {
+              "value": "off",
+              "label": "不拆：一条出到底（超长会爆显存）"
+            },
+            {
+              "value": "manual",
+              "label": "自己定每段多长"
+            }
+          ],
+          "label": "要不要拆段"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpSparkSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "自动 (推荐开)"
+            },
+            {
+              "value": "on",
+              "label": "强制开启"
+            },
+            {
+              "value": "off",
+              "label": "关闭 (Dense)"
+            }
+          ],
+          "label": "Spark 稀疏注意力"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "swpWinFInp",
+          "value": "141",
+          "placeholder": "",
+          "min": "73",
+          "max": "14400",
+          "step": "17",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "每段多长（帧）"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "swpWinOInp",
+          "value": "39",
+          "placeholder": "",
+          "min": "22",
+          "max": "14400",
+          "step": "17",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "段间重叠（帧）"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "swpStepsInp",
+          "value": "0",
+          "placeholder": "",
+          "min": "0",
+          "max": "50",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "步数 (0=自动匹配 LoRA)"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "swpSeedInp",
+          "value": "1489",
+          "placeholder": "",
+          "min": "-1",
+          "max": "4294967295",
+          "step": "1",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "随机种子"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "swpCountInp",
+          "value": "1",
+          "placeholder": "",
+          "min": "1",
+          "max": "10",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "连跑次数 (1–10)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpSeedModeSel",
+          "value": "increment",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "increment",
+              "label": "种子递增",
+              "selected": true
+            },
+            {
+              "value": "same",
+              "label": "同种子重复"
+            },
+            {
+              "value": "random",
+              "label": "每条随机"
+            }
+          ],
+          "label": "批量种子策略"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "swpKeepBgInp",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "保留原背景与光影"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "pSwapViews",
+          "value": "single",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "single",
+              "label": "单视图",
+              "selected": true
+            },
+            {
+              "value": "dual",
+              "label": "双视图"
+            },
+            {
+              "value": "triple",
+              "label": "三视图"
+            },
+            {
+              "value": "multi",
+              "label": "多视图"
+            }
+          ],
+          "label": ""
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "swpExtraInp",
+          "value": "",
+          "placeholder": "可选附加参数",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "附加 CLI 参数"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "swpCrfInp",
+          "value": "16",
+          "placeholder": "",
+          "min": "0",
+          "max": "51",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "视频 CRF (0–51)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpPixFmtSel",
+          "value": "yuv420p",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "yuv420p",
+              "label": "yuv420p (通用)",
+              "selected": true
+            },
+            {
+              "value": "yuv444p",
+              "label": "yuv444p (后期无损)"
+            }
+          ],
+          "label": "色彩格式"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "swpCudaGraphSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "auto",
+              "selected": true
+            },
+            {
+              "value": "on",
+              "label": "on"
+            },
+            {
+              "value": "off",
+              "label": "off"
+            }
+          ],
+          "label": "CUDA Graph"
+        }
+      ],
+      "extras": [
+        {
+          "kind": "action",
+          "onclick": "pickFile('swapMask')",
+          "label": "选择掩码图"
+        },
+        {
+          "kind": "action",
+          "onclick": "clearSwapMask()",
+          "label": "清除"
+        }
+      ],
+      "html_bytes": 9819
+    },
+    {
+      "id": "vidCol1",
+      "tab": "video",
+      "step": "1",
+      "title": "模型参数",
+      "fields": [
+        {
+          "tag": "textarea",
+          "type": "",
+          "id": "mpNote",
+          "value": "",
+          "placeholder": "这一档的参数说明（自己写，改完自动保存到本机）",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "2",
+          "group": "",
+          "hint": "",
+          "options": [],
+          "label": ""
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "customRecipeSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "",
+          "hint": "",
+          "options": [],
+          "label": ""
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidCkptSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "主模型 DiT"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidDitQuantSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "DiT 自动"
+            },
+            {
+              "value": "nvfp4",
+              "label": "nvfp4 (50系)"
+            },
+            {
+              "value": "nvfp4a8",
+              "label": "nvfp4a8"
+            },
+            {
+              "value": "w4a8",
+              "label": "w4a8 (INT4)"
+            },
+            {
+              "value": "int8",
+              "label": "int8"
+            },
+            {
+              "value": "bf16",
+              "label": "bf16"
+            }
+          ],
+          "label": "DiT 精度 & 注意力精度"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidAttnQuantSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "Attn 自动"
+            },
+            {
+              "value": "fp8",
+              "label": "attn=fp8"
+            },
+            {
+              "value": "int8",
+              "label": "attn=int8"
+            }
+          ],
+          "label": ""
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidTextEncSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "文本编码器 (Text Encoder)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidLoraSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "主 LoRA + 强度"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidLoraStrInp",
+          "value": "1.00",
+          "placeholder": "",
+          "min": "0",
+          "max": "2.0",
+          "step": "0.01",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": ""
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidLora2Sel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "LoRA 叠加（副 LoRA 起，可继续加）"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidLora2StrInp",
+          "value": "0.80",
+          "placeholder": "",
+          "min": "0",
+          "max": "2.0",
+          "step": "0.01",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": ""
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidLoraModeSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "auto (自动)"
+            },
+            {
+              "value": "branch",
+              "label": "branch (低比特)"
+            },
+            {
+              "value": "fold",
+              "label": "fold (INT8融合)"
+            }
+          ],
+          "label": "LoRA 挂载模式"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidDwdSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "pi-H3 DWD 适配器"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidVaeEncSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "auto (默认 int8)"
+            },
+            {
+              "value": "int8",
+              "label": "vae-video-enc=int8"
+            },
+            {
+              "value": "fp16",
+              "label": "vae-video-enc=fp16"
+            }
+          ],
+          "label": "VAE 编码 (enc)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidVaeDecSel",
+          "value": "int8",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "int8",
+              "label": "int8 (默认推荐)"
+            },
+            {
+              "value": "int4",
+              "label": "int4 (仅30系省显存)"
+            }
+          ],
+          "label": "VAE 解码 (dec)"
+        }
+      ],
+      "extras": [
+        {
+          "kind": "action",
+          "onclick": "saveCurrentAsRecipe()",
+          "label": "存为配方"
+        },
+        {
+          "kind": "action",
+          "onclick": "openModal('comfyModal')",
+          "label": "导入 ComfyUI"
+        },
+        {
+          "kind": "action",
+          "onclick": "openModal('mdlModalBox')",
+          "label": "模型管理"
+        },
+        {
+          "kind": "action",
+          "onclick": "mpStore()",
+          "label": "⤓ 存当前参数到本档"
+        },
+        {
+          "kind": "action",
+          "onclick": "mpApply()",
+          "label": "▶ 套用本档"
+        },
+        {
+          "kind": "action",
+          "onclick": "mpClearParams()",
+          "label": "清空本档参数"
+        },
+        {
+          "kind": "action",
+          "onclick": "importSelectedRecipeToSlot()",
+          "label": "⤓ 导入到本档"
+        },
+        {
+          "kind": "action",
+          "onclick": "deleteSelectedCustomRecipe()",
+          "label": "删除"
+        },
+        {
+          "kind": "action",
+          "onclick": "openLoraStack()",
+          "label": "⚙ LoRA 栈管理"
+        },
+        {
+          "kind": "action",
+          "onclick": "addLoraSlot()",
+          "label": "＋"
+        }
+      ],
+      "html_bytes": 7274
+    },
+    {
+      "id": "vidCol2",
+      "tab": "video",
+      "step": "2",
+      "title": "相关素材",
+      "fields": [
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidDenoiseInp",
+          "value": "0.55",
+          "placeholder": "",
+          "min": "0",
+          "max": "1",
+          "step": "0.01",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "重绘强度 (--denoise)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidDiffDiffSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "auto",
+              "selected": true
+            },
+            {
+              "value": "on",
+              "label": "on"
+            },
+            {
+              "value": "off",
+              "label": "off"
+            }
+          ],
+          "label": "差异扩散 (--diff-diffusion)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidFacefixSel",
+          "value": "off",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "off",
+              "label": "关",
+              "selected": true
+            },
+            {
+              "value": "on",
+              "label": "开"
+            }
+          ],
+          "label": "面部修复 (--facefix)"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "vidMaskInvInp",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "反转遮罩 (:invert)"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidMaskGrowInp",
+          "value": "0",
+          "placeholder": "",
+          "min": "0",
+          "max": "256",
+          "step": "1",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "外扩 px (:grow)"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidMaskFeatherInp",
+          "value": "",
+          "placeholder": "留空不加",
+          "min": "0",
+          "max": "256",
+          "step": "1",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "羽化 px (:feather)"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "vidShotsFollowInp",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "后续镜沿用第 1 镜 CFG"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "vidKeepRawInp",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "保持原剧本纯净（不自动拼接英文前缀）"
+        },
+        {
+          "tag": "textarea",
+          "type": "",
+          "id": "vidPromptInp",
+          "value": "",
+          "placeholder": "支持中文精细分镜脚本、|| 切镜符或官方 H3 英文三段/六段式...（输入 @ 可插入 <Picture n> / <Video n> / <Audio n>）",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "4",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "正向提示词"
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "vidNegInp",
+          "value": "",
+          "placeholder": "例如：blurry, distorted face, low quality",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "负向提示词 (--prompt-neg，仅 CFG > 1.0 生效)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidAudioSel",
+          "value": "generate",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "generate",
+              "label": "AI 生成 32kHz 立体声",
+              "selected": true
+            },
+            {
+              "value": "forced",
+              "label": "继承参考视频原声"
+            },
+            {
+              "value": "custom_file",
+              "label": "上传外部音轨驱动"
+            },
+            {
+              "value": "none",
+              "label": "静音输出"
+            }
+          ],
+          "label": "音频轨模式"
+        }
+      ],
+      "extras": [
+        {
+          "kind": "action",
+          "onclick": "openSplitter()",
+          "label": "拆词器"
+        },
+        {
+          "kind": "action",
+          "onclick": "openGroups()",
+          "label": "素材组 · 分段接力"
+        },
+        {
+          "kind": "action",
+          "onclick": "aiVideoPrompt(this)",
+          "label": "AI 润色"
+        },
+        {
+          "kind": "action",
+          "onclick": "setVidSubmode('standard')",
+          "label": "文生 / 单图"
+        },
+        {
+          "kind": "action",
+          "onclick": "setVidSubmode('multiref')",
+          "label": "多参 (≤9图+3视+3音)"
+        },
+        {
+          "kind": "action",
+          "onclick": "setVidSubmode('fl2va')",
+          "label": "首尾帧 (FL2VA)"
+        },
+        {
+          "kind": "action",
+          "onclick": "setVidSubmode('inpaint')",
+          "label": "局部重绘"
+        },
+        {
+          "kind": "action",
+          "onclick": "setVidSubmode('shots')",
+          "label": "故事板"
+        },
+        {
+          "kind": "drop",
+          "id": "vidRefDropBox",
+          "label": "+ 首帧 / 单图参考（可选，不传则纯文生）"
+        },
+        {
+          "kind": "slots",
+          "id": "pVidMultiSlots",
+          "label": ""
+        },
+        {
+          "kind": "drop",
+          "id": "vidFirstDropBox",
+          "label": "起始首帧图--first-frame"
+        },
+        {
+          "kind": "drop",
+          "id": "vidLastDropBox",
+          "label": "结束尾帧图--last-frame"
+        },
+        {
+          "kind": "drop",
+          "id": "vidCanvasDropBox",
+          "label": "+ 底片 (--canvas) 视频 / 帧序列 latent.safetensors 最稳；单张图片引擎按 1 帧算"
+        },
+        {
+          "kind": "drop",
+          "id": "vidMaskDropBox",
+          "label": "+ 遮罩 (--mask) 白色 = 要重绘的区域（PNG）"
+        },
+        {
+          "kind": "action",
+          "onclick": "addShot()",
+          "label": "＋ 添加分镜"
+        },
+        {
+          "kind": "action",
+          "onclick": "insertCutSymbol()",
+          "label": "+ ||"
+        },
+        {
+          "kind": "action",
+          "onclick": "pickFile('vidAudio')",
+          "label": "选择外部音频文件"
+        }
+      ],
+      "html_bytes": 8096
+    },
+    {
+      "id": "vidCol3",
+      "tab": "video",
+      "step": "3",
+      "title": "视频参数",
+      "fields": [
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidAspectSel",
+          "value": "16:9",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "16:9",
+              "label": "16:9 横屏"
+            },
+            {
+              "value": "9:16",
+              "label": "9:16 竖屏"
+            },
+            {
+              "value": "4:3",
+              "label": "4:3"
+            },
+            {
+              "value": "3:4",
+              "label": "3:4"
+            },
+            {
+              "value": "1:1",
+              "label": "1:1"
+            }
+          ],
+          "label": "画面比例"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidMpSel",
+          "value": "0.98",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "0.2",
+              "label": "0.2 MP (极省)"
+            },
+            {
+              "value": "0.3",
+              "label": "0.3 MP (轻量)"
+            },
+            {
+              "value": "0.4",
+              "label": "0.4 MP (极速)"
+            },
+            {
+              "value": "0.5",
+              "label": "0.5 MP (流畅)"
+            },
+            {
+              "value": "0.6",
+              "label": "0.6 MP (省显存)"
+            },
+            {
+              "value": "0.7",
+              "label": "0.7 MP (均衡)"
+            },
+            {
+              "value": "0.8",
+              "label": "0.8 MP (均衡+)"
+            },
+            {
+              "value": "0.9",
+              "label": "0.9 MP (高清)"
+            },
+            {
+              "value": "0.98",
+              "label": "0.98 MP (标准高清)",
+              "selected": true
+            },
+            {
+              "value": "1.0",
+              "label": "1.0 MP (高清+)"
+            },
+            {
+              "value": "1.2",
+              "label": "1.2 MP (超清)"
+            },
+            {
+              "value": "1.5",
+              "label": "1.5 MP (超清+)"
+            },
+            {
+              "value": "1.8",
+              "label": "1.8 MP (极致)"
+            },
+            {
+              "value": "2.0",
+              "label": "2.0 MP (官方上限)"
+            }
+          ],
+          "label": "官方像素档位"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "pVidSec",
+          "value": "5",
+          "placeholder": "如 2.5 / 27",
+          "min": "0.5",
+          "max": "600",
+          "step": "0.1",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "时长（秒，直接填数字）"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidWinModeSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "自动（推荐）：能一段出就一段，太长才拆",
+              "selected": true
+            },
+            {
+              "value": "off",
+              "label": "不拆：一条出到底（超长会爆显存）"
+            },
+            {
+              "value": "manual",
+              "label": "自己定每段多长（要配 || 分拍）"
+            }
+          ],
+          "label": "要不要拆段"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidWinBlendSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "交给引擎（旧版行为）"
+            },
+            {
+              "value": "pin",
+              "label": "锁上一帧硬接（最紧）"
+            },
+            {
+              "value": "average",
+              "label": "重叠区取平均（较柔）"
+            },
+            {
+              "value": "warmup",
+              "label": "预热续接（推荐）"
+            }
+          ],
+          "label": "接缝怎么接 · 记忆多远"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidWinRopeSel",
+          "value": "local",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "local",
+              "label": "只看本段"
+            },
+            {
+              "value": "global",
+              "label": "看整条"
+            }
+          ],
+          "label": ""
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidWinFInp",
+          "value": "141",
+          "placeholder": "",
+          "min": "73",
+          "max": "14400",
+          "step": "17",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "每段多长（帧）"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidWinOInp",
+          "value": "39",
+          "placeholder": "",
+          "min": "22",
+          "max": "14400",
+          "step": "17",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "段间重叠（帧）"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidWinWarmKInp",
+          "value": "",
+          "placeholder": "4",
+          "min": "1",
+          "max": "60",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "预热步数（留空自动，别填）"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidWinWarmCarryInp",
+          "value": "",
+          "placeholder": "5",
+          "min": "5",
+          "max": "14400",
+          "step": "17",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "从上段带几帧（默认 5，别动）"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidCrfInp",
+          "value": "16",
+          "placeholder": "",
+          "min": "0",
+          "max": "51",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "视频 CRF (0–51)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidPixFmtSel",
+          "value": "yuv420p",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "yuv420p",
+              "label": "yuv420p (通用兼容)",
+              "selected": true
+            },
+            {
+              "value": "yuv444p",
+              "label": "yuv444p (无损色度·后期)"
+            }
+          ],
+          "label": "色彩格式 (--pix-fmt)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidCudaGraphSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "auto (自动)",
+              "selected": true
+            },
+            {
+              "value": "on",
+              "label": "on (强制开启)"
+            },
+            {
+              "value": "off",
+              "label": "off (关闭)"
+            }
+          ],
+          "label": "CUDA Graph"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidRefVlmDropSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "auto (引擎默认)",
+              "selected": true
+            },
+            {
+              "value": "off",
+              "label": "off (保留全部 VLM 参考 Token)"
+            },
+            {
+              "value": "on",
+              "label": "on (丢弃冗余 VLM Token 省显存)"
+            }
+          ],
+          "label": "Ref VLM Drop (--ref-vlm-drop)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidRefCacheSel",
+          "value": "off",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "off",
+              "label": "off (关闭)",
+              "selected": true
+            },
+            {
+              "value": "auto",
+              "label": "auto (引擎自选)"
+            },
+            {
+              "value": "dna",
+              "label": "dna (DnA 缓存)"
+            },
+            {
+              "value": "dna:4",
+              "label": "dna:4 (4 步)"
+            },
+            {
+              "value": "dna:8",
+              "label": "dna:8 (8 步)"
+            },
+            {
+              "value": "dna:16",
+              "label": "dna:16 (16 步)"
+            }
+          ],
+          "label": "参考缓存 DnA (--ref-cache)"
+        }
+      ],
+      "extras": [
+        {
+          "kind": "action",
+          "onclick": "useGroupsTotalSec()",
+          "label": "= 素材组合计"
+        },
+        {
+          "kind": "action",
+          "onclick": "setWinPreset('single')",
+          "label": "整段直出"
+        },
+        {
+          "kind": "action",
+          "onclick": "setWinPreset('long')",
+          "label": "自然长镜头"
+        },
+        {
+          "kind": "action",
+          "onclick": "setWinPreset('beats')",
+          "label": "分拍叙事"
+        },
+        {
+          "kind": "action",
+          "onclick": "planWindows()",
+          "label": "算一下拆几段"
+        }
+      ],
+      "html_bytes": 11984
+    },
+    {
+      "id": "vidCol4",
+      "tab": "video",
+      "step": "4",
+      "title": "采样参数",
+      "fields": [
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "vidExpertOverrideInp",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "",
+          "hint": "",
+          "options": [],
+          "label": "防呆联动中"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidSamplerSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "自动"
+            },
+            {
+              "value": "euler",
+              "label": "euler"
+            },
+            {
+              "value": "lcm",
+              "label": "lcm"
+            },
+            {
+              "value": "piflow",
+              "label": "piflow"
+            }
+          ],
+          "label": "采样器"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidStepsInp",
+          "value": "0",
+          "placeholder": "",
+          "min": "0",
+          "max": "60",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "步数 (0=自动)"
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "vidShiftInp",
+          "value": "",
+          "placeholder": "如 6/3",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "Shift (视/音)"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidCfgInp",
+          "value": "1.0",
+          "placeholder": "",
+          "min": "1.0",
+          "max": "7.0",
+          "step": "0.5",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "CFG (1.0=关)"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidSeedInp",
+          "value": "-1",
+          "placeholder": "",
+          "min": "-1",
+          "max": "4294967295",
+          "step": "1",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "随机种子 (-1随机)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidStepCacheSel",
+          "value": "off",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "off",
+              "label": "关闭"
+            },
+            {
+              "value": "tea",
+              "label": "tea (≥15步推荐)"
+            },
+            {
+              "value": "taylor",
+              "label": "taylor"
+            },
+            {
+              "value": "reuse",
+              "label": "reuse"
+            },
+            {
+              "value": "reuse+tea",
+              "label": "reuse+tea"
+            }
+          ],
+          "label": "TeaCache 步间缓存"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidCountInp",
+          "value": "1",
+          "placeholder": "",
+          "min": "1",
+          "max": "10",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "连跑次数 (1–10)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidSeedModeSel",
+          "value": "increment",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "increment",
+              "label": "种子递增",
+              "selected": true
+            },
+            {
+              "value": "same",
+              "label": "同种子重复"
+            },
+            {
+              "value": "random",
+              "label": "每条随机"
+            }
+          ],
+          "label": "批量种子策略"
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "vidKnotsInp",
+          "value": "",
+          "placeholder": "例如：1,0.99,0.975,0.95,0.915,0.87,0.81,0.735,0.645,0.545,0.435,0.325,0.22,0.13,0.055,0",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "手动 Sigmas (--knots，留空走默认步数) 自动"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "vidSparkSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "自动 (推荐开)"
+            },
+            {
+              "value": "on",
+              "label": "强制开启"
+            },
+            {
+              "value": "off",
+              "label": "关闭 (Dense)"
+            }
+          ],
+          "label": "Spark 稀疏注意力"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidTauInp",
+          "value": "",
+          "placeholder": "1.3",
+          "min": "0.01",
+          "max": "100",
+          "step": "0.1",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "Tau / Warmup"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidWarmInp",
+          "value": "",
+          "placeholder": "0.2",
+          "min": "0",
+          "max": "1",
+          "step": "0.05",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": ""
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "vidMinRowsInp",
+          "value": "",
+          "placeholder": "12288",
+          "min": "1024",
+          "max": "197632",
+          "step": "1024",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "Min Rows"
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "vidExtraInp",
+          "value": "",
+          "placeholder": "如 --cuda-graph on",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "附加 CLI 参数（可选，重复受保护项将提示）"
+        }
+      ],
+      "extras": [],
+      "html_bytes": 5845
+    },
+    {
+      "id": "imgCol1",
+      "tab": "image",
+      "step": "1",
+      "title": "模型参数",
+      "fields": [
+        {
+          "tag": "select",
+          "type": "",
+          "id": "imgCkptSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "生图主模型"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "imgImgVaeSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "2D 生图 VAE (--image-vae)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "imgTextEncSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "文本编码器"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "imgLoraSel",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "风格 LoRA + 强度"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "imgLoraStrInp",
+          "value": "0.80",
+          "placeholder": "",
+          "min": "0",
+          "max": "2.0",
+          "step": "0.01",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": ""
+        }
+      ],
+      "extras": [],
+      "html_bytes": 1690
+    },
+    {
+      "id": "imgCol2",
+      "tab": "image",
+      "step": "2",
+      "title": "相关素材",
+      "fields": [
+        {
+          "tag": "textarea",
+          "type": "",
+          "id": "imgPromptInp",
+          "value": "",
+          "placeholder": "中近景光学人像或商业海报描述，支持中英文及 <Picture 1..9>...（输入 @ 可插入）",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "10",
+          "group": "",
+          "hint": "",
+          "options": [],
+          "label": "画面描述 / 提示词（可用 <Picture 1..9> 指代上面各格）"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "imgKeepRawInp",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "",
+          "hint": "",
+          "options": [],
+          "label": "保持原提示词纯净（有参考图时不自动补前缀）"
+        }
+      ],
+      "extras": [
+        {
+          "kind": "action",
+          "onclick": "aiImagePrompt(this)",
+          "label": "AI 润色"
+        },
+        {
+          "kind": "slots",
+          "id": "pImgRefSlots",
+          "label": ""
+        }
+      ],
+      "html_bytes": 1177
+    },
+    {
+      "id": "imgCol3",
+      "tab": "image",
+      "step": "3",
+      "title": "图片参数",
+      "fields": [
+        {
+          "tag": "select",
+          "type": "",
+          "id": "imgAspectSel",
+          "value": "9:16",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "9:16",
+              "label": "9:16 竖屏"
+            },
+            {
+              "value": "3:4",
+              "label": "3:4 写真"
+            },
+            {
+              "value": "16:9",
+              "label": "16:9 宽幅"
+            },
+            {
+              "value": "1:1",
+              "label": "1:1 方形"
+            }
+          ],
+          "label": "画面比例"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "imgMpSel",
+          "value": "4mp",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "4mp",
+              "label": "4MP · 2K"
+            },
+            {
+              "value": "8mp",
+              "label": "8MP · 4K"
+            },
+            {
+              "value": "16mp",
+              "label": "16MP · 5K"
+            }
+          ],
+          "label": "像素级别"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "imgStepsInp",
+          "value": "0",
+          "placeholder": "",
+          "min": "0",
+          "max": "50",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "步数 (0=原生6步)"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "imgCfgInp",
+          "value": "1.0",
+          "placeholder": "",
+          "min": "1.0",
+          "max": "7.0",
+          "step": "0.5",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "CFG (1.0=关)"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "imgSeedInp",
+          "value": "-1",
+          "placeholder": "",
+          "min": "-1",
+          "max": "4294967295",
+          "step": "1",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "随机种子 (-1随机)"
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "imgExtraInp",
+          "value": "",
+          "placeholder": "可选",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "附加 CLI 参数"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "imgCountInp",
+          "value": "1",
+          "placeholder": "",
+          "min": "1",
+          "max": "10",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "连跑次数 (1–10)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "imgSeedModeSel",
+          "value": "increment",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "increment",
+              "label": "种子递增",
+              "selected": true
+            },
+            {
+              "value": "same",
+              "label": "同种子重复"
+            },
+            {
+              "value": "random",
+              "label": "每条随机"
+            }
+          ],
+          "label": "批量种子策略"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "imgDenoiseInp",
+          "value": "0.75",
+          "placeholder": "",
+          "min": "0.01",
+          "max": "1",
+          "step": "0.01",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "重绘强度 (0.01–1)"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "imgDiffDiffSel",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "auto（有遮罩才开）",
+              "selected": true
+            },
+            {
+              "value": "on",
+              "label": "on"
+            },
+            {
+              "value": "off",
+              "label": "off"
+            }
+          ],
+          "label": "差分扩散"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "imgFacefixInp",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "人脸/细节精修 (--facefix)"
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "imgMaskInvInp",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "反转遮罩 (:invert)"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "imgMaskGrowInp",
+          "value": "0",
+          "placeholder": "",
+          "min": "0",
+          "max": "256",
+          "step": "1",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "外扩 px (:grow)"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "imgMaskFeatherInp",
+          "value": "",
+          "placeholder": "留空不加",
+          "min": "0",
+          "max": "256",
+          "step": "1",
+          "rows": "",
+          "group": "g3",
+          "hint": "",
+          "options": [],
+          "label": "羽化 px (:feather)"
+        }
+      ],
+      "extras": [
+        {
+          "kind": "action",
+          "onclick": "pickFile('imgCanvas')",
+          "label": "选择原图"
+        },
+        {
+          "kind": "action",
+          "onclick": "clearImgCanvas()",
+          "label": "清除"
+        },
+        {
+          "kind": "action",
+          "onclick": "pickFile('imgMask')",
+          "label": "选择遮罩"
+        },
+        {
+          "kind": "action",
+          "onclick": "clearImgMask()",
+          "label": "清除"
+        }
+      ],
+      "html_bytes": 6063
+    },
+    {
+      "id": "pup-1",
+      "tab": "upscale",
+      "step": "1",
+      "title": "高清超分",
+      "fields": [
+        {
+          "tag": "select",
+          "type": "",
+          "id": "pupFromGal",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "",
+          "hint": "",
+          "options": [
+            {
+              "value": "",
+              "label": "— 或直接从生成历史里选 —"
+            }
+          ],
+          "label": "免上传直接从生成历史里选"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "pupEngine",
+          "value": "",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "",
+          "hint": "",
+          "options": [],
+          "label": "超分引擎"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "pupScale",
+          "value": "2",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "",
+          "hint": "",
+          "options": [
+            {
+              "value": "2",
+              "label": "x2",
+              "selected": true
+            },
+            {
+              "value": "4",
+              "label": "x4"
+            }
+          ],
+          "label": "倍率"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "pupQuant",
+          "value": "auto",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "",
+          "hint": "",
+          "options": [
+            {
+              "value": "auto",
+              "label": "auto",
+              "selected": true
+            },
+            {
+              "value": "int8",
+              "label": "int8"
+            },
+            {
+              "value": "bf16",
+              "label": "bf16"
+            }
+          ],
+          "label": "精度"
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "id": "pupDetail",
+          "value": "1",
+          "placeholder": "",
+          "min": "0",
+          "max": "1",
+          "step": "0.05",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "细节强度 1.00"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "pupInterval",
+          "value": "",
+          "placeholder": "15",
+          "min": "1",
+          "max": "120",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "关键帧间隔 默认 15"
+        },
+        {
+          "tag": "select",
+          "type": "",
+          "id": "pupColorFix",
+          "value": "lab",
+          "placeholder": "",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [
+            {
+              "value": "lab",
+              "label": "lab（默认）",
+              "selected": true
+            },
+            {
+              "value": "wavelet",
+              "label": "wavelet"
+            },
+            {
+              "value": "adain",
+              "label": "adain"
+            },
+            {
+              "value": "off",
+              "label": "off"
+            }
+          ],
+          "label": "色彩匹配"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "pupBatch",
+          "value": "",
+          "placeholder": "0 自动",
+          "min": "0",
+          "max": "",
+          "step": "4",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "分段帧数 (4k+1)"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "pupOverlap",
+          "value": "",
+          "placeholder": "2",
+          "min": "0",
+          "max": "32",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "时域重叠"
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "pupTile",
+          "value": "",
+          "placeholder": "0 自动",
+          "min": "0",
+          "max": "",
+          "step": "64",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "切片像素 显存紧就调小"
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "pupOutName",
+          "value": "",
+          "placeholder": "留空自动：up2x 或 up4x_时间_原名",
+          "min": "",
+          "max": "",
+          "step": "",
+          "rows": "",
+          "group": "g2",
+          "hint": "",
+          "options": [],
+          "label": "输出文件名（可留空）"
+        }
+      ],
+      "extras": [
+        {
+          "kind": "drop",
+          "id": "pupDrop",
+          "label": "点此选择要放大的成片或图片 MP4 / MOV · PNG / JPG；原帧率与原音轨保留"
+        },
+        {
+          "kind": "action",
+          "onclick": "openModal('mdlModalBox')",
+          "label": "下载超分权重"
+        },
+        {
+          "kind": "action",
+          "onclick": "openOutputFolder()",
+          "label": "输出目录"
+        },
+        {
+          "kind": "action",
+          "onclick": "pupRun()",
+          "label": "开始超分"
+        },
+        {
+          "kind": "action",
+          "onclick": "gmpSelectAll(true)",
+          "label": "全选"
+        },
+        {
+          "kind": "action",
+          "onclick": "gmpSelectAll(false)",
+          "label": "全不选"
+        },
+        {
+          "kind": "action",
+          "onclick": "gmpClose()",
+          "label": "收起"
+        },
+        {
+          "kind": "action",
+          "onclick": "gmpPlayAll()",
+          "label": "连播预览"
+        },
+        {
+          "kind": "action",
+          "onclick": "gmpMerge()",
+          "label": "用勾选段合成整片"
+        }
+      ],
+      "html_bytes": 5829
+    }
+  ]
+}

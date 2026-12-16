@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 先看 README 的「前置条件」
+    url: https://github.com/PigHoush/PigHoush-Tela#前置条件
+    about: 没有引擎和模型权重，任何片子都跑不出来；先确认这一步再提缺陷。

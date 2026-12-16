@@ -1,0 +1,58 @@
+# 本仓只放 Studio 层代码与文档，运行时体积物一律不入库
+
+# 运行时产物与日志
+outputs/
+# 素材存档：用户上传的图/视频/音频，跟产物一样不入库
+# 注意：.gitignore 不支持行内注释，注释必须单独一行，否则整行会当成匹配规则（这条以前就是这样失灵的）
+input/
+logs/
+*.log
+*.tmp
+*.bak
+
+# 本地配置（可能含 LLM key，永不入库）
+/data/
+studio_config.json
+config.local.json
+*.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 外部依赖（引擎 / 模型 / ffmpeg，通过配置指向，不入库）
+bin/
+engine/
+models/
+model/
+ffmpeg/
+_external/
+_dist/
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+tests/smoke/.fixture/
+.pytest_cache/
+
+*.bak-*
+
+# 整理待删（确认后再手动清）
+_待删除/
+
+# 开发内部资料（本地保留，不随公开仓发布）
+
+# 密钥类文件兜底（别让 env / 私钥 / 证书误入库）
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets*
+
+# 本地备份（不入库）

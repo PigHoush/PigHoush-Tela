@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-pighoush="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PigHoush 拆词器 · Splitter</title>
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.13" />
+<script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563EB'/%3E%3Ctext x='16' y='22' font-size='16' font-family='Arial' font-weight='bold' fill='%23fff' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    /* 浅色兜底：只在页面切到浅色时生效；深色由 pig.css 的 html[data-pighoush="dark"] 直接覆盖 */
+    --bg: #F6F7F9; --surface: #FFFFFF; --soft: #F4F6F9;
+    --line: #DFE4EC; --ink: #111827; --ink-2: #374151; --ink-3: #5B6474;
+    --blue: #2563EB; --blue-s: #EFF6FF; --blue-l: #93C5FD;
+    --green: #047857; --green-s: #ECFDF5;
+    --amber: #B45309; --amber-s: #FFFBEB; --amber-l: #FCD34D;
+    --red: #B91C1C; --red-s: #FEF2F2; --red-l: #FCA5A5;
+    --r: 14px; --line-hover: #CBD5E1; --sh-sm: 0 1px 2px rgba(16,24,40,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink); font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    font-size: 13px; padding: 18px 22px 40px; line-height: 1.6;
+  }
+  h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+  .sub { color: var(--ink-2); font-size: 12.5px; margin-top: 3px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; box-shadow: var(--sh-sm); }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+  input[type=number] {
+    width: 88px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 9px;
+    font-size: 13px; color: var(--ink); background: var(--surface); font-family: inherit;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--blue-l); box-shadow: 0 0 0 3px var(--blue-s); }
+  button {
+    padding: 7px 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  button:hover { border-color: var(--line-hover); background: var(--soft); }
+  button.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  button.primary:hover { background: var(--blue-h, #1D4ED8); }
+  .metrics { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 12.5px; color: var(--ink-2); }
+  .chip { padding: 4px 10px; border-radius: 99px; background: var(--soft); border: 1px solid var(--line); font-weight: 500; }
+  .chip.ok { background: var(--green-s); border-color: var(--green-l, #6EE7B7); color: var(--green); }
+  .chip.warn { background: var(--amber-s); border-color: var(--amber-l); color: var(--amber); }
+  .chip.bad { background: var(--red-s); border-color: var(--red-l); color: var(--red); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; align-items: start; }
+  textarea {
+    width: 100%; height: clamp(280px, 52vh, 620px); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12.5px; line-height: 1.6;
+    resize: vertical; color: var(--ink); background: var(--surface);
+  }
+  textarea::placeholder { color: var(--ink-3); }
+  .win { border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; margin-bottom: 10px; background: var(--soft); }
+  .win .h { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; color: var(--ink); }
+  .win .m { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+  .win .m b { color: var(--ink); font-weight: 600; }
+  .win.over { border-color: var(--red-l); background: var(--red-s); }
+  pre#out {
+    white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, Consolas, monospace;
+    font-size: 12.5px; line-height: 1.6; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--r); padding: 12px 14px; min-height: clamp(280px, 52vh, 620px); color: var(--ink);
+  }
+  .hint { color: var(--ink-2); font-size: 12px; margin-top: 8px; }
+  .hint code { font-family: ui-monospace, Consolas, monospace; background: var(--blue-s); color: var(--blue); padding: 1px 5px; border-radius: 5px; }
+  .bar { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .bar .sp { flex: 1; }
+  .note { background: var(--blue-s); border: 1px solid var(--blue-l); color: var(--blue); border-radius: 10px; padding: 9px 12px; font-size: 12.5px; margin-top: 10px; }
+  .note.bad { background: var(--red-s); border-color: var(--red-l); color: var(--red); }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>PigHoush 拆词器</h1>
+  <div class="sub">把整段剧情词按窗口边界切成「窗 = 拍」，自动避开重叠带，输出可直接粘贴的 <b>||</b> 分词。本地规则拆分不过后端；「AI 拆」会调用大模型按窗重写正文。<b>段数优先</b>：「段数 / 时长 / 窗口」三格哪个空着就补哪个——点「自动配参」会数出段数、读出时长、反算出窗口，让段数 = 窗数，提示词一个字都不用改。</div>
+
+  <div class="row" style="margin-top:14px">
+    <label class="f">视频时长 (s)<input type="number" id="secs" step="0.5" min="1" placeholder="例 27.13" /></label>
+    <label class="f">总帧数<input type="number" id="frames" min="1" placeholder="按时长自动算" /></label>
+    <label class="f">窗口帧数<input type="number" id="wf" min="1" placeholder="留空自动推荐" /></label>
+    <label class="f">重叠帧数<input type="number" id="wo" min="0" placeholder="留空自动推荐" /></label>
+    <label class="f">帧率<input type="number" id="fps" value="24" min="1" /></label>
+    <label class="f" title="每段台词预算 = 本段独占秒数 × 这个数。中文按字算填 4–5；英文按词算填 2.5–3">每秒字数/词数<input type="number" id="wps" value="5" min="1" step="0.1" /></label>
+    <label class="f" title="你词里有几段剧情就填几。留空点「自动配参」，会先数原文的 || / [Beat N] / Shot N / 镜头 N / 行首编号，都没有就按字数估">目标段数<input type="number" id="beats" min="1" placeholder="留空自动数" /></label>
+    <button id="btnFit" title="自动配参：段数、时长、窗口三格谁缺补谁——段数从词里数或按字数估，时长从时间轴读或按字数估，窗口按段数反算。你已经填好且正好出这个窗数的组合会保留不动">自动配参</button>
+    <button id="btnPlan">算窗</button>
+    <button id="btnAi" title="按窗重写正文：输出不带时间码、不带 Shot 标签，只交能直接粘贴的 || 正文；失败自动回落本地规则">AI 拆</button>
+    <button id="btnSplit" class="primary">拆分</button>
+  </div>
+
+  <div class="metrics" id="metrics"></div>
+  <div id="planNote"></div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="bar">
+      <strong style="font-size:12.5px">原文（整段剧情词）</strong>
+      <span class="sp"></span>
+      <button id="btnPaste">粘贴剪贴板</button>
+      <button id="btnClear">清空</button>
+    </div>
+    <textarea id="src" placeholder="把整段剧情词贴进来（哪条多长都行），含 Shot / Bridge / Audio / 时间标注都行。"></textarea>
+    <div class="hint">识别规则（只针对你贴进来的原文）：<b>段数</b>优先用 <code>||</code> 数，其次 <code>[Beat N]</code> / 行首 <code>Shot N</code> / <code>镜头 N</code>·<code>分镜 N</code> / 行首编号 <code>1.</code>，都没有就按「字数 ÷ 每秒字数 ÷ 每段 5 秒」估一个，估出来的数你可以直接改；<b>时长</b>优先用你填的，其次读原文时间轴（如 <code>Shot 2 (5–9 seconds)</code> 里的最大结束秒），再其次按字数估。行首块头带时间标注时按时间轴找切点；没有标注时按字数比例铺到总时长。输出的 <b>||</b> 分段只保留句子——Shot 块头与秒数一律剥掉，因为 tela 窗内写秒数会让模型到点硬切（节奏改用 first / then / a beat later 这类顺序词）。已按拍写好六段的成品词不必过本页，直接按 <b>||</b> 提交。</div>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <strong style="font-size:12.5px">分窗结果</strong>
+      <span class="sp"></span>
+      <label style="font-size:12px;color:var(--ink-2);display:flex;gap:5px;align-items:center">
+        <input type="checkbox" id="repeatHead" /> 每段重复固定头
+      </label>
+      <label style="font-size:12px;color:var(--ink-2);display:flex;gap:5px;align-items:center">
+        <input type="checkbox" id="autoHead" /> 自动补承接头
+      </label>
+      <button id="btnCopy">复制全部</button>
+    </div>
+    <div id="wins" style="margin-top:10px"></div>
+    <pre id="out"></pre>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const el = { secs: $('secs'), frames: $('frames'), wf: $('wf'), wo: $('wo'), fps: $('fps'), wps: $('wps'), beats: $('beats') };
+
+  function num(inp, dflt) {
+    const v = Number(inp.value);
+    return Number.isFinite(v) && v > 0 ? v : dflt;
+  }
+
+  // 秒/帧 → 合法帧数：15+8k 向上取整（与后端 paths.snap_frames 同一条，最低 15）
+  function snap15(v) {
+    const raw = Math.max(Math.round(v), 15);
+    return 15 + Math.max(0, Math.ceil((raw - 15) / 8)) * 8;
+  }
+
+  function snapUp15(v) {
+    const n = Math.ceil((v - 15) / 8);
+    return 15 + 8 * Math.max(0, n);
+  }
+
+  // 数原文里已经有几段：|| 优先，其次 [Beat N] / 行首 Shot N / 镜头·分镜 N / 行首编号（1. 2. 3.）
+  function countBeats(t) {
+    if (!t) return 0;
+    const segs = t.split('||').filter((x) => x.trim()).length;
+    if (segs > 1) return segs;
+    const pats = [
+      /^\s*\[\s*beat\s*\d+/gim,
+      /^\s*shot\s*\d+/gim,
+      /^\s*(?:镜头|分镜|第)\s*\d+\s*(?:镜|拍|段|条|场)/gim,
+      /^\s*\d+\s*[.、)]\s*\S/gm
+    ];
+    let best = 0;
+    for (const p of pats) {
+      const m = (t.match(p) || []).length;
+      if (m > best) best = m;
+    }
+    return best > 1 ? best : 0;
+  }
+
+  // 从原文时间轴读总时长：认 "Shot 2 (5–9 seconds)"、"0–3s"、"12.5 s" 里的最大结束秒
+  function detectDuration(t) {
+    if (!t) return 0;
+    let mx = 0;
+    const ranges = t.match(/(\d+(?:\.\d+)?)\s*(?:[–\-—~]|\bto\b)\s*(\d+(?:\.\d+)?)\s*(?:s|sec|seconds?)/gi) || [];
+    for (const r of ranges) {
+      const m = r.match(/(\d+(?:\.\d+)?)\s*(?:[–\-—~]|\bto\b)\s*(\d+(?:\.\d+)?)/i);
+      if (m) mx = Math.max(mx, parseFloat(m[2]));
+    }
+    if (!mx) {
+      const sgl = t.match(/\d+(?:\.\d+)?\s*(?:s|sec|seconds?)\b/gi) || [];
+      for (const r of sgl) {
+        const v = parseFloat(r);
+        if (Number.isFinite(v)) mx = Math.max(mx, v);
+      }
+    }
+    return mx;
+  }
+
+  // 段数优先：给 S 段，先找「时长不变就能出 S 窗」的组合（窗长限 226 帧内，13 秒级大窗显存吃不消）；
+  // 找不到就反算「能让 S 段正好 S 窗的最短合法帧数」，先只加长不缩短——缩短会裁掉已写好的尾段。
+  function combos(S, cb) {
+    for (let k = 7; k <= 37; k++) {
+      const wf = 15 + 8 * k;
+      for (let j = 1; j <= k - 2; j++) {   // 重叠最小 15（15+8j, j>=1），更小的值会被引擎抬到 15
+        const wo = 15 + 8 * j, s = wf - wo;
+        if (s > 0) cb(wf, wo, s);
+      }
+    }
+  }
+
+  function fitByBeats(S, frames, fps) {
+    let keep = null;
+    combos(S, (wf, wo, s) => {
+      if (frames <= wf || wf > 226) return;   // 大窗（13 s 级，约 300 帧）显存放不下，宁可加两秒时长
+      if (1 + Math.ceil((frames - wf) / s) !== S) return;
+      const cover = wf + (S - 1) * s, trim = Math.max(0, cover - frames);
+      if (trim > s * 0.5) return;
+      const sc = Math.abs(wf - 207) + trim * 4;
+      if (!keep || sc < keep.sc) keep = { frames, wf, wo, sc, keep: true };
+    });
+    if (keep) return keep;
+
+    // 保持不了时长就只往长里加，绝不缩短（缩短会裁掉已经写好的尾段）
+    // 同一组窗口优先选「零尾裁」的帧数：尾裁 > 0 意味着最后一段要演过成片尾再被裁掉
+    let grow = null;
+    combos(S, (wf, wo, s) => {
+      const cover = wf + (S - 1) * s;
+      const zero = snapUp15(Math.max(frames, cover));
+      let minF = snapUp15(Math.max(frames, wf + (S - 2) * s + 1));
+      const nOf = (f) => (f > wf ? 1 + Math.ceil((f - wf) / s) : 1);
+      const cands = [];
+      if (nOf(zero) === S) cands.push({ f: zero, trim: Math.max(0, cover - zero) });
+      if (nOf(minF) !== S) { minF = snapUp15(minF + 1); }
+      if (nOf(minF) === S) cands.push({ f: minF, trim: Math.max(0, cover - minF) });
+      if (!cands.length) return;
+      cands.sort((a, b) => a.trim - b.trim || Math.abs(a.f - frames) - Math.abs(b.f - frames));
+      const c = cands[0];
+      const sc = [wf > 226 ? 1 : 0, c.trim > 0 ? 1 : 0, Math.abs(c.f - frames), wf];   // 先 226 帧内的窗，再零尾裁，再最接近原时长
+      if (!grow || sc[0] < grow.sc[0] || (sc[0] === grow.sc[0] && (sc[1] < grow.sc[1] ||
+        (sc[1] === grow.sc[1] && (sc[2] < grow.sc[2] || (sc[2] === grow.sc[2] && sc[3] < grow.sc[3])))))) {
+        grow = { frames: c.f, wf, wo, sc, bigWin: wf > 226 };
+      }
+    });
+    return grow;
+  }
+
+  function plan() {
+    let fitBig = false;
+    const fps = num(el.fps, 24);
+    let frames = Math.round(Number(el.frames && el.frames.value) || 0);
+    if (!frames && el.secs && Number(el.secs.value) > 0) frames = snap15(Number(el.secs.value) * fps);
+    let wf = Math.round(Number(el.wf && el.wf.value) || 0);
+    let wo = Math.round(Number(el.wo && el.wo.value) || 0);
+    const beats = Math.round(Number($('beats') && $('beats').value) || 0);
+    // 段数优先：填了段数就按段数反配（段数 = 窗数），词不用动
+    if (beats > 1 && frames > 0) {
+      const fit = fitByBeats(beats, frames, fps);
+      if (fit) {
+        frames = fit.frames; wf = fit.wf; wo = fit.wo;
+        fitBig = !!fit.bigWin;
+        if (!fit.keep) {
+          el.frames.value = String(frames);
+          if (el.secs) el.secs.value = (frames / fps).toFixed(2);
+        }
+      }
+    }
+    // 窗口 / 重叠留空时：按"每拍约 6.5 秒"反解一组零尾裁的 15+8k 组合，时长不同各自算
+    if (frames > 0 && (!wf || !wo || wf <= wo)) {
+      const guessN = Math.max(2, Math.round((frames / fps) / 6.5));
+      const s = suggest(frames, fps, guessN) || suggest(frames, fps, guessN + 1) || suggest(frames, fps, guessN - 1);
+      if (s) { wf = s.wf; wo = s.wo; }
+    }
+    const stride = wf - wo;
+    const n = (frames > 0 && stride > 0) ? 1 + Math.ceil((frames - wf) / stride) : 0;
+    const cover = n ? wf + (n - 1) * stride : 0;
+    const trim = Math.max(0, cover - frames);
+    const wins = [];
+    for (let i = 0; i < n; i++) {
+      const s0 = i * stride, e = s0 + wf;
+      wins.push({
+        i: i + 1,
+        startF: s0, endF: e,
+        startS: s0 / fps, endS: e / fps,
+        ownStartS: i === 0 ? 0 : (s0 + wo) / fps,
+        ownEndS: e / fps,
+        overlapS: i === 0 ? 0 : wo / fps
+      });
+    }
+    return { frames, wf, wo, fps, stride, n, cover, trim, wins, bigWin: fitBig };
+  }
+
+  const gridOk = (v) => v >= 15 && (v - 15) % 8 === 0;
+
+  function renderPlan(p) {
+    const m = $('metrics');
+    const fx = (p.wf >= p.frames) ? '单窗' : (p.n + ' 窗');
+    const beatsN = Math.round(Number($('beats') && $('beats').value) || 0);
+    const beatChip = beatsN
+      ? ('<span class="chip ' + (p.n === beatsN ? 'ok' : 'bad') + '">' +
+         (p.n === beatsN ? beatsN + ' 段 = ' + p.n + ' 窗 ✓ 可直接跑' : '段数 ' + beatsN + ' ≠ 窗数 ' + p.n + ' · 点「自动配参」') +
+         '</span>')
+      : '';
+    let cls = 'ok', txt = '窗口网格合法';
+    if (!p.frames) { cls = 'bad'; txt = '先填视频时长或总帧数'; }
+    else if (!gridOk(p.wf) || !gridOk(p.wo)) { cls = 'bad'; txt = '帧数不在 15+8k 网格上'; }
+    else if (p.wo >= p.wf) { cls = 'bad'; txt = '重叠不能 ≥ 窗口'; }
+    else if (p.trim > p.stride * 0.5) { cls = 'warn'; txt = '尾裁偏大，建议换组合'; }
+    m.innerHTML =
+      beatChip +
+      (p.bigWin ? '<span class="chip warn">窗 ' + p.wf + ' 帧 ≈ ' + (p.wf / p.fps).toFixed(1) + ' s，大窗费显存</span>' : '') +
+      '<span class="chip ' + cls + '">' + txt + '</span>' +
+      '<span class="chip">' + fx + '</span>' +
+      '<span class="chip">覆盖 <b>' + p.cover + '</b> 帧 / ' + (p.cover / p.fps).toFixed(2) + ' s</span>' +
+      '<span class="chip ' + (p.trim ? 'warn' : 'ok') + '">尾裁 <b>' + p.trim + '</b> 帧</span>' +
+      '<span class="chip">stride ' + p.stride + ' 帧 / ' + (p.stride / p.fps).toFixed(3) + ' s</span>' +
+      '<span class="chip">重叠 ' + p.wo + ' 帧 / ' + (p.wo / p.fps).toFixed(3) + ' s</span>';
+
+    let note = '';
+    if (p.trim > p.stride) {
+      const alt = suggest(p.frames, p.fps, p.n);
+      if (alt) note = '尾裁超过一个 stride，模型会演过头再被裁。同窗数下的零尾裁组合：<b>窗口 ' + alt.wf + ' / 重叠 ' + alt.wo + '</b>（覆盖 ' + alt.cover + ' 帧）。';
+    }
+    $('planNote').innerHTML = note ? '<div class="note bad">' + note + '</div>' : '';
+    return p;
+  }
+
+  // 反解：给定帧数与目标窗数，找 15+8k / 15+8j 中覆盖最贴近 frames 的组合
+  function suggest(frames, fps, targetN) {
+    let best = null;
+    for (let k = 7; k <= 37; k++) {
+      const wf = 15 + 8 * k;
+      for (let j = 0; j <= k - 2; j++) {
+        const wo = 15 + 8 * j;
+        const stride = wf - wo;
+        if (stride <= 0) continue;
+        const n = 1 + Math.ceil((frames - wf) / stride);
+        if (n !== targetN) continue;
+        const cover = wf + (n - 1) * stride;
+        const trim = cover - frames;
+        if (trim > 0) continue;
+        if (!best || Math.abs(trim) < Math.abs(best.trim)) best = { wf, wo, cover, trim };
+      }
+    }
+    return best;
+  }
+
+  // ---------- 文本解析 ----------
+  // 断句：中文。！？；；与英文 . ! ? ; 都算句尾；英文句点后必须跟空白，避免把 3.5 拆开
+  function sentParts(s) {
+    const re = /(?<=[\u3002\uFF01\uFF1F\uFF1B;！？])|(?<=\.)\s+/;
+    return String(s || '').split(re).map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+
+  function parseSentences(text, totalSec) {
+    const lines = text.split(/\r?\n/);
+    const items = [];
+    let hasBlock = false;
+    for (const ln of lines) {
+      const s = ln.trim();
+      if (!s) continue;
+      const t = s.match(/(\d+(?:\.\d+)?)\s*(?:[–\-—~]|\bto\b)\s*(\d+(?:\.\d+)?)/);
+      // 只认行首的块头（Shot N / Bridge N / [ADDED …]），避免把 header 里
+      // 的 "Shot 1-4 below are the polished…" 这类说明句误判成时间块
+      if (t && /^(\[|shot\s+\d|bridge\s+\d)/i.test(s)) {
+        items.push({ block: { a: parseFloat(t[1]), b: parseFloat(t[2]), head: s } });
+        hasBlock = true;
+        // 块头行常是 "Shot 1 (0–3 seconds): 正文…"，冒号后仍是正文，不能丢
+        const ci = s.indexOf(':');
+        const rest = ci > 0 && ci < 140 ? s.slice(ci + 1).trim() : '';
+        if (rest) {
+          for (const qq of sentParts(rest)) items.push({ sent: qq });
+        }
+      } else {
+        for (const qq of sentParts(s)) items.push({ sent: qq });
+      }
+    }
+
+    const out = [];
+    if (hasBlock) {
+      const groups = [];
+      let g = null;
+      for (const it of items) {
+        if (it.block) { g = { a: it.block.a, b: it.block.b, head: it.block.head, sents: [] }; groups.push(g); }
+        else {
+          if (!g) { g = { a: 0, b: totalSec, head: null, sents: [] }; groups.push(g); }
+          g.sents.push(it.sent);
+        }
+      }
+      for (const gg of groups) {
+        const total = gg.sents.reduce((x, y) => x + y.length, 0) || 1;
+        let acc = 0;
+        for (const st of gg.sents) {
+          const t0 = gg.a + (acc / total) * (gg.b - gg.a);
+          acc += st.length;
+          const t1 = gg.a + (acc / total) * (gg.b - gg.a);
+          out.push({ text: st, t0, t1, block: gg.head });
+        }
+      }
+    } else {
+      const sents = items.filter((i) => i.sent).map((i) => i.sent);
+      const total = sents.reduce((x, y) => x + y.length, 0) || 1;
+      let acc = 0;
+      for (const st of sents) {
+        const t0 = (acc / total) * totalSec;
+        acc += st.length;
+        out.push({ text: st, t0, t1: (acc / total) * totalSec, block: null });
+      }
+    }
+    return out;
+  }
+
+  function pickCut(sents, target, prevCut, bands) {
+    let best = null;
+    for (const s of sents) {
+      const t = s.t1;
+      if (t < prevCut + 0.35) continue;
+      let score = Math.abs(t - target), inBand = false;
+      for (const b of bands) {
+        if (t > b[0] + 0.02 && t < b[1] - 0.02) { score += 500; inBand = true; }
+      }
+      if (s.text.indexOf('Hard cut') === 0) score -= 0.5;
+      if (!best || score < best.score) best = { t, score, inBand };
+    }
+    return best;
+  }
+
+  // 台词量：中文按字、英文按词算（中文 4–5 字/秒 与 英文 2.5–3 词/秒 是同一量纲）
+  function words(t) {
+    const cjk = (t.match(/[\u3400-\u9fff]/g) || []).length;
+    const lat = (t.match(/[A-Za-z0-9'’\-]+/g) || []).length;
+    return cjk + lat;
+  }
+
+  function tailClause(t) {
+    const w = t.split(/\s+/).filter(Boolean);
+    return w.slice(Math.max(0, w.length - 14)).join(' ');
+  }
+
+  // ---------- 主流程 ----------
+  function split() {
+    const p = renderPlan(plan());
+    const src = $('src').value.trim();
+    if (!src) { $('out').textContent = ''; $('wins').innerHTML = ''; return; }
+    if (!p.n || p.stride <= 0) { $('out').textContent = '参数不合法：先修窗口帧数 / 重叠帧数。'; return; }
+
+    const totalSec = p.frames / p.fps;
+    // 固定头：第一个 "Shot 1" 之前的全部原文（画质 / 参考图 / 场景 / 人物）
+    const hm = src.match(/^Shot\s+1\b/m);
+    const hasHead = !!(hm && hm.index > 0);
+    const headText = hasHead ? src.slice(0, hm.index).trim() : '';
+    const bodyText = hasHead ? src.slice(hm.index).trim() : src;
+    const bodySents = parseSentences(bodyText, totalSec);
+    if (!bodySents.length) { $('out').textContent = '没解析出句子。'; return; }
+
+    // 切点：窗尾时刻附近找句边界，避开重叠带内部
+    const winEnds = p.wins.slice(0, p.n - 1).map((w) => w.endF / p.fps);
+    const bands = p.wins.slice(1).map((w) => [w.startF / p.fps, (w.startF + p.wo) / p.fps]);
+    const pairs = [];
+    let prev = 0;
+    for (const target of winEnds) {
+      const c = pickCut(bodySents, target, prev, bands);
+      if (c && c.t < totalSec - 0.2) { pairs.push({ t: c.t, inBand: c.inBand }); prev = c.t; }
+      else { const nt = Math.min(totalSec, prev + 0.8); pairs.push({ t: nt, inBand: true }); prev = nt; }
+    }
+    pairs.sort((a, b) => a.t - b.t);
+    const cuts = pairs.map((p) => p.t);
+    const cutWarn = pairs.map((p) => p.inBand);
+
+    const bounds = [0].concat(cuts, [Infinity]);
+    const segs = [];
+    for (let i = 0; i < p.n; i++) {
+      const a = bounds[i], b = bounds[i + 1];
+      const items = bodySents.filter((s) => s.t0 >= a - 1e-6 && s.t0 < b).map((s) => s.text);
+      segs.push(items);
+    }
+
+    const autoH = $('autoHead').checked;
+    const repeatH = $('repeatHead') ? $('repeatHead').checked : false;
+    const head = headText.replace(/\s+/g, ' ');
+    const payload = [];
+    const cards = [];
+    for (let i = 0; i < p.n; i++) {
+      const w = p.wins[i];
+      const dur = (i === 0 ? w.endS : Math.min(p.stride, w.endF) / p.fps) || 0;
+      const ownDur = i === 0 ? w.endS : Math.min(p.stride, Math.max(0.1, p.frames - w.startF)) / p.fps;
+      let body = segs[i].join(' ');
+      let carry = '';
+      if (autoH && i > 0) {
+        const prevSeg = segs[i - 1];
+        const lastTxt = prevSeg.length ? prevSeg[prevSeg.length - 1] : '';
+        if (lastTxt) carry = 'Continues from ' + tailClause(lastTxt).replace(/[.]$/, '') + '. ';
+      }
+      const txt = ((repeatH || i === 0) && head ? head + ' ' : '') + carry + body;
+      payload.push(txt.trim());
+      const wc = words(body);
+      const budget = Math.round(ownDur * num(el.wps, 26));
+      cards.push({
+        i: i + 1, seg: txt, wc, budget, ownDur,
+        span: w.startS.toFixed(2) + '–' + w.endS.toFixed(2) + ' s',
+        cover: '本段演 ' + ownDur.toFixed(2) + ' s',
+        warn: i > 0 ? cutWarn[i - 1] : false
+      });
+    }
+
+    $('out').textContent = payload.join('\n||\n');
+    $('wins').innerHTML = cards.map((c) => {
+      const over = c.wc > c.budget * 1.05;
+      const thin = c.wc < c.budget * 0.6;
+      return '<div class="win' + (over ? ' over' : '') + '">' +
+        '<div class="h"><span>窗 ' + c.i + ' · ' + c.span + '</span><span>' + c.wc + ' / ' + c.budget + ' 字·词</span></div>' +
+        '<div class="m">' + c.cover + (over ? ' · <b style="color:var(--red)">超出预算，模型会加速或漏演</b>'
+          : (thin ? ' · <b style="color:var(--amber)">偏薄，这一段会演不满，建议补台词或补连续动作</b>' : ' · 预算内')) + '</div>' +
+        (c.warn ? '<div class="m"><b style="color:var(--red)">切点落在重叠带，这个镜头会被两窗融合，需把时间点挪开</b></div>' : '') +
+        '</div>';
+    }).join('');
+
+    if (head && repeatH) {
+      $('planNote').innerHTML += '<div class="note">固定头 <b>' + head.length + '</b> 字符已复制到 ' + p.n + ' 段（共约 ' +
+        (head.length * p.n) + ' 字符）。太长就把「每段重复固定头」关掉。</div>';
+    }
+  }
+
+  // ---------- AI 拆词（走后端 /api/split-prompt，规则与校验都在后端） ----------
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function renderAi(j) {
+    $('out').textContent = j.text || '';
+    const wb = j.words_per_beat || 0;
+    $('wins').innerHTML = (j.beats || []).map((b) => {
+      const over = !!b.over_budget;
+      const thin = !!b.under_budget;
+      return '<div class="win' + (over ? ' over' : '') + '">' +
+        '<div class="h"><span>窗 ' + b.i + ' · ' + Number(b.start).toFixed(2) + '–' + Number(b.end).toFixed(2) + ' s</span><span>' + (b.words || 0) + ' / ' + wb + ' 词</span></div>' +
+        '<div class="m">独占区 ' + Number(b.safe_start).toFixed(2) + '–' + Number(b.safe_end).toFixed(2) + ' s' +
+        (over ? ' · <b style="color:var(--red)">超预算，模型会加速或漏演</b>'
+              : (thin ? ' · <b style="color:var(--amber-ink, var(--ink-3))">偏薄，8 秒可能演不满，建议手动补 40–60 词</b>'
+                      : ' · 预算内')) + '</div>' +
+        (b.summary ? '<div class="m">' + esc(b.summary) + '</div>' : '') +
+        '</div>';
+    }).join('');
+    const g = j.grid || {};
+    $('planNote').innerHTML = '<div class="note">AI 拆完成 · 模型 ' + esc(j.model) + ' · ' + g.count +
+      ' 窗 / 覆盖 ' + g.cover + ' 帧 / 尾裁 ' + g.tail + ' 帧 · 窗 ' + g.window_frames + ' / 重叠 ' + g.overlap + '</div>';
+  }
+
+  async function aiSplit() {
+    const src = $('src').value.trim();
+    const p = renderPlan(plan());
+    if (!src) { $('planNote').innerHTML = '<div class="note bad">先把整段剧情词粘进原文框，AI 才有东西可拆。</div>'; return; }
+    if (!p.frames) { $('planNote').innerHTML = '<div class="note bad">先填视频时长或总帧数，长度按你这条的实际时长来。</div>'; return; }
+    if (!p.n || p.stride <= 0) { $('planNote').innerHTML = '<div class="note bad">参数不合法：窗口帧数要大于重叠帧数。</div>'; return; }
+
+    const btn = $('btnAi');
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'AI 拆词中…';
+    $('planNote').innerHTML = '<div class="note">正在调用大模型按窗重写正文，几十秒，别关页签…</div>';
+    try {
+      const r = await fetch('/api/split-prompt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          raw_text: src,
+          frames: p.frames,
+          window_frames: p.wf,
+          overlap: p.wo,
+          fps: p.fps,
+          words_per_beat: Math.round(num(el.wps, 26) * (p.wf / p.fps))
+        })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.detail || ('HTTP ' + r.status));
+      renderAi(j);
+    } catch (e) {
+      $('planNote').innerHTML = '<div class="note bad">AI 拆失败：' + esc(e && e.message ? e.message : e) + '。已回落本地规则拆法。</div>';
+      try { split(); } catch (err) {}
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
+
+  // 自动配参：段数 / 时长 / 窗口三格「谁缺就补谁」，用户不用自己算
+  $('btnFit').onclick = () => {
+    const fps = num(el.fps, 24);
+    const wps = num(el.wps, 5);
+    const src = $('src').value || '';
+    const notes = [];
+    let grewBy = 0;
+
+    // 1) 段数：手填 > 原文段标记 > 按字数估（每段约 5 秒的台词量）
+    let n = Math.round(Number($('beats').value) || 0);
+    if (n > 1) notes.push('段数 <b>' + n + '</b>（你填的）');
+    else {
+      n = countBeats(src);
+      if (n > 1) notes.push('段数 <b>' + n + '</b>（从原文段标记数出）');
+      else {
+        const w = words(src);
+        if (w > 0) {
+          n = Math.max(2, Math.round(w / (wps * 5)));
+          notes.push('段数 <b>' + n + '</b>（原文没有分段标记，按 ' + w + ' 字 ÷ ' + wps + ' 字每秒 ÷ 每段 5 秒估，可自己改）');
+        }
+      }
+      if (n > 1) $('beats').value = String(n);
+    }
+    if (!(n > 1)) {
+      $('planNote').innerHTML = '<div class="note bad">先填「目标段数」，或粘一段带 <b>||</b> / <b>[Beat N]</b> / <b>Shot N</b> / <b>镜头 N</b> / 行首编号的原文。</div>';
+      return;
+    }
+
+    // 2) 时长：手填 > 原文时间轴 > 按字数估
+    let frames = Math.round(Number(el.frames.value) || 0);
+    if (!frames && el.secs && Number(el.secs.value) > 0) frames = snap15(Number(el.secs.value) * fps);
+    if (frames > 0) notes.push('时长 <b>' + (frames / fps).toFixed(2) + ' s</b>（你填的）');
+    else {
+      const d = detectDuration(src);
+      if (d > 0) {
+        frames = snapUp15(d * fps);
+        notes.push('时长 <b>' + (frames / fps).toFixed(2) + ' s</b>（原文时间轴读到 ' + d + ' s）');
+      } else {
+        const w = words(src);
+        if (w > 0) {
+          frames = snapUp15((w / wps) * fps);
+          notes.push('时长 <b>' + (frames / fps).toFixed(2) + ' s</b>（按 ' + w + ' 字 ÷ ' + wps + ' 字每秒估）');
+        }
+      }
+    }
+    if (!(frames > 0)) {
+      $('planNote').innerHTML = '<div class="note bad">没有时长可依：填「视频时长」或「总帧数」，或粘带时间轴的原文。</div>';
+      return;
+    }
+
+    // 3) 窗口：你已经填好、且正好出 n 窗 → 保留你的；否则按段数反算
+    const wf0 = Math.round(Number(el.wf.value) || 0);
+    const wo0 = Math.round(Number(el.wo.value) || 0);
+    const keepWin = wf0 >= 5 && wo0 >= 5 && wf0 > wo0 &&
+      (frames <= wf0 ? n === 1 : (1 + Math.ceil((frames - wf0) / (wf0 - wo0))) === n);
+    if (keepWin) {
+      notes.push('窗口 <b>' + wf0 + ' / ' + wo0 + '</b>（你填的正好 ' + n + ' 窗，保留不动）');
+    } else {
+      if (wf0 >= 5 && wo0 >= 5 && wf0 > wo0) notes.push('你填的窗口 ' + wf0 + ' / ' + wo0 + ' 出不了 ' + n + ' 窗，已按段数重算');
+      const fit = fitByBeats(n, frames, fps);
+      if (!fit) {
+        $('planNote').innerHTML = '<div class="note bad">' + n + ' 段配不出来：这个时长在 15+8k 网格上没有能出 ' + n +
+          ' 窗的组合（段太密）。把时长加一些，或把段数减一点。</div>';
+        return;
+      }
+      grewBy = fit.frames - frames;
+      frames = fit.frames;
+      el.frames.value = String(frames);
+      if (el.secs) el.secs.value = (frames / fps).toFixed(2);
+      el.wf.value = String(fit.wf);
+      el.wo.value = String(fit.wo);
+      notes.push('窗口 <b>' + fit.wf + ' / ' + fit.wo + '</b>（按段数反算' + (fit.bigWin ? '，大窗费显存' : '') + '）');
+    }
+
+    saveParams();
+    const p = renderPlan(plan());
+    const trimTip = p.trim > 0
+      ? '，末段会比成片尾多演 ' + (p.trim / fps).toFixed(1) + (p.trim > p.stride * 0.5 ? ' s 被裁（想零尾裁就把时长给到 ' + (p.cover / fps).toFixed(2) + ' s）' : ' s 被裁')
+      : '';
+    const growTip = grewBy > 48
+      ? '（时长比原来多了 ' + (grewBy / fps).toFixed(1) + ' s，是为了让末段不演过成片尾再被裁；想贴住原时长就把时长改回去再算，代价是末段多演几秒被裁）'
+      : '';
+    $('planNote').innerHTML = '<div class="note">' + notes.join(' · ') + '<br>' +
+      n + ' 段 = <b>' + p.n + ' 窗</b>，时长 <b>' + (p.frames / fps).toFixed(2) + ' s</b>（' + p.frames + ' 帧），窗 <b>' + p.wf + '</b> / 重叠 <b>' + p.wo +
+      '</b>：每段独占 ' + (p.stride / fps).toFixed(2) + ' s、融合 ' + (p.wo / fps).toFixed(2) + ' s、每段台词预算约 ' +
+      Math.round((p.stride / fps) * wps) + ' 字·词' + trimTip + '。' + growTip +
+      (p.n === n ? '提示词一个字都不用改，直接「拆分」。' : '') + '</div>';
+  };
+  $('btnPlan').onclick = () => renderPlan(plan());
+  $('btnAi').onclick = aiSplit;
+  $('btnSplit').onclick = split;
+  $('btnClear').onclick = () => { $('src').value = ''; $('out').textContent = ''; $('wins').innerHTML = ''; };
+  $('btnPaste').onclick = async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      $('src').value = t;
+      split();
+    } catch (e) {
+      $('src').focus();
+      alert('浏览器不让读剪贴板，请手动 Ctrl+V。');
+    }
+  };
+  $('btnCopy').onclick = async () => {
+    const t = $('out').textContent;
+    if (!t) return;
+    try {
+      await navigator.clipboard.writeText(t);
+      $('btnCopy').textContent = '已复制 ✓';
+      setTimeout(() => ($('btnCopy').textContent = '复制全部'), 1500);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = t; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+      $('btnCopy').textContent = '已复制 ✓';
+      setTimeout(() => ($('btnCopy').textContent = '复制全部'), 1500);
+    }
+  };
+  // ---------- 参数记忆 + 时长/帧数联动（不写死任何时长） ----------
+  const MEM_KEY = 'pighoush_splitter_v1';
+
+  function saveParams() {
+    try {
+      localStorage.setItem(MEM_KEY, JSON.stringify({
+        secs: el.secs ? el.secs.value : '',
+        frames: el.frames.value, wf: el.wf.value, wo: el.wo.value,
+        fps: el.fps.value, wps: el.wps.value,
+        beats: $('beats') ? $('beats').value : ''
+      }));
+    } catch (e) {}
+  }
+
+  function loadParams() {
+    try {
+      const d = JSON.parse(localStorage.getItem(MEM_KEY) || 'null');
+      if (!d) return;
+      ['secs', 'frames', 'wf', 'wo', 'fps', 'wps', 'beats'].forEach((k) => {
+        const inp = el[k] || $(k);
+        if (inp && d[k] != null) inp.value = d[k];
+      });
+      // 旧版「每秒词数」默认 26（英文词/秒），和中文按字算不是一个量纲，一律拉回 5
+      if (el.wps && Number(el.wps.value) >= 12) el.wps.value = '5';
+    } catch (e) {}
+  }
+
+  function syncFramesFromSecs() {
+    const fps = num(el.fps, 24);
+    const sec = Number(el.secs && el.secs.value) || 0;
+    if (sec > 0) el.frames.value = String(snap15(sec * fps));
+  }
+
+  function syncSecsFromFrames() {
+    const fps = num(el.fps, 24);
+    const f = Math.round(Number(el.frames.value) || 0);
+    if (f > 0 && el.secs) el.secs.value = String((f / fps).toFixed(2));
+  }
+
+  if (el.secs) el.secs.addEventListener('input', () => { syncFramesFromSecs(); renderPlan(plan()); saveParams(); });
+  el.frames.addEventListener('input', () => { syncSecsFromFrames(); renderPlan(plan()); saveParams(); });
+  ['wf', 'wo', 'fps', 'wps', 'beats'].forEach((id) => el[id].addEventListener('input', () => { renderPlan(plan()); saveParams(); }));
+
+  loadParams();
+  if (el.frames.value && el.secs && !el.secs.value) syncSecsFromFrames();
+  renderPlan(plan());
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+name: 功能建议
+description: 想加什么、想改哪里的用法
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你现在卡在哪
+      description: 先说场景，再说方案。比如“一次只想重跑其中一镜，现在只能整段重来”。
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望怎么做
+      description: 界面上加在哪、点了之后发生什么
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternative
+    attributes:
+      label: 现在有没有绕法
+      description: 如果有，写出来，能判断这个需求急不急
+    validations:
+      required: false
+
+  - type: markdown
+    attributes:
+      value: |
+        提醒一句：这个项目刻意不做「帮你精简界面」，控件只增不删，
+        所以提「把 xx 删掉」的建议多半不会被采纳；提「xx 挡住我了，能不能挪到别处」有用。

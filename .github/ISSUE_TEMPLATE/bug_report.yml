@@ -1,0 +1,78 @@
+name: 缺陷报告
+description: 跑片出错、界面异常、参数不对——按这份写，能省掉一轮来回
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提之前先看两件事，能自己排除一半问题：
+
+        1. **有没有引擎和权重？** 没有 `engine/tela.exe` 和模型权重，任何片子都跑不出来，这不是缺陷。
+        2. **服务版本号是多少？** 页面右上角或 `GET /api/status` 的 `version`。不同版本行为可能不同。
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本号
+      description: 页面右上角或 /api/status 里的 version
+      placeholder: "0.14.72"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: 出问题的位置
+      options:
+        - 生视频
+        - 生图
+        - 参考换人（Ref2VA）
+        - 故事板 / 多镜
+        - 超分 / 合成
+        - 任务队列 / 历史
+        - 设置 / 模型管理
+        - 启动 / 环境体检
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 现象
+      description: 你做了什么、看到什么、期望什么。带上完整报错文字，别只说“报错了”。
+      placeholder: |
+        点了「开始生成」，进度停在 step 3/50，然后卡片变成 ❌ 任务未完成，last_error 是「引擎退出码 1」。
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志
+      description: |
+        `logs/last-run.log` 尾部（最近一次跑的那段），或者页面右侧日志面板里报错前后的十几行。
+        **提交前删掉提示词里的隐私内容**，也别贴 API key。
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境
+      description: 显卡型号与显存、系统、Python 版本、引擎版本（`engine/tela.exe --version`）
+      placeholder: |
+        RTX 4080S 32G / Windows 11 / Python 3.13.16 / tela 0.5.20
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认
+      options:
+        - label: 我已经确认引擎和权重都在位（不是缺文件导致的）
+          required: true
+        - label: 日志里没有我的 API key 或隐私提示词
+          required: true

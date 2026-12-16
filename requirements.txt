@@ -1,0 +1,5 @@
+# 直接依赖，锁到本机实测通过的版本（Python 3.13.16 / Windows）。
+# 换机器重装时版本号一致，行为就跟开发机一致；完整传递依赖快照见 requirements.lock.txt。
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34
