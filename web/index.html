@@ -2988,7 +2988,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.14.93</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.14.94</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -13229,14 +13229,19 @@ window.addEventListener('DOMContentLoaded', async () => {
   // 快照只在关页/刷新那一下写一次（规则：快照=关掉再打开恢复现场，不做周期落盘，
   // 也不做输入实时落盘——否则「套用到一半」的中间态会被存下来）
   window.addEventListener('pagehide', saveLastSession);
-  // 关窗口/刷页面前拦一下：有活在跑（含排队）时弹确认，避免误关把任务和 Tela 子进程一起带走
+  /* 关窗口/刷页面前一律拦一下（家族标准「离开确认」），防误点。
+     原来只在 window.__phBusy 为真时拦：静着的时候一次手滑刷新，整页参数就没了。
+     现在不分忙闲都拦，忙时换更具体的文案（会中断任务与 Tela 子进程）。
+     注：现代浏览器只显示自己的通用文案，returnValue 不再展示；
+     这里仍给兜底值，旧内核与 Electron 壳会照原样显示。 */
   window.addEventListener('beforeunload', (e) => {
-    saveLastSession();
-    if (window.__phBusy) {
-      e.preventDefault();
-      e.returnValue = '正在生成中，关闭窗口会中断当前任务（Tela 子进程也会被杀）。确定关闭？';
-      return e.returnValue;
-    }
+    saveLastSession();                 // 先落盘再拦：关页那一下的最后一笔也存进快照
+    const msg = window.__phBusy
+      ? '正在生成中，关闭或刷新会中断当前任务（Tela 子进程也会被杀）。确定离开？'
+      : '关闭或刷新会结束当前页（参数已存，下次打开接着上次）。确定离开？';
+    e.preventDefault();
+    e.returnValue = msg;
+    return msg;
   });
   // 刷新后如果后端其实还在跑，也把标记补上，别让人以为断了就能关
   try { apiJson('/api/task').then(st => { if (st && st.running) window.__phBusy = true; }).catch(err => console.warn('[boot] 查不到任务状态，关闭拦截标记没补上', err)); } catch (e) { console.warn('[boot] 查任务状态同步失败', e); }

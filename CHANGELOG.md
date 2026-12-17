@@ -4,6 +4,13 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.14.94 · 2026-12-17
+
+- 离开确认改成一律拦：`beforeunload` 原来只在 `window.__phBusy` 为真（出片 / 排队中）时弹，静着的时候一次手滑刷新就把整页参数丢掉。现在不分忙闲都 `preventDefault`：忙时文案说明会中断当前任务与 Tela 子进程，闲时说明参数已存、下次打开接着上次
+- 拦之前先 `saveLastSession()` 硬写一次快照，关页那一下的最后一笔输入一定进存档；快照本身仍是「关页 / 刷页存一次」，不做周期落盘、不做输入实时落盘（避免把「套用到一半」的中间态存进去），结构与恢复流程没动
+- 与 DigitalHuman 同一口径（那边是无条件拦），已收进家族基座标准，后续工具照此执行
+- 版本三处联动同步到 0.14.94：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 的 `#appVerTag`
+
 ## 0.14.93 · 2026-12-17
 
 - 版本胶囊 `.ver-tag` 收口到家族口径（跟 DigitalHuman 一致）：`pig.css` 的 `--mono` 补 `ui-monospace` 与 `"Liberation Mono"`（原来少这两项，字形推进与家族其它工具不同）；`index.html` 的 `.mono` 改为 `font-family: var(--mono)` 不再抄字面量；删掉 `html[data-pighoush="dark"] .ver-tag { background: var(--soft) … }` 这条主题覆盖，深色下胶囊不再被染成 `#262A33` 浅灰底，改为直接取 `--ph-canvas`（`#16181D`）/ `--ph-hairline` / `--ph-text-dim`
