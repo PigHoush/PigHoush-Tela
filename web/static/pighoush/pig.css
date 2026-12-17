@@ -30,7 +30,7 @@ html[data-pighoush="dark"] {
   --sh-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
   --sh: 0 8px 26px rgba(0, 0, 0, 0.38);
   --r: 12px;
-  --mono: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+  --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
   color-scheme: dark;
   /* 同一套深色值再挂一份到 --ph-* 令牌上：index.html 里改写过的规则取 --ph-*，
      旧规则仍取 --bg/--surface 等；两套名字指向同一批色，换深色时不会一半深一半浅。 */
@@ -126,7 +126,6 @@ html[data-pighoush="dark"] textarea:focus { border-color: var(--blue); outline: 
 html[data-pighoush="dark"] ::placeholder { color: var(--ink-3); }
 html[data-pighoush="dark"] .gpu-chip { background: var(--soft); border-color: var(--line); color: var(--ink-2); }
 html[data-pighoush="dark"] .gpu-chip:hover { color: var(--ink); border-color: var(--line-hover); }
-html[data-pighoush="dark"] .ver-tag { background: var(--soft); border-color: var(--line); color: var(--ink-3); }
 html[data-pighoush="dark"] .task-banner { background: var(--surface); border-bottom-color: var(--line); }
 html[data-pighoush="dark"] .ref-chip { background: var(--soft); border-color: var(--line); }
 

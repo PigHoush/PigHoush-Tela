@@ -6,6 +6,7 @@
 
 ## 0.14.93 · 2026-12-17
 
+- 版本胶囊 `.ver-tag` 收口到家族口径（跟 DigitalHuman 一致）：`pig.css` 的 `--mono` 补 `ui-monospace` 与 `"Liberation Mono"`（原来少这两项，字形推进与家族其它工具不同）；`index.html` 的 `.mono` 改为 `font-family: var(--mono)` 不再抄字面量；删掉 `html[data-pighoush="dark"] .ver-tag { background: var(--soft) … }` 这条主题覆盖，深色下胶囊不再被染成 `#262A33` 浅灰底，改为直接取 `--ph-canvas`（`#16181D`）/ `--ph-hairline` / `--ph-text-dim`
 - 日志/终端（`.term-box`）从「深蓝底 + 浅字」改成跟基座 v2 同一套：底色取舞台那一档浅灰（`--ph-panel-soft`，深色 `#262a33`），字色改走灰阶 `--ph-log-fg`（`#8A919C`），不再是一片近白
 - 新增细边 `1px solid var(--ph-hairline)`，让日志块与卡片底色分层，不再靠重色块区分
 - 只动外观：日志写入仍是 `textContent` 纯文本、滚动与流式刷新逻辑没碰，`appTermPane` 的 id/class 保持原样
