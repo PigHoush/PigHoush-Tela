@@ -4,6 +4,15 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.14.95 · 2026-12-18
+
+- 快照写入时机改成**输入即存**：三个任务页签（生视频 / 生图片 / 角色替换）里任何 `input` / `change` / `paste` / `drop`，以及点按钮后异步改 state 的动作，都在 300ms 闲手后落盘。原来只在关页与切页签写一次，浏览器崩溃、任务管理器强杀、断电这几种情况一次都不写，打开就是空的
+- 增 `scheduleSaveLastSession()` / `snapshotNow()` / `armSnapshots()` 三个函数，事件用 capture 挂在 `document` 上按 pane 过滤一次，不给上百个控件逐个绑；内容与上次相同（比对 `fields + state`，不比 `savedAt`）就不写，滚动、聚焦这类事件不会反复刷 localStorage
+- 三道闸防「半截状态盖掉好存档」：① 恢复还没跑（`__lastRestored` 假）不写；② 正在回填（`__bpRestoring`）不写；③ 恢复完成后 **12s 静默期**不写——模型下拉在 4s / 10s 各有一次补选，这段里写盘会把还没补上的 `auto` 存进去。静默期内的改动靠关页硬写兜底
+- `restoreTabIfAny()` 补上 `__bpRestoring` 包裹与 arm：切页签补现场时同样不进回填中的半截状态
+- 关页 / 切页签仍走原来的 `saveLastSession()` 硬写；`pagehide` 与 `beforeunload` 逻辑不变，与「离开确认一律拦」共用同一个 handler
+- 结论：只改落盘时机与它前面的三道闸，快照结构（`v1 / tab / savedAt / fields / state`）、键名、恢复流程、模型下拉补选全部未动；切页签各存各的仍成立
+
 ## 0.14.94 · 2026-12-17
 
 - 离开确认改成一律拦：`beforeunload` 原来只在 `window.__phBusy` 为真（出片 / 排队中）时弹，静着的时候一次手滑刷新就把整页参数丢掉。现在不分忙闲都 `preventDefault`：忙时文案说明会中断当前任务与 Tela 子进程，闲时说明参数已存、下次打开接着上次

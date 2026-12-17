@@ -2988,7 +2988,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.14.94</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.14.95</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -13060,6 +13060,48 @@ window.addEventListener('DOMContentLoaded', async () => {
     } catch (e) {}
   }
 
+  /* 输入即存（0.14.95）：原来只在关页 / 切页签写一次，浏览器崩了或被强杀就一次都没写。
+     现在任何字段改动都在 300ms 闲手后落盘；关页那一下仍硬写一次兜底。
+
+     三道闸保住「别用半截状态盖掉好存档」：
+     1) __lastRestored 为假（恢复还没跑）不写——新页面的默认空值不能盖旧档；
+     2) __bpRestoring（正在回填）不写；
+     3) 恢复完成后 12s 静默期不写——模型下拉 4s / 10s 各补选一次，这段里写盘会把
+        还没补上的 auto 存进去。静默期内的改动靠关页那次兜底。 */
+  const SNAP_DEBOUNCE = 300;
+  const SNAP_ARM_DELAY = 12000;
+  let snapTimer = 0;
+  let snapArmedAt = 0;
+
+  function snapReady() {
+    return !!window.__lastRestored && !window.__lastSuppressed && !window.__bpRestoring
+      && Date.now() >= snapArmedAt;
+  }
+  /* delay=0 表示「没有旧档要保护」，立刻可写 */
+  function armSnapshots(delay) {
+    snapArmedAt = Date.now() + (delay == null ? SNAP_ARM_DELAY : delay);
+  }
+  function snapshotNow() {
+    if (!snapReady()) return false;
+    try {
+      const t = (typeof task !== 'undefined' ? task : 'video');
+      const snap = collectLastSession(t);
+      // 内容没变就不写：savedAt 每次都不同，比对只用 fields + state
+      const sig = JSON.stringify([snap.fields, snap.state || null]);
+      if (window.__phSnapSig === sig) return false;
+      localStorage.setItem(TAB_KEY(t), JSON.stringify(snap));
+      localStorage.setItem(TAB_PTR, t);
+      window.__phSnapSig = sig;
+      window.__phSnapAt = Date.now();
+      return true;
+    } catch (e) { return false; }
+  }
+  function scheduleSaveLastSession() {
+    if (!snapReady()) return;
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(() => { snapTimer = 0; snapshotNow(); }, SNAP_DEBOUNCE);
+  }
+
   function clearLastSession() {
     try {
       ['video', 'image', 'swap'].forEach(t => localStorage.removeItem(TAB_KEY(t)));
@@ -13181,7 +13223,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     restoredTabs[tab] = true;
     const d = readTab(tab);
     if (!d || d.v !== 1) return false;
-    applySnapPayload(d);
+    window.__bpRestoring = true;
+    try { applySnapPayload(d); } finally { window.__bpRestoring = false; }
+    armSnapshots();
     return true;
   }
 
@@ -13190,6 +13234,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (window.__phUserTouched) {
       // 已经动手了：不覆盖现场。快照还在，刷新后别先点就会自动恢复。
       window.__lastRestored = true;
+      armSnapshots();                        // 未套旧档：也延一段静默，别让默认态立刻回去盖档
       try { appToast('你已经先操作了，这次不自动套回上次快照（快照还在，刷新后不先动就会恢复）'); } catch (e) {}
       return false;
     }
@@ -13197,11 +13242,12 @@ window.addEventListener('DOMContentLoaded', async () => {
     let ptr = 'video';
     try { ptr = localStorage.getItem(TAB_PTR) || localStorage.getItem('pighoush_tela_task') || 'video'; } catch (e) {}
     const d = readTab(ptr) || readTab('video');
-    if (!d || d.v !== 1) { window.__lastRestored = true; return false; }
+    if (!d || d.v !== 1) { window.__lastRestored = true; armSnapshots(0); return false; }   // 没旧档，立刻可写
     window.__lastRestored = true;
     restoredTabs[d.tab || ptr] = true;
     window.__bpRestoring = true;                 // 恢复期间别把默认空值写回快照
     try { applySnapPayload(d); } finally { window.__bpRestoring = false; }
+    armSnapshots();                          // 恢复后静默 12s，等模型下拉两次补选跑完
 
     // appToast 带上快照时间：万一被另一个窗口的快照覆盖，一眼能看出不是自己刚才那次
     let hhmm = '';
@@ -13225,9 +13271,42 @@ window.addEventListener('DOMContentLoaded', async () => {
   window.clearLastSession = clearLastSession;
   window.restoreLastSession = restoreLastSession;
   window.__phTabRestore = restoreTabIfAny;
+  window.scheduleSaveLastSession = scheduleSaveLastSession;
+  window.snapshotNow = snapshotNow;
+  window.armSnapshots = armSnapshots;
 
-  // 快照只在关页/刷新那一下写一次（规则：快照=关掉再打开恢复现场，不做周期落盘，
-  // 也不做输入实时落盘——否则「套用到一半」的中间态会被存下来）
+  /* 输入即存的事件源：三个任务页签里任何改动都算，capture 挂一次就够，
+     不用给上百个控件逐个绑。点按钮（选图 / 应用预设 / 改分辨率）走不到 input，
+     所以额外在 click 后补一次延迟存，等异步处理改完 state 再落盘。 */
+  (function bindLiveSave() {
+    const PANES = ['pane-video', 'pane-image', 'pane-swap'];
+    const inPane = (el) => {
+      if (!el || !el.closest) return false;
+      return PANES.some(id => { const pane = document.getElementById(id); return pane && pane.contains(el); });
+    };
+    ['input', 'change', 'paste', 'drop'].forEach(ev => {
+      document.addEventListener(ev, (e) => {
+        const tg = e.target;
+        if (!inPane(tg)) return;
+        if (tg && tg.type === 'file') return;      // 本地路径由应用自己回填后触发 change
+        scheduleSaveLastSession();
+      }, true);
+    });
+    document.addEventListener('click', (e) => {
+      const tg = e.target;
+      if (!inPane(tg)) return;
+      setTimeout(scheduleSaveLastSession, 600);    // 让按钮里的异步逻辑先改完 state
+    }, true);
+    // 切页签：setTask 里已经存过离开那一页，这里只把待写定时器掐掉，避免写到新页签上
+    ['nav-video', 'nav-image', 'nav-swap'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('pointerdown', () => { clearTimeout(snapTimer); snapTimer = 0; });
+    });
+  })();
+
+  /* 快照的写入时机（0.14.95 改）：输入即存 —— 三个任务页签里任何改动都在 300ms 闲手后落盘，
+     崩溃、强杀也不会一次都没写。关页 / 切页签仍硬写一次兜底，兜的是
+     「恢复后 12s 静默期内的改动」以及「异步下拉还没补选完」这两种情况。 */
   window.addEventListener('pagehide', saveLastSession);
   /* 关窗口/刷页面前一律拦一下（家族标准「离开确认」），防误点。
      原来只在 window.__phBusy 为真时拦：静着的时候一次手滑刷新，整页参数就没了。
