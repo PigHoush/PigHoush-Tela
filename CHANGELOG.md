@@ -9,6 +9,7 @@
 - 日志/终端（`.term-box`）从「深蓝底 + 浅字」改成跟基座 v2 同一套：底色取舞台那一档浅灰（`--ph-panel-soft`，深色 `#262a33`），字色改走灰阶 `--ph-log-fg`（`#8A919C`），不再是一片近白
 - 新增细边 `1px solid var(--ph-hairline)`，让日志块与卡片底色分层，不再靠重色块区分
 - 只动外观：日志写入仍是 `textContent` 纯文本、滚动与流式刷新逻辑没碰，`appTermPane` 的 id/class 保持原样
+- 自带引擎同步到 **0.5.23**（abi v5）：换 `engine\tela.exe` / `tela.dll` / `cudart64_13.dll` / `cublasLt64_13.dll` 与 `presets\default.txt`，旧件留在 `engine\_backup_0.5.23` 可回滚；`engine\` 不入库，应用代码与版本号不联动。0.5.23 的 preset 头注释新增「显式 `--checkpoint` 命中该 checkpoint 时也套用」的分支，但应用固定发 `--steps` / `--sampler` / `--spark` / `--lora`，`overrides_stack` 恒真，本仓命令行行为与取值不变
 
 ## 0.14.92 · 2026-12-16
 
