@@ -2988,7 +2988,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.14.97</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.14.98</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -4163,7 +4163,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
     value="16"
     min="0"
     max="51"
-    title="默认 16；数值越小则码率越高"
+    title="默认 16；数值越小则码率越高。编码器选 h264_nvenc 时引擎把它当 NVENC 的 -cq 用，含义一致"
     oninput="updateCli()"/>
               </div>
               <div class="vp-field">
@@ -4174,6 +4174,33 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
     onchange="updateCli()">
                   <option value="yuv420p" selected>yuv420p（通用兼容）</option>
                   <option value="yuv444p">yuv444p（无损色度·后期）</option>
+                </select>
+              </div>
+              <div class="vp-field">
+                <div class="lbl">视频编码器 (--video-codec)</div>
+                <select
+    id="vidVideoCodecSel"
+    title="输出编码器：默认 auto（有显卡就挑 h264_nvenc、没有回落 libx264）；libx264 逐帧稳定可复现；h264_nvenc 纯显卡编码（官方对比 47.23 dB PSNR）"
+    onchange="onVideoCodecChange()">
+                  <option value="auto" selected>auto（有卡走显卡·无卡回落）</option>
+                  <option value="libx264">libx264（逐帧稳定·可复现）</option>
+                  <option value="h264_nvenc">h264_nvenc（显卡编码·更快）</option>
+                </select>
+              </div>
+              <div class="vp-field">
+                <div class="lbl">NVENC 预设 (--video-preset)</div>
+                <select
+    id="vidVideoPresetSel"
+    title="仅 h264_nvenc / auto 生效：p1 最快、p7 最慢最清，p4 是官方示例档"
+    onchange="updateCli()">
+                  <option value="" selected>不指定（引擎默认）</option>
+                  <option value="p1">p1（最快）</option>
+                  <option value="p2">p2</option>
+                  <option value="p3">p3</option>
+                  <option value="p4">p4（官方示例）</option>
+                  <option value="p5">p5</option>
+                  <option value="p6">p6</option>
+                  <option value="p7">p7（最慢最清）</option>
                 </select>
               </div>
               <div class="vp-field">
@@ -4340,11 +4367,12 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
     oninput="schedulePreview()"
     onchange="clampNum(this)"/>
             </div>
-            <!-- 步间缓存：引擎 0.5.20 起有 --step-cache，off / tea / taylor / reuse 四种口径 -->
+            <!-- 步间缓存：引擎 0.5.20 起有 --step-cache，0.5.24 新增 liteca（≥10 步确定性 ODE 提速 1.7~1.8×） -->
             <div class="sm-field">
               <div class="lbl">步间缓存 (--step-cache)</div>
               <select id="vidStepCacheSel" onchange="onStepCacheChange()">
                 <option value="off">关闭</option>
+                <option value="liteca">liteca（≥10 步确定性 ODE，提速 1.7–1.8×）</option>
                 <option value="tea">tea（≥15 步推荐）</option>
                 <option value="taylor">taylor</option>
                 <option value="reuse">reuse</option>
@@ -7810,6 +7838,7 @@ function onStepsInput() {
     drawSig();
   }
   markProCustom();
+  syncLitecaOption();
   schedulePreview();
 }
 
@@ -7871,6 +7900,7 @@ function onCfgInput() {
 function onSamplerChange() {
   markProCustom();
   enforceManualFoolproofing();
+  syncLitecaOption();
   schedulePreview();
 }
 
@@ -7890,8 +7920,71 @@ function onStepCacheChange() {
   const sc = document.getElementById('vidStepCacheSel')?.value || 'off';
   if (sc !== 'off' && !expertOverride) forceStepCacheOffForFastFlow();
   markProCustom();
+  syncLitecaOption(true);
   enforceManualFoolproofing();
   schedulePreview();
+}
+
+/* NVENC 预设跟编码器联动：只有明确选 h264_nvenc 才可点，libx264 / auto 下置灰并说明原因。
+   auto 档引擎可能回落到 libx264，而 p1–p7 是 NVENC 专用档，下发了也是非法预设。 */
+function syncVideoPresetEnabled() {
+  const c = document.getElementById('vidVideoCodecSel');
+  const p = document.getElementById('vidVideoPresetSel');
+  if (!c || !p) return;
+  const on = c.value === 'h264_nvenc';
+  p.disabled = !on;
+  p.title = on
+    ? '仅 h264_nvenc 生效：p1 最快、p7 最慢最清，p4 是官方示例档'
+    : (c.value === 'auto'
+      ? 'auto 档可能回落到 libx264，预设不下发；要用显卡编码就选 h264_nvenc'
+      : 'libx264 不用 NVENC 预设；想调编码速度档先选 h264_nvenc');
+}
+
+function onVideoCodecChange() {
+  syncVideoPresetEnabled();
+  markProCustom();
+  enforceManualFoolproofing();
+  schedulePreview();
+}
+
+/* liteca 跟步数、采样器联动：引擎只在「≥10 步 + 确定性 ODE 采样」时真加速，
+   其余配置下它静默跳过。这里把不满足的 liteca 选项置灰并写明原因，选中的自动退回关闭。 */
+const LITECA_SAMPLERS_JS = ['euler', 'piflow', 'dpmpp_2m', 'res_multistep'];
+const LITECA_OPT_TEXT = 'liteca（≥10 步确定性 ODE，提速 1.7–1.8×）';
+
+function litecaBlockedReason() {
+  const fam = inferLoraFamilyJs(state.video.lora);
+  const hasDwd = !!(document.getElementById('vidDwdSel')?.value);
+  // 4~8 步蒸馏链路引擎会硬关缓存，liteca 一样不生效
+  if (hasDwd || STEP_CACHE_BLOCKED_FAMILIES.includes(fam)) return '当前蒸馏加速流会硬关缓存';
+  // 手填 Sigmas 时引擎按点数走，真实步数 = 点数 - 1，不能拿「步数」框里的值算
+  const knotsRaw = (document.getElementById('vidKnotsInp')?.value || '').trim();
+  if (knotsRaw) {
+    const n = knotsRaw.split(',').filter(t => t.trim()).length - 1;
+    if (n > 0 && n < 10) return `手填曲线只有 ${n} 步`;
+  } else {
+    const steps = Number(document.getElementById('vidStepsInp')?.value || 0);
+    if (steps > 0 && steps < 10) return '步数不足 10';
+  }
+  const samp = (document.getElementById('vidSamplerSel')?.value || 'auto').toLowerCase();
+  // auto 的口径跟后端一致：pika 蒸馏落 lcm，其余落 euler
+  const eff = (samp === '' || samp === 'auto') ? (fam === 'pika' ? 'lcm' : 'euler') : samp;
+  if (!LITECA_SAMPLERS_JS.includes(eff)) return `当前采样器 ${eff} 非确定性 ODE`;
+  return '';
+}
+
+function syncLitecaOption(quiet) {
+  const sel = document.getElementById('vidStepCacheSel');
+  if (!sel) return;
+  const opt = sel.querySelector('option[value="liteca"]');
+  if (!opt) return;
+  const why = litecaBlockedReason();
+  opt.disabled = !!why;
+  opt.textContent = why ? `${LITECA_OPT_TEXT}（当前不可用：${why}）` : LITECA_OPT_TEXT;
+  if (why && sel.value === 'liteca') {
+    sel.value = 'off';
+    if (!quiet) appToast(`liteca 只在 ≥10 步的确定性 ODE 采样下生效，已切回「关闭」（${why}）`);
+  }
 }
 
 /* 引擎预设：引擎自带 presets/*.txt，一个文件就是一整套（底座 + LoRA + 采样）。
@@ -8066,6 +8159,9 @@ function enforceManualFoolproofing() {
     else if (lastPreviewPlan?.effective?.use_window && task === 'swap' && psRt.value !== 'full') setFieldHint('swpRefTokHintBox', '当前长片已启用自动滑窗，运行时自动回退至 full', 'warn');
     else setFieldHint('swpRefTokHintBox', '');
   }
+
+  /* liteca 的第二道口径（步数 / 确定性采样器）在上面 lockSelectValues 之后才能落，否则会被整批重设覆盖 */
+  syncLitecaOption(true);
 }
 
 /* 冲突高亮：冲突 id 命中关键词，就把相关控件点亮红/黄 */
@@ -9919,6 +10015,8 @@ function pvOutputFields() {
   return {
     crf: Number(pvVal('vidCrfInp') ?? 16),
     pix_fmt: pvVal('vidPixFmtSel'),
+    video_codec: pvVal('vidVideoCodecSel'),
+    video_preset: pvVal('vidVideoPresetSel'),
     keep_raw_prompt: document.getElementById('vidKeepRawInp').checked,
     extra_args: pvVal('vidExtraInp'),
   };
@@ -10104,7 +10202,9 @@ function applyRecipe(id, opts = {}) {
    ['vidCudaGraphSel', cfg.cuda_graph],
    ['vidRefVlmDropSel', cfg.ref_vlm_drop],
    ['vidRefCacheSel', cfg.ref_cache],
-   ['vidPixFmtSel', cfg.pix_fmt]].forEach(([elId, value]) => setSelectIfKnown(elId, value));
+   ['vidPixFmtSel', cfg.pix_fmt],
+   ['vidVideoCodecSel', cfg.video_codec],
+   ['vidVideoPresetSel', cfg.video_preset]].forEach(([elId, value]) => setSelectIfKnown(elId, value));
   if (cfg.crf != null && !Number.isNaN(Number(cfg.crf))) put('vidCrfInp', Number(cfg.crf));
   if (cfg.keep_raw_prompt != null) document.getElementById('vidKeepRawInp').checked = !!cfg.keep_raw_prompt;
   if (cfg.extra_args != null) put('vidExtraInp', cfg.extra_args);
@@ -10279,6 +10379,8 @@ function videoPayload() {
     ref_cache: el('vidRefCacheSel')?.value || 'off',
     crf: Number(el('vidCrfInp').value ?? 16),
     pix_fmt: el('vidPixFmtSel').value,
+    video_codec: el('vidVideoCodecSel').value,
+    video_preset: el('vidVideoPresetSel').value,
     prompt: state.video.prompt,
     prompt_neg: el('vidNegInp')?.value || '',
     keep_raw_prompt: el('vidKeepRawInp').checked,
@@ -10388,6 +10490,8 @@ function schedulePreview(immediate = false) {
 }
 
 function updateCli() {
+  syncVideoPresetEnabled();
+  syncLitecaOption();
   schedulePreview();
 }
 
@@ -11878,6 +11982,8 @@ function applyParamBag(kind, p) {
     setVal('vidNegInp', p.prompt_neg);
     setVal('vidCrfInp', p.crf);
     setVal('vidPixFmtSel', p.pix_fmt);
+    setVal('vidVideoCodecSel', p.video_codec);
+    setVal('vidVideoPresetSel', p.video_preset);
     setVal('vidAttnQuantSel', p.attn_quant);
     setVal('vidVaeEncSel', p.vae_enc_quant || p.vae_enc);
     setVal('vidVaeDecSel', p.vae_dec_quant || p.vae_dec);

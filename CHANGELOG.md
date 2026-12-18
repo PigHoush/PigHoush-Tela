@@ -4,6 +4,17 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.14.98 · 2026-12-18
+
+- 接入引擎 0.5.24 的两项输出与加速入口：`--step-cache liteca`（≥10 步确定性 ODE 采样提速 1.7–1.8 倍）与 `--video-codec` / `--video-preset`（libx264 / h264_nvenc / auto，NVENC 档 p1–p7）。`plan.py` 的 `STEP_CACHES` 增 `liteca`，`effective` 增 `video_codec` / `video_preset`，`build_argv` 在 `--crf` / `--pix-fmt` 之后按白名单下发
+- 编码器口径：白名单 `""/auto/libx264/h264_nvenc`，认不出的值回落 libx264 并给 `W_VIDEO_CODEC`；`--video-preset` 只认 p1–p7，且只在明确 `h264_nvenc` 时下发（`auto` 可能回落到 libx264，NVENC 档传过去是非法预设），其余给 `I_VIDEO_PRESET_IDLE` / `W_VIDEO_PRESET`。面板给了值就显式下发（含 libx264），面板选择压过 `$TELA_VIDEO_CODEC`，无键时仍走引擎默认
+- liteca 口径：`I_STEP_CACHE_LITECA_SAMPLER`（非确定性采样器会被引擎静默跳过）、`I_STEP_CACHE_LITECA_STEPS`（真实步数 <10；手填 `--knots` 时按点数 − 1 算，不再拿 `--steps` 的值顶替）、`I_STEP_CACHE_WINDOW_AUTO`（自动分窗只在 >241 帧的长片提示，短片不刷噪声）
+- 视频页：编码画质折叠区在 `--pix-fmt` 后加「视频编码器」与「NVENC 预设」两个下拉，步间缓存下拉插入 `liteca`；`pvOutputFields()`、参数档回落、快照保存、从成片读回参数四处接线；CRF 标签补注「h264_nvenc 下引擎当 -cq 用」
+- 页面联动：预设跟编码器走（`syncVideoPresetEnabled()`，libx264 / auto 下整格置灰并写明原因）；liteca 跟步数 / 曲线点数 / 采样器 / 蒸馏链路走（`syncLitecaOption()`，不满足则选项置灰并追加原因，已选中的自动退回「关闭」）。两者都挂在 `updateCli()` 与 `enforceManualFoolproofing()` 末尾统一落，避免被 `lockSelectValues()` 的整批重设冲掉
+- 默认编码器从 libx264 改为 auto（有卡走显卡、无卡回落）；要逐帧可复现的 A/B 实验仍选 libx264
+- 结论：新旧树 13 组配置剥离新 flag 后 argv 与 effective 13/13 一致；边界 14 组（大小写与空格归一、拼错回落、预设写数字被清空、两键缺失不崩）；单测 384 项全过；`index.html` 七段内联脚本 `node --check` 通过；DOM 断言覆盖编码器三态、liteca 四态、曲线两态；另用自带 ffmpeg 实测 `h264_nvenc` + `yuv444p` 输出 High 4:4:4 Predictive，与本机 4080S 无冲突；只配音（`dub_mode` + `dub_source`）下编码器 / CRF / 像素格式 / 尺寸一律不发
+- 未做：liteca 与 `--ref-cache dna` 叠加的显存与收益未跑真片；liteca 在 latent 超分阶段是否同样生效未验证
+
 ## 0.14.97 · 2026-12-18
 
 - 整片级能力一次接入七项：`--dub`（只配音）、`--extend`（续接原片）、`--controlnet` + `--control`（结构控制）、`--guidance` / `--slg`（合成与跳层引导）、`--dial`（steering 向量）、`--metadata`、`--from`（从成片读回参数）；`--latent-upscaler` 落在超分页的实验入口，不进主渲染链
@@ -13,6 +24,8 @@
 - 超分页：engine 档新增 latent 超分输入框，值原样进 `--latent-upscaler`，留空即走原来的像素域引擎
 - 结论：七项不再是「引擎有、应用没有」。单元测试 384 项全过（新增 5 项接力口径），`index.html` 与 `groups.html` 的内联脚本 `node --check` 通过；参数层干跑 16 组符合预期——dub 不带 `--size/--frames/--crf`、续接 39 帧拼成 `prev.mp4:39`、控制媒体缺补丁被挡、CFG 1.0 下引导不下发
 - 未做：`tela serve` 常驻（仍每单冷启动）；真片冒烟待单独安排
+- 本机自带引擎同步到 **0.5.24**（abi v5，cu134 构建，cuda 13.4 / cc 86,89,120）：换 `engine\tela.exe` / `tela.dll` / `cudart64_13.dll` / `cublasLt64_13.dll`，并新增随包下发的 `avcodec-59.dll` / `avformat-59.dll` / `avutil-57.dll`（codec_gazer 走这套 LGPL 编解码）；`assets\` 与 `presets\` 五个 preset 一并覆盖，旧件留在 `engine\_backup_0.5.23-exe-20261218` 可回滚。`engine\` 不入库，应用代码与版本号不联动
+- 0.5.24 给应用侧留了四处没接的入口：`--step-cache liteca`（≥10 步确定性 ODE 采样提速 1.7–1.8 倍，本仓 `STEP_CACHES` 仍只认 off/reuse/tea/taylor/reuse+tea/reuse+taylor）、`--video-codec h264_nvenc|auto` + `--video-preset`（默认仍是 libx264）、`--latent-upscaler` 新后缀 `:split= / :steps= / :size= / :x`、量化页的 `--av-lambda` 与 `--keep-int8-blocks`；另有 `--spectral speed` 新档与 Ideogram4 原生遮罩重绘、TaoMate-RefVSR 2K 视频超分。本轮只升二进制，不动命令构造
 
 ## 0.14.96 · 2026-12-18
 

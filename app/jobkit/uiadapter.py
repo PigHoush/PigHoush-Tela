@@ -309,6 +309,8 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
         "audio_span": str(payload.get("audio_span") or "").strip(),
         "crf": int(_num(payload.get("crf"), 16)),
         "pix_fmt": str(payload.get("pix_fmt") or "yuv420p"),
+        "video_codec": str(payload.get("video_codec") or "").strip().lower(),
+        "video_preset": str(payload.get("video_preset") or "").strip().lower(),
         "extra_args": _as_list(payload.get("extra_args")),
         "checkpoint": "" if str(payload.get("checkpoint") or "") in ("", "auto") else str(payload.get("checkpoint")),
         "quant_dit": _quant(payload.get("dit_quant"), ""),

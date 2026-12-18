@@ -61,7 +61,8 @@ SAMPLER_ALIAS = {
 }
 AUDIO_MODES = {"generate", "forced", "custom_file", "none"}
 WINDOW_MODES = {"auto", "off", "manual"}
-STEP_CACHES = {"off", "reuse", "tea", "taylor", "reuse+tea", "reuse+taylor"}   # 引擎 --step-cache 的取值
+STEP_CACHES = {"off", "reuse", "tea", "taylor", "reuse+tea", "reuse+taylor", "liteca"}   # 引擎 --step-cache 的取值
+LITECA_SAMPLERS = {"euler", "piflow", "dpmpp_2m", "res_multistep"}   # liteca 只跟确定性 ODE 采样配合
 SHOT_SECONDS_MAX = 30.0      # 单镜上限，和单段上限一致
 
 
@@ -709,7 +710,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         diags.append(Diagnosis("info", "I_KNOTS_PIKA",
                                "用的是 pika 6 步 LoRA，曲线按它自带的 6 步蒸馏曲线走"))
 
-    # 步间缓存：引擎收 off / reuse / tea / taylor / reuse+tea / reuse+taylor，
+    # 步间缓存：引擎收 off / reuse / tea / taylor / reuse+tea / reuse+taylor / liteca，
     # 页面给的老写法（none、auto、tea+reuse）在这里归一；认不出的值落到 off 并说清楚
     step_cache_raw = str(req.get("step_cache") or "off").strip().lower()
     step_cache = {"": "off", "none": "off", "auto": "off",
@@ -724,6 +725,52 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         diags.append(Diagnosis("warn", "W_STEP_CACHE_WINDOW",
                                "分窗时引擎会自动关掉步间缓存，这条设置这次不起作用",
                                {"step_cache": "off"}))
+    # 手填曲线（--knots）时引擎按点数走，实际步数 = 点数 - 1，跟 req 里的 steps 不再是同一件事；
+    # liteca 的 ≥10 步判定必须按真实步数算，否则 7 个点的曲线会被当成 25 步放过去
+    _knots_steps = 0
+    if knots_text.strip():
+        _knots_steps = max(0, len([t for t in knots_text.split(",") if t.strip()]) - 1)
+    _effective_steps = _knots_steps if _knots_steps > 0 else steps
+    if step_cache == "liteca" and _effective_steps < 10:
+        # 引擎口径：liteca 只加速 ≥10 步的确定性 ODE 采样（如 euler），步数不够就当没开
+        diags.append(Diagnosis("info", "I_STEP_CACHE_LITECA_STEPS",
+                               f"liteca 只对 ≥10 步的确定性 ODE 采样提速，这次 {_effective_steps} 步不生效",
+                               {"step_cache": step_cache}))
+    if step_cache == "liteca" and sampler not in LITECA_SAMPLERS:
+        # 随机采样器（默认 lcm / er_sde 等）上引擎直接跳过 liteca，不说清会以为一直在省
+        diags.append(Diagnosis("info", "I_STEP_CACHE_LITECA_SAMPLER",
+                               f"liteca 只跟确定性 ODE 采样（{', '.join(sorted(LITECA_SAMPLERS))}）配合，"
+                               f"当前 {sampler} 会自动跳过缓存",
+                               {"step_cache": step_cache}))
+    if step_cache != "off" and window_mode == "auto" and frames and frames > 241:
+        # 自动分窗只在单趟放不进显存时才触发，且短片子基本不会触发；只对 ≥10s 的长片提示，
+        # 免得每条带缓存的短片都刷一条无用提示
+        diags.append(Diagnosis("info", "I_STEP_CACHE_WINDOW_AUTO",
+                               "自动分窗只在显存不够时触发，一旦触发引擎会关掉步间缓存",
+                               {"window_mode": "auto"}))
+
+    # 输出编码器（引擎 0.5.24 起）：默认 libx264；h264_nvenc 走显卡编码，auto 交给引擎挑。
+    # 只配音是 `-c:v copy` 重封装，编码器不参与，下发时一律跳过
+    codec_raw = str(req.get("video_codec") or "").strip().lower()
+    video_codec = codec_raw if codec_raw in ("", "auto", "libx264", "h264_nvenc") else "libx264"
+    if codec_raw and video_codec != codec_raw:
+        diags.append(Diagnosis("warn", "W_VIDEO_CODEC",
+                               f"视频编码器 {codec_raw} 引擎不认，已按 libx264 跑",
+                               {"video_codec": "libx264"}))
+    video_preset = str(req.get("video_preset") or "").strip().lower()
+    if video_preset and video_codec != "h264_nvenc":
+        # auto 档可能回落到 libx264，而 p1–p7 是 NVENC 专用档，下发给 libx264 会成非法预设，
+        # 所以只有明确选了 h264_nvenc 才发预设
+        idle_hint = ("auto 档可能回落到 libx264，NVENC 预设这次不下发"
+                     if video_codec == "auto" else
+                     "NVENC 预设只在 h264_nvenc 下有效，当前编码器用不到它")
+        diags.append(Diagnosis("info", "I_VIDEO_PRESET_IDLE", idle_hint, {"video_preset": ""}))
+        video_preset = ""
+    if video_preset and video_preset not in ("p1", "p2", "p3", "p4", "p5", "p6", "p7"):
+        diags.append(Diagnosis("warn", "W_VIDEO_PRESET",
+                               f"NVENC 预设 {video_preset} 不认，已忽略",
+                               {"video_preset": ""}))
+        video_preset = ""
 
     # Spark 稀疏注意力：用 --checkpoint 时引擎不会加载 preset/default.txt，必须显式开关，
     # 不写等于把加速关掉。tau / warmup / min-rows / top-k 也都认（help 没列，但 render 能过参数解析）。
@@ -840,6 +887,8 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         "ref_images": req.get("ref_images") or [],
         "crf": int(req.get("crf", 16) or 16),
         "pix_fmt": str(req.get("pix_fmt", "yuv420p")),
+        "video_codec": video_codec,
+        "video_preset": video_preset,
         "upscaler": str(req.get("upscaler", "") or ""),
         "upscale_scale": int(req.get("upscale_scale", 2) or 2),
         "qkv_chunk": str(req.get("qkv_chunk") or cfg.get("qkv_chunk") or ""),
@@ -1008,9 +1057,15 @@ def build_argv(effective: dict[str, typing.Any], cfg: dict[str, typing.Any], pro
         # 曲线与步数二选一：knots 已经把每个步点定死，再叠 --steps 只会让引擎两套口径打架
         if not str(effective.get("knots") or "").strip():
             argv += ["--steps", str(effective["steps"])]
-        # 只配音输出是 `-c:v copy` 重封装，CRF 与像素格式都不参与编码
+        # 只配音输出是 `-c:v copy` 重封装，CRF、像素格式与编码器都不参与编码
         if not dub:
             argv += ["--crf", str(effective["crf"]), "--pix-fmt", effective["pix_fmt"]]
+            # 面板给了编码器就显式下发（含 libx264）：引擎默认值会被 $TELA_VIDEO_CODEC 环境变量顶掉，
+            # 显式传参才能保证面板选择压过环境变量；没给键时仍走引擎默认
+            if effective.get("video_codec"):
+                argv += ["--video-codec", effective["video_codec"]]
+                if effective.get("video_preset"):
+                    argv += ["--video-preset", effective["video_preset"]]
     # Spark：开关与四个细调都下发；没开就不发，免得给纯文生/生图带上无意义的参数
     if effective.get("spark"):
         argv += ["--spark", effective["spark"]]
