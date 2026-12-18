@@ -134,3 +134,84 @@ def test_status_reports_restart_needed_when_version_differs(tmp_path, monkeypatc
     assert updater.status()["restart_required"] is True
     state.write_text(f'{{"version": "{updater.settings.VERSION}"}}', encoding="utf-8")
     assert updater.status()["restart_required"] is False
+
+
+def _local_pkg(tmp_path: pathlib.Path, version: str = "9.9.9",
+               files: dict[str, bytes] | None = None, manifest: str | None = None) -> pathlib.Path:
+    """在临时目录里造一个「本地更新包」，可选配同目录 SHA256.txt。"""
+    import hashlib
+    entries = {"pyproject.toml": f'[project]\nname = "pighoush-tela"\nversion = "{version}"\n'.encode(),
+               "app/x.py": b"new"}
+    entries.update(files or {})
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name, data in entries.items():
+            zf.writestr(f"PigHoush-Tela-{version}/{name}", data)
+    raw = buf.getvalue()
+    pkg = tmp_path / f"PigHoush-Tela-{version}-update.zip"
+    pkg.write_bytes(raw)
+    if manifest is None:
+        digest = hashlib.sha256(raw).hexdigest()
+        (tmp_path / "SHA256.txt").write_text(f"{digest}  {pkg.name}\n", encoding="utf-8")
+    elif manifest != "":
+        (tmp_path / "SHA256.txt").write_text(manifest.format(name=pkg.name), encoding="utf-8")
+    return pkg
+
+
+def test_inspect_local_reports_version_and_verification(tmp_path, monkeypatch):
+    root = tmp_path / "proj"
+    root.mkdir()
+    monkeypatch.setattr(updater, "ROOT", root)
+    pkg = _local_pkg(tmp_path)
+    got = updater.inspect_local(pkg)
+    assert got["version"] == "9.9.9"
+    assert got["verified"] is True and got["manifest"] is True
+    assert got["older"] is False and got["count"] >= 2
+
+
+def test_inspect_local_rejects_tampered_manifest(tmp_path, monkeypatch):
+    root = tmp_path / "proj"
+    root.mkdir()
+    monkeypatch.setattr(updater, "ROOT", root)
+    pkg = _local_pkg(tmp_path, manifest="0" * 64 + "  {name}\n")
+    with pytest.raises(ValueError):
+        updater.inspect_local(pkg)
+
+
+def test_inspect_local_flags_older_version(tmp_path, monkeypatch):
+    root = tmp_path / "proj"
+    root.mkdir()
+    monkeypatch.setattr(updater, "ROOT", root)
+    pkg = _local_pkg(tmp_path, version="0.0.1")
+    assert updater.inspect_local(pkg)["older"] is True
+
+
+def test_install_local_writes_and_records(tmp_path, monkeypatch):
+    root = tmp_path / "proj"
+    (root / "app").mkdir(parents=True)
+    (root / "app" / "x.py").write_bytes(b"old")
+    monkeypatch.setattr(updater, "ROOT", root)
+    monkeypatch.setattr(updater, "BACKUP_ROOT", tmp_path / "bak")
+    monkeypatch.setattr(updater, "STATE_FILE", tmp_path / "state.json")
+    monkeypatch.setattr(updater.settings, "VERSION", "1.0.0")
+    pkg = _local_pkg(tmp_path)
+    got = updater.install_local(pkg)
+    assert got["ok"] is True and got["restart_required"] is True
+    assert (root / "app" / "x.py").read_bytes() == b"new"
+    assert (tmp_path / "bak" / got["backup"].split("\\")[-1] / "app" / "x.py").read_bytes() == b"old"
+    record = updater.status()["record"]
+    assert record["source"] == "local" and record["verified"] is True
+
+
+def test_install_local_refuses_older_without_force(tmp_path, monkeypatch):
+    root = tmp_path / "proj"
+    root.mkdir()
+    monkeypatch.setattr(updater, "ROOT", root)
+    monkeypatch.setattr(updater, "BACKUP_ROOT", tmp_path / "bak")
+    monkeypatch.setattr(updater, "STATE_FILE", tmp_path / "state.json")
+    monkeypatch.setattr(updater.settings, "VERSION", "9.9.10")
+    pkg = _local_pkg(tmp_path, version="9.9.9")
+    with pytest.raises(ValueError):
+        updater.install_local(pkg)
+    assert updater.status()["running"] is False
+

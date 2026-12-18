@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles as Mounted
 
 from .api import (content, envfix_api, extras_api, groups_api, jobs, library_api,
-                 portability_api, refmod_api, system, update_api, upscale_api)
+                 mcp_api, portability_api, refmod_api, system, update_api, upscale_api)
 from .paths import INPUT, OUTPUTS, WEB, ensure_dirs
 from .runner import record_interrupted, start_queue_worker
 from .settings import VERSION
@@ -24,6 +24,7 @@ app.include_router(upscale_api.router)
 app.include_router(envfix_api.router)
 app.include_router(extras_api.router)
 app.include_router(update_api.router)
+app.include_router(mcp_api.router)
 
 
 @app.on_event("startup")

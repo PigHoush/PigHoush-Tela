@@ -4,6 +4,15 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.0 · 2026-12-18
+
+- 新增 `tools/mcp_server.py`：stdio MCP 服务（纯标准库，20 个工具），覆盖状态/体检/设置读写/参数档/分窗/命令预览/三页签提交/队列控制/等待/历史/画廊/提示词/拉起服务；所有动作打本机 `/api/...`，不另存状态；`--print-config` 直接打印客户端配置片段
+- 新增 `app/api/mcp_api.py` 与 `GET /api/mcp/config`：设置页「AI 控制（MCP）」给一个「复制 MCP 配置」按钮，配置里的解释器与脚本路径按当前进程实时取
+- 更新器新增 `inspect_local()` / `install_local()`：同目录 `SHA256.txt` 有则逐包比对（没有则只比版本），版本老于本地必须显式强制；写入前备份、失败按备份回滚；记录里写 `source=local` 与包名
+- 新增 `POST /api/update/pick-local`、`/api/update/inspect-local`、`/api/update/install-local`；设置页「版本与更新」加「从本地包安装」，流程为选包 → 预检（版本/校验/文件数）→ 二次确认 → 写入并提示重启
+- 结论：MCP 与界面共用同一条 API，不存在第二份真相；离线更新不引入签名密钥，校验依赖发布资产里的 `SHA256.txt` 与 HTTPS 获取渠道
+- 测试：`tests/unit/test_updater.py` 增 5 项（预检版本与校验、清单被改、老版本标记、真实写入与备份、老包拒装）；前端内联脚本过 `node --check`
+
 ## 0.14.99 · 2026-12-18
 
 - `tools/start-tela.ps1` 解释器二选一：先找 `.venv\Scripts\python.exe`（开发机），没有就退到 `runtime\python\python.exe`（便携包）；两处都没有才报错，并把两条路一起写出来

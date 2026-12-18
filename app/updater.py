@@ -4,8 +4,8 @@
 - 只覆盖代码与文档白名单，`data/`、`engine/`、`models/`、`input/`、`outputs/`、
   `.venv`、`.git` 一律不碰，用户的配置、素材、产物、历史都不受影响。
 - 每个要覆盖的文件先备份到 `data/update-backup/<时间戳>/`，中途任何异常按备份回滚。
-- 只认 main 分支快照（版本号以 main 的 pyproject 为准）：仓库有发行版 tag，但更新链暂时仍走
-  main，换成认 release 资产时要一次把清单格式、安装包类型、回滚一起定。
+- 在线路径只认 main 分支快照（版本号以 main 的 pyproject 为准）；离线路径走
+  `install_local()`，只认同目录 `SHA256.txt` 或调用方给的哈希，版本老于本地要显式强制。
 - 下载体积与文件数量有上限，压缩包内路径做穿越校验，不信任远端文件名。
 - 更新只写盘，不自动重启：服务跑的是内存里的旧代码，重启后才生效。
 """
@@ -248,6 +248,119 @@ def plan_from_zip(zf: zipfile.ZipFile) -> list[tuple[str, bytes]]:
             continue   # 内容没变，不备份也不写
         picked.append((rel, data))
     return picked
+
+
+def _manifest_hash(package: pathlib.Path, digest: str) -> tuple[str, bool]:
+    """同目录 `SHA256.txt` 里这个包的哈希；返回 (清单值, 是否找到清单)。
+
+    清单格式与打包脚本一致：`<64 位哈希>  <文件名>`，允许前面带 `*`（sha256sum -b）。
+    """
+    for cand in (package.parent / "SHA256.txt", package.parent / "sha256.txt"):
+        if not cand.is_file():
+            continue
+        try:
+            for line in cand.read_text(encoding="utf-8", errors="replace").splitlines():
+                parts = line.split()
+                if len(parts) >= 2 and parts[-1].lstrip("*") == package.name:
+                    return parts[0].strip().lower(), True
+        except OSError:
+            continue
+    return "", False
+
+
+def _zip_version(zf: zipfile.ZipFile) -> str:
+    """发布包里的版本号：取顶层 `pyproject.toml`。"""
+    for name in zf.namelist():
+        if name.endswith("pyproject.toml") and name.count("/") == 1:
+            try:
+                return parse_pyproject_version(zf.read(name).decode("utf-8", "replace"))
+            except Exception:
+                return ""
+    return ""
+
+
+def inspect_local(path: str | pathlib.Path, expected_sha: str = "") -> dict[str, typing.Any]:
+    """只读预检：包可不可信、版本多少、要覆盖多少文件。不写盘、不改状态。"""
+    p = pathlib.Path(str(path))
+    if not p.is_file():
+        raise ValueError(f"文件不存在：{p}")
+    raw = p.read_bytes()
+    if len(raw) > MAX_BYTES:
+        raise ValueError("包超出体积上限")
+    digest = _sha(raw)
+    listed, has_manifest = _manifest_hash(p, digest)
+    expected = str(expected_sha or "").strip().lower()
+    if expected and digest != expected:
+        raise ValueError("SHA256 与给定值不符，拒绝安装")
+    if listed and digest != listed:
+        raise ValueError(f"包哈希与同目录 SHA256.txt 不符（{digest[:12]}…），拒绝安装")
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        version = _zip_version(zf)
+        picked = plan_from_zip(zf)
+    local = str(getattr(settings, "VERSION", "") or "")
+    older = bool(version_key(version) and version_key(version) < version_key(local))
+    return {"path": str(p), "version": version, "local": local, "older": older,
+            "sha256": digest, "verified": bool(listed or expected), "manifest": has_manifest,
+            "count": len(picked), "files": [rel for rel, _ in picked][:200]}
+
+
+def install_local(path: str | pathlib.Path, expected_sha: str = "", force: bool = False) -> dict[str, typing.Any]:
+    """从本地包安装：预检 → 备份 → 覆盖 → 失败回滚。同步执行，返回结果。"""
+    busy = _runtime_busy()
+    if busy:
+        raise ValueError(f"{busy}，先停下再更新")
+    with _LOCK:
+        if STATE["running"]:
+            raise ValueError("已经有一次更新在进行")
+        STATE.update({"running": True, "stage": "预检本地包", "done": 0, "total": 0,
+                      "error": "", "result": None, "started": time.time(), "finished": 0.0})
+    try:
+        info = inspect_local(path, expected_sha)
+        if info["older"] and not force:
+            raise ValueError(f"包里是 v{info['version']}，本地已是 v{info['local']}；"
+                             "确实要退回去就勾选强制")
+        p = pathlib.Path(info["path"])
+        with zipfile.ZipFile(io.BytesIO(p.read_bytes())) as zf:
+            picked = plan_from_zip(zf)
+        if not picked:
+            result = {"count": 0, "changed": [], "backup": "", "restart_required": False,
+                      "version": info["version"], "source": "local", "verified": info["verified"]}
+            with _LOCK:
+                STATE.update({"result": result, "stage": "内容与本地一致，无需写入",
+                              "finished": time.time(), "running": False})
+            return {"ok": True, **result}
+        stamp = BACKUP_ROOT / time.strftime("%Y%m%d-%H%M%S")
+        stamp.mkdir(parents=True, exist_ok=True)
+        _say("写入本地包", 0, len(picked))
+        got = _apply(picked, stamp)
+        record = {
+            "previous_version": str(getattr(settings, "VERSION", "") or ""),
+            "version": str(info["version"] or ""),
+            "sha": "",
+            "sha256": info["sha256"],
+            "verified": info["verified"],
+            "source": "local",
+            "package": p.name,
+            "applied_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "backup": str(stamp),
+            "changed": got["changed"][:200],
+        }
+        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        STATE_FILE.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+        restart = bool(record["version"]) and version_key(record["version"]) != version_key(record["previous_version"])
+        result = {"count": got["count"], "changed": got["changed"], "backup": str(stamp),
+                  "record": record, "restart_required": restart, "version": record["version"],
+                  "source": "local", "verified": info["verified"]}
+        with _LOCK:
+            STATE.update({"result": result,
+                          "stage": "写入完成，重启服务后生效" if restart else "写入完成",
+                          "finished": time.time(), "running": False})
+        return {"ok": True, **result}
+    except Exception as err:
+        with _LOCK:
+            STATE.update({"error": f"{type(err).__name__}: {err}", "running": False,
+                          "finished": time.time(), "stage": "失败"})
+        raise
 
 
 def _apply(picked: list[tuple[str, bytes]], stamp: pathlib.Path) -> dict[str, typing.Any]:

@@ -2988,7 +2988,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.14.99</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.0</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -6069,9 +6069,21 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
     class="btn btn-sm"
     onclick="applyUpdate(this)"
     title="下载发布仓库最新代码，先备份再覆盖，不碰配置、素材与产物">立即更新</button>
+          <button
+    class="btn btn-sm"
+    onclick="installLocalUpdate(this)"
+    title="从本地 update/full 的 zip 安装：先校验 SHA256 与版本，再备份覆盖，失败按备份回滚">从本地包安装</button>
           <span class="sub" id="cfgVerRemote"></span>
         </div>
         <div class="sub" id="cfgUpdateProg" style="line-height:1.5;"></div>
+      </div>
+      <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px;">
+        <div class="lbl" style="margin:0;">AI 控制（MCP）：让 Claude Code / Cursor / Codex 直接驱动这个工作台</div>
+        <div class="sub" style="line-height:1.5;">只连本机 <span class="mono">127.0.0.1</span>；AI 改的参数在界面上立刻能看到，界面改的 AI 也读得到。用之前服务要开着。</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-blue" onclick="copyMcpConfig(this)">复制 MCP 配置</button>
+          <span class="sub" id="cfgMcpNote"></span>
+        </div>
       </div>
     </div>
     <div class="modal-f">
@@ -13115,6 +13127,71 @@ async function applyUpdate(btn){
     refreshVersionLocal();
   };
   tick();
+}
+
+/* 本地包安装：选 zip → 预检（版本/SHA256/要写几个文件）→ 确认 → 写入。
+   后端拒绝的情况（哈希不符、版本比本地老且没勾强制）都按 409 回，直接把 detail 原样显示。 */
+async function installLocalUpdate(btn){
+  const prog = document.getElementById('cfgUpdateProg');
+  const st = await apiJson('/api/update/status').catch(() => null);
+  if (st && st.running) { prog.textContent = '已经有一次更新在进行，等它跑完'; return; }
+  btn.disabled = true; btn.textContent = '选包…';
+  let picked;
+  try {
+    picked = await apiJson('/api/update/pick-local', {method: 'POST', body: '{}'});
+  } catch (err) {
+    prog.textContent = '选文件失败：' + err.message; btn.disabled = false; btn.textContent = '从本地包安装'; return;
+  }
+  btn.textContent = '从本地包安装';
+  if (!picked || picked.cancelled) { btn.disabled = false; return; }
+  let ins;
+  try {
+    ins = await apiJson('/api/update/inspect-local', {method: 'POST', body: JSON.stringify({path: picked.path})});
+  } catch (err) {
+    prog.textContent = '拒绝安装：' + err.message; btn.disabled = false; return;
+  }
+  const ver = ins.version || '未知';
+  const state = ins.verified ? 'SHA256 校验通过' : '未找到同目录 SHA256.txt，仅比对版本';
+  let force = false;
+  if (ins.older) {
+    if (!confirm(`包里是 v${ver}，本地已是 v${ins.local}。\n确实要退回去？`)) { btn.disabled = false; return; }
+    force = true;
+  }
+  if (!confirm(`安装本地包 v${ver}？\n${state}；将覆盖 ${ins.count} 个文件（先备份，失败自动回滚）。`)) {
+    btn.disabled = false; return;
+  }
+  prog.textContent = '写入中…';
+  try {
+    const r = await apiJson('/api/update/install-local', {
+      method: 'POST', body: JSON.stringify({path: picked.path, force: force})
+    });
+    if (!r.count) { prog.textContent = '包内容与本地一致，没有需要写入的文件'; }
+    else {
+      prog.textContent = `已写入 ${r.count} 个文件，备份在 ${r.backup}`
+        + (r.restart_required ? `；重启服务后生效（新版本 v${(r.record || {}).version || ver}）` : '');
+      refreshVersionLocal();
+    }
+  } catch (err) {
+    prog.textContent = '安装失败：' + err.message;
+  }
+  btn.disabled = false;
+}
+
+async function copyMcpConfig(btn){
+  const note = document.getElementById('cfgMcpNote');
+  try {
+    const r = await apiJson('/api/mcp/config');
+    if (!r.exists) { note.textContent = '找不到 tools/mcp_server.py'; return; }
+    const text = r.text;
+    try {
+      await navigator.clipboard.writeText(text);
+      note.textContent = `已复制（端口 ${r.port}）。粘到客户端的 mcpServers 里；Claude Code 也可用：${r.claude_code}`;
+    } catch (err) {
+      note.textContent = '剪贴板不可用，配置如下：' + text;
+    }
+  } catch (err) {
+    note.textContent = '读取配置失败：' + err.message;
+  }
 }
 
 // 拉取 LLM 可用模型：结果灌进 <datalist>，模型名走 esc 转义
