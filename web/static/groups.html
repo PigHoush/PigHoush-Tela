@@ -219,6 +219,7 @@ var FPS = 24, DENOISE = 0.45;
 var WIN_REC = 207, WIN_HARD = 527, MIN_FRAMES = 71;   /* 8.63s 推荐窗 / 21.96s RoPE 硬上限 / 2.96s 最小窗 */
 var N_REF = 9, N_VID = 3, N_AUD = 3;
 var CARRY_CHOICES = [5, 22, 39, 56];
+var EX_FRAMES = [0, 22, 39, 56];   /* 续接档：0 = 交给引擎按 5+17k / 39+51k 边界对齐 */
 var state = { q: '', steps: 4, groups: [] };
 var cur = { gi: 0, kind: 'ref', si: 0 };
 
@@ -287,7 +288,8 @@ function freeName(base) {
 }
 
 function newGroup() {
-  return { name: nextName(), sec: 8, link: true, mode: 'first', carry: 22, fuse: false, prompt: '',
+  return { name: nextName(), sec: 8, link: true, mode: 'first', carry: 22, fuse: false,
+    exFrames: 0, exSoft: false, exNoAudio: false, prompt: '',
     refs: pad([], N_REF), vids: pad([], N_VID), auds: pad([], N_AUD) };
 }
 
@@ -309,7 +311,7 @@ function planChips(g, gi) {
   if (p.clamped) out.push({ t: '已锁 ' + (WIN_HARD / FPS).toFixed(2) + 's', k: 'w' });
   if (p.raised) out.push({ t: '已抬到最小', k: 'w' });
   out.push({ t: gi === 0 ? '起始组' : ((g.link === false) ? '不接上组'
-      : ('接上组 · ' + ((g.mode === 'ref') ? '末帧参考' : '首帧条件'))),
+      : (g.mode === 'extend' ? '续接上组原片' : '接上组 · 首帧条件')),
     k: (gi > 0 && g.link === false) ? 'd' : '' });
   var nr = g.refs.filter(Boolean).length, nv = g.vids.filter(Boolean).length, na = g.auds.filter(Boolean).length;
   var bits = [];
@@ -434,13 +436,15 @@ function cardHTML(g, gi) {
       ? '<label class="ck"><input type="checkbox" data-f="link"' + (g.link ? ' checked' : '') + '>接上一组</label>' +
         (g.link
           ? '<select class="in sm" data-f="mode">' +
-            '<option value="first"' + ((g.mode || 'first') === 'first' ? ' selected' : '') + '>首帧条件（已验证 0.955）</option>' +
-            '<option value="ref"' + (g.mode === 'ref' ? ' selected' : '') + '>末帧参考（旧法 · 会漂）</option>' +
+            '<option value="first"' + ((g.mode || 'first') === 'first' ? ' selected' : '') + '>首帧条件（抽末帧重建）</option>' +
+            '<option value="extend"' + (g.mode === 'extend' ? ' selected' : '') + '>续接原片（整段锁画面与音轨）</option>' +
             '</select>' +
-            (g.mode === 'ref'
-              ? '<span class="lb">取末</span><select class="in sm" data-f="carry">' + CARRY_CHOICES.map(function (n) {
-                  return '<option value="' + n + '"' + (Number(g.carry) === n ? ' selected' : '') + '>' + n + '</option>';
-                }).join('') + '</select><span class="hint">= ' + (Number(g.carry) / FPS).toFixed(2) + ' s</span>'
+            (g.mode === 'extend'
+              ? '<span class="lb">续接帧</span><select class="in sm" data-f="exFrames">' + EX_FRAMES.map(function (n) {
+                  return '<option value="' + n + '"' + (Number(g.exFrames || 0) === n ? ' selected' : '') + '>' + (n ? n : '跟随边界') + '</option>';
+                }).join('') + '</select>' +
+                '<label class="ck"><input type="checkbox" data-f="exSoft"' + (g.exSoft ? ' checked' : '') + '>soft</label>' +
+                '<label class="ck"><input type="checkbox" data-f="exNoAudio"' + (g.exNoAudio ? ' checked' : '') + '>不锁音轨</label>'
               : '<span class="hint">= 取上一组最后一帧，钉住本组开头</span>') +
             '<span class="sp"></span><label class="ck"><input type="checkbox" data-f="fuse"' + (g.fuse ? ' checked' : '') + '>接缝融合 2 帧</label>'
           : '<span class="hint">勾上才接力</span>')
@@ -479,7 +483,8 @@ var _dbReady = false, _localOnly = false, _pushTimer = 0, _pushBusy = false, _pu
 function docPay() {
   return { q: state.q, steps: state.steps, templates: TPL,
     groups: state.groups.map(function (g) {
-      return { name: g.name, sec: g.sec, link: g.link, mode: (g.mode || 'first'), carry: g.carry, fuse: !!g.fuse, prompt: g.prompt,
+      return { name: g.name, sec: g.sec, link: g.link, mode: (g.mode || 'first'), carry: g.carry, fuse: !!g.fuse,
+        exFrames: Number(g.exFrames) || 0, exSoft: !!g.exSoft, exNoAudio: !!g.exNoAudio, prompt: g.prompt,
         refs: g.refs.map(packSlot), vids: g.vids.map(packSlot), auds: g.auds.map(packSlot) };
     }) };
 }
@@ -509,7 +514,10 @@ function applyDoc(d) {
         return { name: x.name || '', path: x.path || '', url: (x.url && x.url.indexOf('blob:') !== 0) ? (x.url || '') : '' };
       }), n);
     }
-    return { name: g.name || '', sec: g.sec || 8, link: g.link !== false, mode: (g && g.mode) || 'first', carry: g.carry || 22, fuse: !!g.fuse, prompt: g.prompt || '',
+    return { name: g.name || '', sec: g.sec || 8, link: g.link !== false,
+      /* 老工程里 mode='ref' 那一档已退役，读进来一律按首帧条件处理，行为不漂 */
+      mode: (g.mode === 'extend' ? 'extend' : 'first'), carry: g.carry || 22, fuse: !!g.fuse,
+      exFrames: Number(g.exFrames) || 0, exSoft: !!g.exSoft, exNoAudio: !!g.exNoAudio, prompt: g.prompt || '',
       refs: rev(g.refs, N_REF), vids: rev(g.vids, N_VID), auds: rev(g.auds, N_AUD) };
   });
   if (Array.isArray(d.templates)) TPL = d.templates;
@@ -577,6 +585,7 @@ function exportOne(gi) {
     refs: refNotes, vids: [], auds: [], miss: miss, warn: warn,
     used: { imgs: imgs.length, vids: vids.length, auds: auds.length },
     guide: (gi > 0 && g.link), mode: (g.mode || 'first'), carry: Number(g.carry) || 22, fuse: !!g.fuse,
+    exFrames: Number(g.exFrames) || 0, exSoft: !!g.exSoft, exNoAudio: !!g.exNoAudio,
     p: p, name: g.name };
 }
 
@@ -587,8 +596,9 @@ function blockText(o) {
   if (o.auds.length) t += '# audio: ' + o.auds.join(' | ') + '\n';
   if (o.miss.length) t += '# 未上传成功（导出缺路径）: ' + o.miss.join('、') + '\n';
   o.warn.forEach(function (w) { t += '# warn: ' + w + '\n'; });
-  if (o.guide && o.mode === 'ref') t += '# guide: --ref 上一组末' + o.carry + '帧.mp4（取末 ' + (o.carry / FPS).toFixed(2) + 's，接缝 SSIM≈0.78，会漂）\n';
-  if (o.guide && o.mode !== 'ref') t += '# guide: --first-frame 上一组末帧.png（首帧条件，需 hybrid 模型，接缝 SSIM≈0.955）\n';
+  if (o.guide && o.mode === 'extend') t += '# guide: --extend 上一组成片.mp4' + (o.exFrames ? (':' + o.exFrames) : '') +
+    (o.exNoAudio ? ':no-audio' : '') + (o.exSoft ? ':soft' : '') + '（整段锁画面与音轨，帧数留空即按边界对齐）\n';
+  if (o.guide && o.mode !== 'extend') t += '# guide: --first-frame 上一组末帧.png（首帧条件，需 hybrid 模型，接缝 SSIM≈0.955）\n';
   if (o.guide && o.fuse) t += '# fuse: 拼片时接缝溶 2 帧（ffmpeg，不改生成结果）\n';
   t += '# note: 模型 / 尺寸 / 音频 / 种子等其余参数取主页面当前设置\n';
   return t;
@@ -628,7 +638,11 @@ function chainPayload() {
       refs: refs,
       video_ref: vid ? vid.path : '',
       audio_refs: auds,
-      link: g.link !== false
+      link: g.link !== false,
+      mode: g.link === false ? 'first' : (g.mode === 'extend' ? 'extend' : 'first'),
+      extend_frames: Number(g.exFrames) || 0,
+      extend_soft: !!g.exSoft,
+      extend_no_audio: !!g.exNoAudio
     });
   });
   return { groups: groups, errs: errs };
@@ -1117,11 +1131,13 @@ function pushGroupSettings(gi) {
   var others = state.groups.length - 1;
   if (others <= 0) return toast('只有一组，没有别的组可套');
   var sec = src.sec;
-  var mode = (src.mode || 'first') === 'ref' ? '末帧参考' : '首帧条件';
+  var mode = (src.mode || 'first') === 'extend'
+    ? ('续接原片' + (Number(src.exFrames) ? '（' + src.exFrames + ' 帧）' : '（跟随边界）'))
+    : '首帧条件';
   var lines = ['把组 ' + (gi + 1) + ' 的设置套到另外 ' + others + ' 组：', '· 时长 ' + sec + ' 秒'];
   /* 首组的 link 只是"不用接"，不代表别的组也不接，所以这一项不从首组下发 */
   if (gi > 0) {
-    lines.push('· 接力 ' + ((src.link === false) ? '不接' : (mode + '、取末 ' + (Number(src.carry) || 22) + ' 帧')));
+    lines.push('· 接力 ' + ((src.link === false) ? '不接' : mode));
   } else {
     lines.push('· 接力 各自保持（首组没有接力开关）');
   }
@@ -1130,8 +1146,11 @@ function pushGroupSettings(gi) {
   state.groups.forEach(function (g, i) {
     if (i === gi) return;
     g.sec = sec;
-    g.mode = src.mode || 'first';
+    g.mode = (src.mode === 'extend' ? 'extend' : 'first');
     g.carry = Number(src.carry) || 22;
+    g.exFrames = Number(src.exFrames) || 0;
+    g.exSoft = !!src.exSoft;
+    g.exNoAudio = !!src.exNoAudio;
     g.fuse = !!src.fuse;
     if (gi > 0 && i > 0) g.link = src.link !== false;   /* 首组那份 link 没有意义，不往下传 */
   });
@@ -1248,7 +1267,10 @@ function bindList() {
     }
     else if (f === 'link') g.link = el.checked;
     else if (f === 'carry') g.carry = Number(el.value) || 22;
-    else if (f === 'mode') { g.mode = el.value === 'ref' ? 'ref' : 'first'; render(); }
+    else if (f === 'mode') { g.mode = el.value === 'extend' ? 'extend' : 'first'; render(); }
+    else if (f === 'exFrames') g.exFrames = Number(el.value) || 0;
+    else if (f === 'exSoft') g.exSoft = el.checked;
+    else if (f === 'exNoAudio') g.exNoAudio = el.checked;
     else if (f === 'fuse') g.fuse = el.checked;
     else if (f === 'prompt') { g.prompt = el.value; var w = card.querySelector('[data-words]'); if (w) w.textContent = words(el.value); refreshMeta(); }
     save();

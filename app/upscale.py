@@ -142,6 +142,8 @@ def plan(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     eff["upscale_noise"] = payload.get("noise")
     eff["upscale_seed"] = payload.get("seed")
     eff["upscale_vae"] = str(payload.get("vae") or "")
+    # latent 域超分：整段交给引擎内部放大，出片尺寸由引擎按修正项给（实验入口，不与 fast 档混用）
+    eff["latent_upscaler"] = str(payload.get("latent") or "")
     out = _out_path(src, scale, _stamp(), payload.get("out_name", ""))
     argv = _engine_argv(eff, cfg, "<提示词文件>", str(out))
     return {'ok': True, "mode": "engine", "src": str(src), "out": str(out),

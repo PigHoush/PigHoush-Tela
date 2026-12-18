@@ -223,6 +223,49 @@ def _quant_for_checkpoint(name: str) -> tuple[str, bool]:
     return quantkit.for_checkpoint(name)
 
 
+def _extend_specs(payload: dict[str, typing.Any]) -> list[str]:
+    """续接锚点：一条片子可以挂多段，按顺序拼成 `路径[:帧数][:at=N][:no-audio][:soft]`。
+
+    引擎的这个参数是「锁住上一段画面与音轨，接着往后拍」，和素材组里抽末帧
+    再喂首帧不是一回事：抽帧会做一次有损中间步，音轨还会断。
+    """
+    out: list[str] = []
+    for raw in _as_list(payload.get("extend_items")):
+        if isinstance(raw, dict):
+            path = str(raw.get("path") or "").strip()
+            frames = int(_num(raw.get("frames"), 0))
+            at = int(_num(raw.get("at"), 0))
+            no_audio = bool(raw.get("noAudio"))
+            soft = bool(raw.get("soft"))
+        else:
+            path = str(raw or "").strip()
+            frames = at = 0
+            no_audio = soft = False
+        if not path:
+            continue
+        spec = path
+        if frames > 0:
+            spec += f":{frames}"
+        if at:
+            spec += f":at={at}"
+        if no_audio:
+            spec += ":no-audio"
+        if soft:
+            spec += ":soft"
+        out.append(spec)
+    return out
+
+
+def _dials(payload: dict[str, typing.Any]) -> list[str]:
+    """steering 向量：页面给数组，命令行逐个 --dial，支持 `名字:强度:hold`。"""
+    out: list[str] = []
+    for one in _as_list(payload.get("dials")):
+        text = str(one or "").strip()
+        if text:
+            out.append(text)
+    return out
+
+
 def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     """页面参数 → 统一请求。task 决定模块，payload 里的 mode 只是界面档位。"""
     mode = task if task in ("video", "image", "swap") else str(payload.get("mode") or "video")
@@ -341,6 +384,47 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
     # 引擎预设：与面板上的底座二选一，值可以是预设名，也可以是预设文件路径
     req["preset"] = str(payload.get("preset") or "").strip()
 
+    # —— 整片级能力：只配音 / 续接 / 结构控制 / 引导 / steering / 元数据 ——
+    dub_raw = "" if str(payload.get("dub_source") or "").startswith("<") else str(payload.get("dub_source") or "")
+    dub_on = mode == "video" and str(payload.get("dub_mode") or "").strip().lower() in ("on", "1", "true")
+    req["dub"] = dub_raw.strip() if (dub_on and dub_raw.strip()) else ""
+    if dub_on and not req["dub"]:
+        asset_notes.append("勾了只配音但没选源片：这一单会按普通生成走")
+    if req["dub"]:
+        # 只配音是「锁源片画面、只重算音轨」，画面侧的入口全部让位
+        req["first_frame"] = ""
+        req["last_frame"] = ""
+        req["canvas"] = ""
+        req["mask"] = ""
+        req["shots"] = []
+        req["audio_mode"] = "generate"
+        req["audio_file"] = ""
+        asset_notes.append("只配音：锁住源片画面，只重算音轨并按 -c:v copy 原样拼接视频流")
+    req["extends"] = _extend_specs(payload)
+    if req["extends"] and req["dub"]:
+        asset_notes.append("只配音与续接不能同时用：这次按只配音走，续接锚点不参与")
+        req["extends"] = []
+    if req["extends"] and (req["first_frame"] or req["last_frame"]):
+        asset_notes.append("续接锚点已锁上一段首帧位置：首帧/末帧这次不参与")
+        req["first_frame"] = ""
+        req["last_frame"] = ""
+    req["controlnet"] = str(payload.get("controlnet") or "").strip()
+    req["control"] = "" if str(payload.get("control") or "").startswith("<") else str(payload.get("control") or "").strip()
+    if req["control"] and req["controlnet"] in ("", "off", "none"):
+        asset_notes.append("选了控制媒体但没挂 ControlNet 补丁：控制不生效，补丁要先选上")
+        req["control"] = ""
+    req["guidance"] = str(payload.get("guidance") or "").strip()
+    req["slg"] = str(payload.get("slg") or "").strip()
+    if req["guidance"] and req["cfg"] <= 1.0:
+        asset_notes.append("合成引导要 CFG 大于 1.0 才生效：当前 CFG 是 %s，这一项这次不发" % f"{req['cfg']:g}")
+        req["guidance"] = ""
+    if req["slg"] and req["cfg"] <= 1.0:
+        asset_notes.append("跳层引导要 CFG 大于 1.0 才生效：这次不发")
+        req["slg"] = ""
+    req["dials"] = _dials(payload)
+    req["metadata"] = str(payload.get("metadata") or "").strip().lower()
+    req["render_spec_from"] = "" if str(payload.get("render_from") or "").startswith("<") else str(payload.get("render_from") or "").strip()
+
     req["window_mode"] = str(payload.get("window_mode") or "auto")
     req["window_frames"] = int(_num(payload.get("window_frames"), 0))
     req["window_overlap"] = int(_num(payload.get("window_overlap"), 0))
@@ -363,7 +447,7 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
     req["char_type"] = str(payload.get("char_type") or "realistic")
     if mode == "video":
         req["video_submode"] = str(payload.get("video_submode") or "standard")
-        req["shots"] = _as_list(payload.get("shots"))
+        req["shots"] = [] if req["dub"] else _as_list(payload.get("shots"))
         req["shots_follow_first"] = payload.get("shots_follow_first") is True
     req["expert_override"] = payload.get("expert_override") is True
     # 批量：页面叫 batch_count / batch_seed_mode，界面上的 same 就是固定种子

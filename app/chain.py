@@ -1,8 +1,9 @@
-"""素材组整链：一组一组跑，跑完抽末帧喂给下一组当首帧。
+"""素材组整链：一组一组跑，把上一组的产物交给下一组当锚点。
 
-约定（和页面上的“接力”开关一致）：
-- carry="first"：第 2 组起自动带上一组的末帧当首帧；第 1 组不许自带首帧（会打架）。
-- carry="none"：各组互相独立，谁都不带首帧。
+约定（和页面上的“接力方式”一致）：
+- carry="none"：各组互相独立，谁都不带锚点。
+- 组内 mode="first"：抽上一组的末帧当首帧（重建法，已验证）。
+- 组内 mode="extend"：把上一组整段成片塞进 --extend 当锚点，画面与音轨都锁在段首，不抽帧。
 - 链跑在自己线程里，任务本体仍走 RUNTIME，所以取消、进度、日志和单条跑片走的是同一套。
 """
 
@@ -85,6 +86,35 @@ def _carries(groups: list[typing.Any], i: int, carry: str) -> bool:
     return (groups[i] or {}).get("link") is not False
 
 
+def _group_mode(groups: list[typing.Any], i: int) -> str:
+    """这一组怎么接上一组：first=抽末帧当首帧，extend=整段视频+音轨当锚点。
+
+    组里显式选了 extend 且没关接力才算；第一组没有上一段，一律按 first 处理成"不接"。
+    """
+    if i <= 0:
+        return "first"
+    group = groups[i] or {}
+    if group.get("link") is False:
+        return "first"
+    return "extend" if str(group.get("mode") or "first").strip().lower() == "extend" else "first"
+
+
+def _extend_spec(group: dict[str, typing.Any], prev_out: str) -> str:
+    """把上一组成片拼成 `路径[:帧数][:no-audio][:soft]` 规格串。
+
+    帧数留空就交给引擎按 5+17k / 39+51k 的边界自己对齐；任意帧数要 soft。
+    """
+    spec = prev_out
+    frames = int(group.get("extend_frames") or 0)
+    if frames > 0:
+        spec += f":{frames}"
+    if group.get("extend_no_audio"):
+        spec += ":no-audio"
+    if group.get("extend_soft"):
+        spec += ":soft"
+    return spec
+
+
 def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     """只做规划与校验（dry run 也用它）：能把每组都过一遍参数检查。"""
     groups = payload.get("groups") or []
@@ -95,6 +125,8 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
         raise ValueError("carry 只接受 first / none")
     if carry == "first" and len(groups) >= 2 and (groups[0] or {}).get("first_frame"):
         raise ValueError("接力模式下第一组不能再带首帧")
+    if len(groups) >= 2 and _group_mode(groups, 1) == "extend" and (groups[0] or {}).get("first_frame"):
+        raise ValueError("续接原片与首帧条件是两种锚点：后半段选了续接时，第一组不要再挂首帧")
     # 页面发的是 base（主页面整份 VideoGenReq），脚本走 common；两个名字都认
     common = payload.get("common") or payload.get("base") or {}
     steps = []
@@ -102,8 +134,11 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     for i, g in enumerate(groups):
         req = _merge_group(common, g or {})
         carries = _carries(groups, i, carry)
+        extends = _group_mode(groups, i) == "extend"
         if carries:
             req["_needs_carry_in"] = True
+        if extends:
+            req["_needs_extend_in"] = True
         try:
             norm = runner.prepare(req)
         except ValueError as err:
@@ -116,6 +151,7 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
             "seconds": eff["seconds"], "frames": eff["frames"],
             "size": f"{eff['width']}x{eff['height']}",
             "carry_in": carries,
+            "extend_in": extends,
             "assets": len(eff.get("ref_images") or []),
             "warnings": [c["code"] for c in norm["conflicts"] if c["level"] == "warn"],
             "warn_msgs": [str(c.get("message", "") or "") for c in norm["conflicts"] if c["level"] == "warn"],
@@ -139,13 +175,22 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
 
     def work() -> None:
         prev_frame = ""
+        prev_out = ""
         try:
             for i, g in enumerate(groups):
                 if STATE["cancel"]:
                     _log(i + 1, "cancelled")
                     break
                 req = _merge_group(common, g or {})
-                if _carries(groups, i, carry):
+                mode = _group_mode(groups, i)
+                if mode == "extend":
+                    if not prev_out or not pathlib.Path(prev_out).exists():
+                        raise RuntimeError(f"第 {i + 1} 组要续接，但上一组没有可用成片")
+                    # 续接锁的是上一段整段画面与音轨，不再走抽帧那条路
+                    req["extends"] = [_extend_spec(g or {}, prev_out)]
+                    req["first_frame"] = ""
+                    req["last_frame"] = ""
+                elif _carries(groups, i, carry):
                     if not prev_frame or not pathlib.Path(prev_frame).exists():
                         raise RuntimeError(f"第 {i + 1} 组缺接力帧，上一组没有可用末帧")
                     req["first_frame"] = prev_frame
@@ -166,12 +211,21 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                 out = pathlib.Path(out_path)
                 if not out.exists() or out.stat().st_size == 0:
                     raise RuntimeError(f"第 {i + 1} 组没有产物：{out_name}")
-                frame = media.extract_last_frame(str(out))
-                if not frame.get("ok"):
-                    raise RuntimeError(f"第 {i + 1} 组抽末帧失败：{frame.get('error')}")
-                prev_frame = frame["path"]
+                prev_out = str(out)
+                # 下一组按续接走时不需要抽帧，整段成片本身就是锚点
+                next_extend = (i + 1 < len(groups)) and (_group_mode(groups, i + 1) == "extend")
+                if next_extend:
+                    prev_frame = ""
+                    _log(i + 1, "done", f"成片 {out.name}（留作下一组续接）", out_name)
+                else:
+                    frame = media.extract_last_frame(str(out))
+                    if not frame.get("ok"):
+                        raise RuntimeError(f"第 {i + 1} 组抽末帧失败：{frame.get('error')}")
+                    prev_frame = frame["path"]
+                    _log(i + 1, "done", f"末帧 {pathlib.Path(prev_frame).name}", out_name)
                 with _LOCK:
-                    STATE["last_frame"] = prev_frame
+                    if prev_frame:
+                        STATE["last_frame"] = prev_frame
                     # 每段产物都记下来：跑完页面按这份清单直接给「勾选合成整片」
                     STATE["outputs"].append({
                         "ok": True,
@@ -181,7 +235,6 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                         "seconds": round(float(plan["steps"][i]["seconds"] or 0), 2),
                         "size": plan["steps"][i].get("size", ""),
                     })
-                _log(i + 1, "done", f"末帧 {pathlib.Path(prev_frame).name}", out_name)
             else:
                 _log(STATE["total"], "finished")
         except Exception as err:

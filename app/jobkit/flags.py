@@ -68,6 +68,14 @@ T_SWITCHES: tuple[Switch, ...] = (
     # 文本精炼器驻留位置（0.5.21 起）：host = 放系统内存，省约 1.5 GiB 显存，H3 专用
     Switch("refiner_residency", "--refiner-residency", skip=("", "auto")),
     Switch("upscaler", "--upscaler", skip=("", "auto", "off"), form="upscaler"),
+    # —— 引导与元数据 ——
+    # 合成引导只在 cfg > 1.0 时有效，linear 是引擎默认，发了等于没发
+    Switch("guidance", "--guidance", skip=("", "off", "linear")),
+    Switch("slg", "--slg", skip=("", "off")),
+    # 元数据：embed 是引擎默认；auto 表示跟随设置，不写进命令
+    Switch("metadata", "--metadata", skip=("", "auto")),
+    # 从成片读回参数（1:1 复现），给的是文件路径
+    Switch("render_spec_from", "--from"),
 )
 
 
@@ -237,6 +245,55 @@ def _window(eff: dict) -> list[str]:
     return []
 
 
+def _extend(eff: dict) -> list[str]:
+    """续接锚点：可重复，每段一条 `路径[:帧数][:at=N][:no-audio][:soft]`。
+
+    规格串在 uiadapter 里拼好，这里只负责逐条发出去。
+    """
+    out: list[str] = []
+    for spec in eff.get("extends") or []:
+        text = str(spec or "").strip()
+        if text:
+            out += ["--extend", text]
+    return out
+
+
+def _latent(eff: dict) -> list[str]:
+    """latent 域超分：`名字[:修正项]`，例 `xxx_bf16.safetensors:6+2:size=1920x1088`。"""
+    spec = str(eff.get("latent_upscaler") or "").strip()
+    if not spec or spec.lower() in ("off", "none"):
+        return []
+    return ["--latent-upscaler", spec]
+
+
+def _control(eff: dict) -> list[str]:
+    """结构控制是一对参数：补丁 + 控制媒体。单挂补丁没意义，单挂媒体会被引擎拒。"""
+    ckpt = str(eff.get("controlnet") or "").strip()
+    media = str(eff.get("control") or "").strip()
+    if not ckpt or ckpt.lower() in ("off", "none"):
+        return []
+    out = ["--controlnet", ckpt]
+    if media:
+        out += ["--control", media]
+    return out
+
+
+def _dials(eff: dict) -> list[str]:
+    """steering 向量可重复，页面给的就是 `名字:强度[:hold]` 规格串。"""
+    out: list[str] = []
+    for one in eff.get("dials") or []:
+        text = str(one or "").strip()
+        if text:
+            out += ["--dial", text]
+    return out
+
+
+def _dub(eff: dict) -> list[str]:
+    """只配音：值就是源片路径，引擎会锁住它的画面并只重算音轨。"""
+    path = str(eff.get("dub") or "").strip()
+    return ["--dub", path] if path else []
+
+
 def emit(effective: dict[str, typing.Any]) -> list[str]:
     """条件参数按固定顺序拼出来，预览和提交看到的是同一份。"""
     out: list[str] = []
@@ -248,6 +305,11 @@ def emit(effective: dict[str, typing.Any]) -> list[str]:
     out += _remake(effective)
     out += _audio(effective)
     out += _window(effective)
+    out += _latent(effective)
+    out += _extend(effective)
+    out += _control(effective)
+    out += _dials(effective)
+    out += _dub(effective)
     for extra in effective.get("extra_args") or []:
         if isinstance(extra, str) and extra.strip():
             out.append(extra.strip())

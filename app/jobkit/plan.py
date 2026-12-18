@@ -990,7 +990,12 @@ def build_argv(effective: dict[str, typing.Any], cfg: dict[str, typing.Any], pro
         argv += ["--lora", "none"]
     argv += [
         "--cfg", str(effective["cfg"]),
-        "--size", f"{effective['width']}x{effective['height']}",
+    ]
+    # 只配音锁的是源片自己的几何，尺寸由源片决定；再发一个 --size 只会和它打架
+    dub = str(effective.get("dub") or "").strip()
+    if not dub:
+        argv += ["--size", f"{effective['width']}x{effective['height']}"]
+    argv += [
         "--seed", str(effective["seed"]),
         "--preview", str(effective.get("preview") or cfg.get("preview") or "on"),
     ]
@@ -1003,7 +1008,9 @@ def build_argv(effective: dict[str, typing.Any], cfg: dict[str, typing.Any], pro
         # 曲线与步数二选一：knots 已经把每个步点定死，再叠 --steps 只会让引擎两套口径打架
         if not str(effective.get("knots") or "").strip():
             argv += ["--steps", str(effective["steps"])]
-        argv += ["--crf", str(effective["crf"]), "--pix-fmt", effective["pix_fmt"]]
+        # 只配音输出是 `-c:v copy` 重封装，CRF 与像素格式都不参与编码
+        if not dub:
+            argv += ["--crf", str(effective["crf"]), "--pix-fmt", effective["pix_fmt"]]
     # Spark：开关与四个细调都下发；没开就不发，免得给纯文生/生图带上无意义的参数
     if effective.get("spark"):
         argv += ["--spark", effective["spark"]]
@@ -1029,7 +1036,10 @@ def build_argv(effective: dict[str, typing.Any], cfg: dict[str, typing.Any], pro
     if _hess:
         argv += ["--capture-hessians", _hess]
     storyboard = str(effective.get("storyboard_file") or "").strip()
-    if storyboard:
+    if dub:
+        # 只配音没有出画面的阶段：帧数、故事板都不发，提示词就是台词
+        argv += ["--prompt", f"@{prompt_file}"]
+    elif storyboard:
         # 故事板与 --prompt/--frames 互斥：每镜自带提示词与帧数，整段帧数由各镜累加
         argv += ["--shots", f"@{storyboard}"]
     else:
