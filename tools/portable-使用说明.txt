@@ -1,0 +1,48 @@
+PigHoush Tela {{VERSION}} · Windows 便携包
+=========================================
+
+这一包能直接双击起来：自带运行时，不用装 Python，也不用 pip。
+里面没有引擎、没有模型、没有 ffmpeg —— 这三样按各自的条款由使用者自备，见第 2、3 步。
+
+一、第一次用
+------------
+1) 双击  启动 PigHoush Tela.bat
+   浏览器会自己打开 http://127.0.0.1:17861/
+   端口想换：改 data\settings.json 里的 "port"，或设环境变量 TELA_PORT
+
+2) 放引擎（不做这步，界面能开，但跑不了任务）
+   去 https://github.com/sfumato-ai/tela/releases 下载 Windows 包
+   （文件名形如 tela-windows-x86_64-cu134.zip），解压后把这些放进本目录的 engine\ ：
+     tela.exe、tela.dll、avcodec-59.dll、avformat-59.dll、avutil-57.dll、
+     cublasLt64_13.dll、cudart64_13.dll、assets\、presets\
+   具体以那个包里实际有的文件为准：.exe / .dll / assets / presets 一起放过去。
+   再把 ffmpeg.exe、ffprobe.exe 放进 engine\（或在设置里把「ffmpeg 目录」指到别处）
+   引擎要 CUDA 13.x 运行时与较新的显卡驱动，驱动太旧会直接报错。
+
+3) 指模型目录
+   界面「设置 → 路径 → 模型目录」，选一个已经放好权重的位置
+   （常见做法是直接指 ComfyUI 的 models 目录）。权重各自许可，本包不随附。
+
+4) 停止：双击  停止 PigHoush Tela.bat
+
+二、包里有什么
+--------------
+- app\ web\ docs\ tests\ tools\     应用代码与文档（MIT）
+- runtime\python\                  嵌入式 Python {{PYVER}} + 预装依赖
+                                   fastapi / uvicorn / python-multipart
+- 启动、停止两个 bat               双击入口
+- 不含：engine\（BUSL-1.1，自行下载）、models\（自备）、ffmpeg（自备）
+  依据见 THIRD-PARTY.md
+
+三、首次启动会生成的东西
+------------------------
+data\（设置与更新备份）、logs\（服务日志）、input\（上传素材）、outputs\（成片）
+都在本目录内，互相独立。整个文件夹拷走即用，换机器不认原路径也行。
+
+四、常用
+--------
+- 看服务有没有起来：浏览器打开 http://127.0.0.1:17861/api/status
+- 起不来：看 logs\server.err.log 最后几十行
+- 更新：界面「设置 → 软件更新」，或下新的 full 包只覆盖代码目录，
+  保留自己的 data\、input\、outputs\ 与 engine\
+- 许可：应用 MIT；tela 引擎 BUSL-1.1；模型权重按发布方条款

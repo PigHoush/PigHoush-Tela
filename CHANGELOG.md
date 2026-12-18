@@ -4,6 +4,16 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.14.99 · 2026-12-18
+
+- `tools/start-tela.ps1` 解释器二选一：先找 `.venv\Scripts\python.exe`（开发机），没有就退到 `runtime\python\python.exe`（便携包）；两处都没有才报错，并把两条路一起写出来
+- 同一处加启动前自检：缺 `engine\tela.exe` 时提示去引擎 release 自取并说明放哪几个文件；`models_dir` 不存在或为空时提示去设置页指路径。两条都只提示、不拦启动——界面能开、路径能在界面里改，先让人看见缺什么
+- 新增 `tools/build-portable.ps1`：读 `pyproject.toml` 的版本，按 `.venv` 的解释器版本下官方 embeddable 包（缓存到 `_dist\.cache`），解压后写 `python313._pth`（含 `Lib\site-packages` 与 `..\..` 包根，开 `import site`），复制 site-packages 与代码，生成 `使用说明.txt`，用 `tar.exe -a` 打 zip；自检不过直接 fail
+- 新增 `tools/portable-使用说明.txt`：首次启动的四步（双击 / 放引擎 / 指模型 / 停止）、包里有什么与不含什么、首次启动会生成哪些目录、许可口径
+- 结论：产物 `_dist\PigHoush-Tela-Win-<版本>-full.zip` 约 20.6 MB、1789 个文件，解压到不同路径深度的目录实测能起服务，`/api/status` 版本与包一致；包内无 `engine\`、`models\`、`data\`、`logs\`
+- 未做：update 包与 `update.json` 清单；应用内更新仍按 main 分支快照，未改认 release 资产
+- 依据：不含引擎按 `THIRD-PARTY.md` §1（BUSL-1.1，分发不打包），不含模型与 ffmpeg 同文件 §2–§3
+
 ## 0.14.98 · 2026-12-18
 
 - 接入引擎 0.5.24 的两项输出与加速入口：`--step-cache liteca`（≥10 步确定性 ODE 采样提速 1.7–1.8 倍）与 `--video-codec` / `--video-preset`（libx264 / h264_nvenc / auto，NVENC 档 p1–p7）。`plan.py` 的 `STEP_CACHES` 增 `liteca`，`effective` 增 `video_codec` / `video_preset`，`build_argv` 在 `--crf` / `--pix-fmt` 之后按白名单下发
