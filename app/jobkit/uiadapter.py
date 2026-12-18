@@ -103,36 +103,47 @@ def _audio_slots(payload: dict[str, typing.Any]) -> list[str]:
 
 
 def _audio_file(payload: dict[str, typing.Any], span: str = "") -> str:
-    """自定义音轨路径；页面填了「取哪一段」就按引擎口径接成 `路径:起-止`。"""
+    """独立音轨路径；页面填了「取哪一段」就按引擎口径接成 `路径:起-止`。
+
+    只管页面那个单独的「外部音轨」输入；参考音频槽走 `--ref`，不占 `--audio`，
+    否则同一条音频既当音轨又当音色参考，等于发了两遍。
+    """
     explicit = str(payload.get("audio_file") or "").strip()
-    if not explicit:
-        auds = _audio_slots(payload)
-        explicit = auds[0] if len(auds) == 1 else ""
     if not explicit:
         return ""
     return refwin.with_span(explicit, span)
 
 
 def _audio_mode(payload: dict[str, typing.Any], mode: str) -> str:
-    """音频三态；多参组里的音频槽也参与判断。
+    """音频三态，三种来源各自归位。
 
-    引擎的 `--ref` 只吃图与视频，音频只能走 `--audio`（一次一条）。页面上音频槽可以放 3 条，
-    这里统一收口：显式「静音」最优先；单独音频槽优先；1 条槽当自定义音轨；≥2 条按页面口径退回
-    generate；都没有才按模块兜默认（视频生成音轨、角色替换继承原声、生图静音）。
+    - 独立音轨（外部音轨输入框）：`--audio <路径>`，驱动整段音轨，不产生 `<Audio n>`；
+    - 参考音频槽 1..3：按提交顺序进 `--ref`，成为 `<Audio 1..N>`，音轨模式固定 generate；
+    - 都没填：按模块兜默认（视频生成音轨、角色替换继承原声、生图静音）。
     """
     explicit = str(payload.get("audio_mode") or "").strip()
     if str(payload.get("audio_file") or "").strip():
         return "custom_file" if explicit in ("", "auto", "custom_file") else explicit
     if explicit == "none":
         return "none"
-    auds = _audio_slots(payload)
-    if len(auds) == 1:
-        return "custom_file"
-    if len(auds) >= 2:
+    if _audio_slots(payload):
         return "generate"
     if explicit in ("generate", "forced", "custom_file"):
         return explicit
     return {"video": "generate", "swap": "forced"}.get(mode, "none")
+
+
+def _audio_ref_specs(payload: dict[str, typing.Any]) -> list[str]:
+    """参考音频槽 → `--ref` 列表：顺序即 `<Audio 1..N>` 的编号顺序。
+
+    音频不吃像素档、窗范围与 `:prompt`（引擎会直接拒），所以只发裸路径。
+    已经填了独立音轨时不再发，避免同一条音频被驱动两遍。
+    """
+    if str(payload.get("audio_file") or "").strip():
+        return []
+    if str(payload.get("audio_mode") or "").strip() == "none":
+        return []
+    return list(_audio_slots(payload))
 
 
 def _refs(payload: dict[str, typing.Any], mode: str,
@@ -153,7 +164,7 @@ def _refs(payload: dict[str, typing.Any], mode: str,
         text = str(path or "").strip()
         if not text or text.startswith("<") or text in seen:
             return
-        # 音频不是参考素材：混进来会被引擎当成图/视频去 token 化，直接挡在这里
+        # 音频不进图片/视频这一排：带上像素档会被当图去编码，统一放到末尾按槽位补
         if _is_audio(text):
             return
         seen.add(text)
@@ -174,6 +185,11 @@ def _refs(payload: dict[str, typing.Any], mode: str,
         for one in _as_list(payload.get("ref_items")) + _as_list(payload.get("ref_images")):
             path = one.get("path") if isinstance(one, dict) else one
             add(path, size)
+        # 参考音频排在图与视频之后：命令行里 `--ref` 的顺序就是 `<Audio 1..N>` 的编号
+        for path in _audio_ref_specs(payload):
+            if path not in seen:
+                seen.add(path)
+                specs.append(path)
         return specs
 
     for one in _as_list(payload.get("ref_images")):
@@ -221,6 +237,12 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
         asset_notes.append(str(err))
     # 步数：生图页 0 就是「原生步数」，这一层不能悄悄改成 25，否则面板写 0、命令里却发 25
     steps_in = int(_num(payload.get("steps"), 0))
+    if mode == "video" and _audio_slots(payload) and str(payload.get("audio_file") or "").strip():
+        asset_notes.append(
+            "已经填了独立音轨：参考音频槽这次不参与 <Audio> 编号，想按 <Audio 1..N> 走就先清空外部音轨"
+        )
+    if mode == "video" and _audio_slots(payload) and str(payload.get("audio_mode") or "").strip() == "none":
+        asset_notes.append("选了静音输出：参考音频槽这次不参与 <Audio> 编号")
     req: dict[str, typing.Any] = {
         "mode": mode,
         "prompt": str(payload.get("prompt") or ""),

@@ -567,7 +567,7 @@ function exportOne(gi) {
   var tagLine = (tags.length && !/<picture/i.test(head + g.prompt)) ? tags.join(' ') + '\n' : '';
 
   if (p.frames > WIN_REC) warn.push('单窗 ' + p.frames + ' 帧超过推荐 ' + WIN_REC + ' 帧（8.63s）：低步数下依从性可能下降');
-  if (auds.length > 1) warn.push('多条参考音频：引擎只认单条音轨，导出按 --audio generate 走');
+  if (auds.length) warn.push('参考音频按槽位顺序成为 <Audio 1..N>：音轨模式固定 generate，提示词里逐条点名');
 
   var args = '--frames ' + p.frames + ' --window-frames ' + p.wf + ' --window-overlap ' + p.wo + ' --cfg 1.0';
   if (steps > 0) args += ' --steps ' + steps;   /* 0 = 自动选用 LoRA，与主页面一致，不写 --steps */

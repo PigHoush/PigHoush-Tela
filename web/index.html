@@ -2988,7 +2988,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.14.95</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.14.96</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3515,7 +3515,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
                 <option value="custom_file">用使用外部音轨作为驱动</option>
                 <option value="none">静音输出</option>
               </select>
-              <!-- 只有 custom_file 才让右边那个上传槽出现 -->
+              <div class="sub">挂了参考音频槽（1→3 条）时这一项固定按 generate 发；要整段外部原声就走右边那个上传槽</div>
             </div>
             <div class="hidden" id="vidAudioFileWrapBox">
               <div class="lbl">外部音轨 (.wav/.mp3/.m4a)</div>
@@ -9151,7 +9151,7 @@ function renderVidMultiList() {
     <div class="mref-grid">${grid}</div>
     <div class="mref-head"><span>参考视频 <b>${vids.length}</b> / 3</span><span class="mref-hint">按 1→3 依次作为参考，编号 &lt;Video 1..N&gt;</span></div>
     <div class="mref-row">${vrow}</div>
-    <div class="mref-head"><span>参考音频 <b>${auds.length}</b> / 3</span><span class="mref-hint">1 条当自定义音轨；≥2 条自动走 generate（引擎一次只收一条）</span></div>
+    <div class="mref-head"><span>参考音频 <b>${auds.length}</b> / 3</span><span class="mref-hint">按 1→3 依次编号 &lt;Audio 1..N&gt;；音轨模式固定 generate</span></div>
     <div class="mref-row">${arow}</div>`;
   ['pVidMultiSlots'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
   bindMultiDnD();
@@ -9904,21 +9904,17 @@ function batchOf(prefix, enabled = true) {
   return { batch_count: Math.min(10, Math.max(1, raw)), batch_seed_mode: (mEl?.value || 'increment') };
 }
 
-/* 音频怎么落地：单独音频槽优先；没选就看多参的音频槽
-   —— 1 条当自定义音轨（--audio 路径），2 条以上引擎只收一条，按页面口径退回 generate */
+/* 音频怎么落地：外部音轨输入框走 --audio（驱动整段音轨）；参考音频槽随 --ref 下发，
+   按槽位顺序成为 <Audio 1..3>，此时音轨模式固定 generate。两者只取其一。 */
 function vidMultiAudioPaths(){
   return (state.video.multiItems || []).filter(x => x.media_type === 'audio' && x.path).map(x => x.path);
 }
 function vidAudioFile(){
-  if (state.video.audioPath) return state.video.audioPath;
-  const auds = vidMultiAudioPaths();
-  return auds.length === 1 ? auds[0] : '';
+  return state.video.audioPath || '';
 }
 function vidAudioMode(){
   if (state.video.audioPath) return state.video.audioMode;
-  const auds = vidMultiAudioPaths();
-  if (auds.length === 1) return 'custom_file';
-  if (auds.length >= 2) return 'generate';
+  if (vidMultiAudioPaths().length) return 'generate';
   return state.video.audioMode;
 }
 /* 提交载荷：把三个页签的面板整理成引擎请求体 */
@@ -10016,8 +10012,8 @@ function videoPayload() {
     keep_raw_prompt: el('vidKeepRawInp').checked,
     video_submode: state.video.submode,
     ref_image: state.video.singlePath,
-    /* 音频槽不进参考：引擎的 --ref 只吃图与视频，音频单独走 --audio（只一条） */
-    ref_items: (state.video.multiItems || []).filter(x => x.media_type !== 'audio').map(x => x.path),
+    /* 参考槽全部随 --ref 下发（图 → 视频 → 音频），音频按槽位顺序成为 <Audio 1..3> */
+    ref_items: (state.video.multiItems || []).map(x => x.path),
     refmods: refmodSpecs('video'),
     first_frame: state.video.firstPath,
     last_frame: state.video.lastPath,
@@ -14231,7 +14227,7 @@ qcRefresh();
       <strong style="font-size:13px">素材组 · 分段接力（组内独立素材 / 组间末帧引导）</strong>
       <div style="display:flex;gap:8px;align-items:center">
         <a
-    href="/ui/static/groups.html?v=20261216fold"
+    href="/ui/static/groups.html?v=20261218audio"
     target="_blank"
     style="font-size:12px;color:var(--blue);text-decoration:none">新标签页打开</a>
         <button class="btn" onclick="closeGroups()">关闭</button>
@@ -14239,7 +14235,7 @@ qcRefresh();
     </div>
     <iframe
     id="groupsFrame"
-    src="/ui/static/groups.html?v=20261216fold"
+    src="/ui/static/groups.html?v=20261218audio"
     onload="syncGroupsTheme(this)"
     style="flex:1 1 auto;border:0;width:100%;display:block;background:var(--bg)"></iframe>
   </div>

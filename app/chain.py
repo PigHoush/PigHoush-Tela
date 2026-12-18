@@ -68,13 +68,11 @@ def _merge_group(common: dict[str, typing.Any], group: dict[str, typing.Any]) ->
     auds = group.get("audio_refs")
     if isinstance(auds, list):
         auds = [str(x).strip() for x in auds if str(x or "").strip()]
-        if len(auds) == 1:
-            req["audio_mode"] = "custom_file"
-            req["audio_file"] = auds[0]
-        elif len(auds) >= 2:
-            # 引擎一次只收一条音频，多条按页面口径退回生成音轨
-            req["audio_mode"] = "generate"
+        if auds:
+            # 参考音频排在图与视频之后，按槽位顺序成为 <Audio 1..N>；音轨模式固定 generate
+            req["ref_images"] = list(req.get("ref_images") or []) + auds
             req["audio_file"] = ""
+            req["audio_mode"] = "generate"
     # link=false：这一组不接上一组的末帧（整链仍按顺序跑）
     req.setdefault("seconds", common.get("seconds", 5))
     return req
