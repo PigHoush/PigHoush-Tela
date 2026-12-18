@@ -15,6 +15,20 @@ def api_models_index() -> dict[str, typing.Any]:
     return {'ok': True, "file": str(envfix.INDEX_FILE), "count": len(items), "items": items}
 
 
+@router.get("/api/env/plan")
+def api_env_plan() -> dict[str, typing.Any]:
+    """环境体检清单：每项都写清缺什么、怎么补、能不能自动补。界面据此出报告。"""
+    return envfix.plan()
+
+
+@router.post("/api/env/set-ffmpeg")
+def api_env_set_ffmpeg(payload: dict[str, typing.Any] = Body(default={})) -> dict[str, typing.Any]:
+    try:
+        return envfix.set_ffmpeg(payload or {})
+    except ValueError as err:
+        raise HTTPException(400, str(err))
+
+
 @router.post("/api/env/download")
 def api_env_download(payload: dict[str, typing.Any] = Body(default={})) -> dict[str, typing.Any]:
     ids = payload.get("ids") if isinstance(payload.get("ids"), list) else []

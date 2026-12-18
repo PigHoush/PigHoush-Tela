@@ -9,9 +9,26 @@
 [![Engine](https://img.shields.io/badge/engine-tela%20·%20BUSL--1.1-orange.svg)](THIRD-PARTY.md)
 [![No build step](https://img.shields.io/badge/frontend-原生%20ES%20模块%20·%20无构建-555.svg)](#目录)
 
-> **没有引擎和模型权重，这个仓库跑不出任何片子。** 前后端、界面、脚本是完整的，服务起得来、界面点得动，但每一次「生成」最后都要调 `engine/tela.exe`；引擎、模型权重、ffmpeg 都不随本仓分发（各按自己条款，见 [`THIRD-PARTY.md`](THIRD-PARTY.md)）。
+> **发布包有两种形态，先看自己下的是哪种：** 轻包只含程序与运行时，引擎、ffmpeg 自备；**单包**（`PigHoush-Tela-Win-<版本>-full.zip`）已经把引擎、ffmpeg、cublasLt 打进 `engine\`，解压双击即可开界面，只剩权重需要下载。
 >
-> **许可分两层，别混淆：** 本仓代码是 **MIT**；跑片必需的 `tela` 引擎是 **BUSL-1.1**，允许个人/非商业的生产使用，商业使用有单独条件。在公司里用、或者给客户出片之前，先读引擎自己的条款。本仓不随附引擎，也不再许可它。
+> **权重永远不在包里。** 模型约 90 GB，在「模型体检」里按清单下载（多源、断点续传、sha256 校验），或直接把模型目录指到已有的 ComfyUI `models`。
+>
+> **许可分两层，别混淆：** 本仓代码是 **MIT**；跑片必需的 `tela` 引擎是 **BUSL-1.1**（Licensor: ScrapeGraphAI Inc.），个人与非商业可用，商业营收/融资达到 100 万美元门槛需自行取得商业许可。单包随包分发引擎时保留完整许可原文（`engine\LICENSE-tela.txt`，源文件在 `docs/licenses/`）。
+
+## 第一次用（拿到发布包的人看这段）
+
+四步，只有一个地方必须你动手（下权重）：
+
+1. **解压到本地盘**（别放 OneDrive 同步目录或网络盘），双击 `启动 PigHoush Tela.bat`，浏览器会打开 `http://127.0.0.1:17861/`。
+2. **点顶栏「环境体检」**：驱动、引擎、ffmpeg、cublas、VC++ 运行库、权重逐项列结论；缺哪项写清怎么补，能自动补的点「能补的自动补」。
+3. **下权重**：`模型体检` → 挑用途 → 下载（约 90 GB）。已有 ComfyUI 的，设置 → 路径 → 模型目录，指过去即可复用，不用重下。
+4. **开工**。停止用 `停止 PigHoush Tela.bat`。
+
+包外只需准备三样，装一次就好：
+
+- **NVIDIA 驱动 580 或更新**（引擎是 CUDA 13.4 构建，低于这个版本体检直接报错）；
+- **VC++ 2015-2022 x64 运行库**（干净系统会缺，环境体检能查出来）；
+- **磁盘与显存**：权重约 90 GB，显存 12 GB 起跑得舒服（8 GB 只能跑 5–6 秒段）。
 
 ![主界面：角色替换页，三栏布局（左参数与素材 / 中预览与生成历史 / 右目标参数）](docs/images/main-ui.png)
 
@@ -46,10 +63,10 @@
 
 | 依赖 | 从哪来 | 放哪 |
 |---|---|---|
-| `tela` 引擎（`tela.exe` + `tela.dll` / `h3.dll` + CUDA 运行库） | [sfumato-ai/tela](https://github.com/sfumato-ai/tela) 自行下载，BUSL-1.1 | 项目内 `engine/`，设置页把引擎路径指到 `engine/tela.exe` |
-| 模型权重（checkpoint / LoRA / text encoder / VAE 等） | 各发布方，注意各自许可 | 放在工程目录外任一位置，设置页指过去 |
-| `ffmpeg` / `ffprobe` | 官方构建 | 项目内 `engine/`，或系统 PATH |
-| NVIDIA 显卡 + 对应驱动 | — | 引擎按画幅、帧数、步数吃显存，需求不是一个定值；实际占用看引擎日志里的 VRAM 行 |
+| `tela` 引擎（`tela.exe` + `tela.dll` + CUDA 运行库） | [sfumato-ai/tela](https://github.com/sfumato-ai/tela)，BUSL-1.1；**单包已内置**，轻包要自己下 | `engine/`（默认路径，单包解压即命中） |
+| 模型权重（checkpoint / LoRA / text encoder / VAE 等） | 界面内「模型体检」按清单下载，或复用已有 ComfyUI `models` | 工程目录内 `models/`，或设置里指外部目录 |
+| `ffmpeg` / `ffprobe` | gyan.dev 构建；**单包已内置**，轻包自备 | 默认 `engine/`，或系统 PATH |
+| NVIDIA 显卡 + 驱动 580+ | — | 引擎按画幅、帧数、步数吃显存，需求不是一个定值；实际占用看引擎日志里的 VRAM 行 |
 
 `engine/`、模型目录、`data/`、`outputs/`、`input/` 都不入库（`.gitignore` 挡住），换机器要重新指一遍——设置页有一份「换机器还要重指的配置」清单。
 

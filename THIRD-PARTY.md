@@ -2,12 +2,19 @@
 
 本仓（PigHoush Tela 的 Studio 层）的源码是 MIT。下面这些**不是**本仓代码，按各自的条款使用，本仓不再许可它们。
 
-## 1. tela 推理引擎（外部可执行文件，非打包）
+## 1. tela 推理引擎（外部可执行文件）
 
-- 来源：https://github.com/sfumato-ai/tela（release 里的 `tela-windows-x86_64-cu134.zip`，本机实测 0.5.21，CUDA 运行库 13.5）
-- 条款：**BUSL-1.1**（Business Source License）
-- 用法：本仓只按命令行契约调用 `tela.exe`（`tela run` / `doctor` / `quantize` 等），不复制、不改写、不 vendor 其源码，也不把它打进本仓的发布包里。
-- 因为引擎是 BUSL，**分发本仓时不要把 `tela.exe` 一起打进去**，让使用者自己按上面的地址下载并指向本仓设置里的「引擎路径」。
+- 来源：https://github.com/sfumato-ai/tela（release 里的 `tela-windows-x86_64-cu134.zip`）
+- 条款：**BUSL-1.1**（Business Source License 1.1，Licensor: ScrapeGraphAI Inc. d/b/a Sfumato AI）
+  原文见 `docs/licenses/tela-BUSL-1.1.txt`
+- 用法：本仓只按命令行契约调用 `tela.exe`（`tela run` / `doctor` / `quantize` 等），不复制、不改写、
+  不 vendor 其源码。
+- **发布包有两种形态**：
+  - 轻包（不带 `-WithEngine`）：不含引擎，使用者在设置里自己指 `engine\tela.exe`。
+  - 单包（`-WithEngine`）：把引擎与 ffmpeg 一起打进 `engine\`，并附 `engine\LICENSE-tela.txt`。
+    依据 BUSL-1.1 的再分发条款，随包分发时必须**保留完整许可原文**；Additional Use Grant 限定为
+    个人、非商业、以及年营收/融资 < 100 万美元的主体。营收或融资达到该门槛的使用者需要自行向
+    Licensor 取得商业许可，我们不代其取得。
 
 ## 2. 模型权重
 
@@ -16,8 +23,10 @@
 
 ## 3. ffmpeg
 
-- 来源：使用者自备（本机是 `ffmpeg-9.0.2` 免安装包），仅通过命令行调用（抽帧、拼片、探测时长）。
-- 条款按所下载的构建而定（GPL 或 LGPL）。
+- 来源：单包内置 gyan.dev 的 Windows full build（`engine\ffmpeg.exe`、`engine\ffprobe.exe`）；
+  轻包由使用者自备（本机开发环境是 `ffmpeg-9.0.2` 免安装包）。
+- 条款：所下载构建的条款（gyan.dev full build 为 **GPLv3**）。随包分发时保留许可与源码获取说明，
+  使用者可据此自行获取对应源码。
 
 ## 4. Python 依赖
 

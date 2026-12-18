@@ -1,14 +1,17 @@
 <# 打 Windows 便携包（full）：应用代码 + 嵌入式 Python + 预装依赖 + 使用说明。
 
   口径（改之前先看 THIRD-PARTY.md）：
-  - 不含 engine\ —— 引擎 BUSL-1.1，分发时不打包，由使用者在首次启动的提示里按地址自取
-  - 不含 models\ 与 ffmpeg\ —— 使用者自备，设置页指路径
+  - -WithEngine 时把 engine\ 的干净部分（tela.exe / dll / assets / presets / ffmpeg / cublasLt）
+    一起打进去，并附 docs\licenses\tela-BUSL-1.1.txt；不带开关则出轻包，引擎由使用者自取
+  - _backup_* 是升级留的旧引擎备份，一律不打包
+  - 不含 models\ —— 权重约 90 GB，界面里下或指已有 ComfyUI 目录
   - 运行时版本必须与 .venv 的解释器一致：site-packages 里的 .pyd 是 cpXX ABI 绑定的，
     换大版本直接 import 失败
 
-  用法：pwsh -File tools\build-portable.ps1 [-OutDir _dist]   （版本号自动读 pyproject）
+  用法：pwsh -File tools\build-portable.ps1 [-OutDir _dist] [-WithEngine]
+        （版本号自动读 pyproject；发布用 -WithEngine 出单包）
 #>
-param([string]$OutDir = "")
+param([string]$OutDir = "", [switch]$WithEngine)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -66,10 +69,50 @@ $files = @(
 )
 Copy-Item $files $pkg -Force
 
+# 4.5 引擎（可选）：只拷跑片必需的文件，跳过 _backup_* 与日志
+$engVer = ''
+if ($WithEngine) {
+  $engSrc = Join-Path $root 'engine'
+  if (-not (Test-Path -LiteralPath (Join-Path $engSrc 'tela.exe'))) { throw 'engine\tela.exe 不存在，没法出单包' }
+  $engDst = Join-Path $pkg 'engine'
+  New-Item -ItemType Directory -Path $engDst -Force | Out-Null
+  $engFiles = @('tela.exe', 'tela.dll', 'avcodec-59.dll', 'avformat-59.dll', 'avutil-57.dll',
+                'cublasLt64_13.dll', 'cudart64_13.dll', 'ffmpeg.exe', 'ffprobe.exe')
+  foreach ($f in $engFiles) {
+    $src = Join-Path $engSrc $f
+    if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $engDst -Force }
+    else { Write-Host "引擎缺件，跳过：$f" }
+  }
+  foreach ($d in @('assets', 'presets')) {
+    $srcDir = Join-Path $engSrc $d
+    if (Test-Path -LiteralPath $srcDir) {
+      robocopy $srcDir (Join-Path $engDst $d) /E /NFL /NDL /NJH /NJS /np | Out-Null
+    }
+  }
+  Copy-Item -LiteralPath (Join-Path $root 'docs\licenses\tela-BUSL-1.1.txt') (Join-Path $engDst 'LICENSE-tela.txt') -Force
+  try {
+    $raw = & (Join-Path $engDst 'tela.exe') --version 2>$null
+    if ($raw) { $engVer = [regex]::Match(("$raw".Trim()), '\d+\.\d+\.\d+').Value }
+  } catch { $engVer = '' }
+  Write-Host "已打入引擎：$(if ($engVer) { $engVer } else { '版本未读到' })"
+}
+
 # 5. 使用说明（版本号与运行时版本写进去，不靠人手改）
+if ($WithEngine) {
+  $engVerText = if ($engVer) { $engVer } else { '0.5.2x' }
+  $engBlock = "- engine\                        tela $engVerText 引擎 + ffmpeg + cublasLt + assets\ + presets\（已随包）"
+  $engLic = 'tela 引擎 BUSL-1.1（随包附 engine\LICENSE-tela.txt；个人与非商业可用，商业营收超过 100 万美元需另获许可）'
+  $engStep = '包内已带引擎、ffmpeg、cublas，直接从第 2 步做环境体检。'
+} else {
+  $engBlock = '- 不含 engine\：引擎按 BUSL-1.1 由使用者自取（github.com/sfumato-ai/tela/releases 的 cu134 包）'
+  $engLic = 'tela 引擎 BUSL-1.1（不随包，自行下载）'
+  $engStep = '这一包不带引擎：把下载来的 tela-windows-x86_64-cu134 包解压到本目录的 engine\。'
+}
 $tpl = Join-Path $root 'tools\portable-使用说明.txt'
 $text = [IO.File]::ReadAllText($tpl, [Text.UTF8Encoding]::new($false))
-$text = $text.Replace('{{VERSION}}', $Version).Replace('{{PYVER}}', $pyver)
+$text = $text.Replace('{{VERSION}}', $Version).Replace('{{PYVER}}', $pyver).
+  Replace('{{ENGINE_BLOCK}}', $engBlock).Replace('{{ENGINE_LICENSE}}', $engLic).
+  Replace('{{ENGINE_STEP}}', $engStep)
 [IO.File]::WriteAllText((Join-Path $pkg '使用说明.txt'), $text, [Text.UTF8Encoding]::new($false))
 
 # 6. 自检：这个运行时到底能不能 import 应用

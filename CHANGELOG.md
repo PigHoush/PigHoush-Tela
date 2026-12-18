@@ -4,6 +4,17 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.1 · 2026-12-19
+
+- 打包口径改为「单包」：`tools/build-portable.ps1` 新增 `-WithEngine`，把 `engine\` 的跑片必需件（`tela.exe`、`tela.dll`、`av*.dll`、`cublasLt64_13.dll`、`cudart64_13.dll`、`ffmpeg.exe`、`ffprobe.exe`、`assets\`、`presets\`）打进 `engine\`，跳过 `_backup_*`；随包附 `engine\LICENSE-tela.txt`（源文件 `docs/licenses/tela-BUSL-1.1.txt`）。不带开关仍出轻包，两种形态同一脚本
+- 新增「环境体检」：`GET /api/env/plan` 返回逐项清单（驱动 / 引擎 / ffmpeg / cublas / VC++ 运行库 / 权重），每项写清缺什么、怎么补、能不能自动补；顶栏加入口，第一次启动且有 error 项时自动弹一次（`localStorage` 记一次，不重复打扰）
+- `app/envfix.py` 新增两项体检：驱动版本（`nvidia-smi` 读 `driver_version`，低于 580 判 error，引擎是 CUDA 13.4 构建）与 VC++ 运行库（`System32` 里查 `msvcp140.dll` / `vcruntime140.dll` / `vcruntime140_1.dll`）；`E_ENGINE` 的指引补上版本要求与下载页
+- cublas 从「只提示」升级为「能自动补」：新增 `find_cublas()` / `copy_cublas()`，扫 `runtime\python\...\torch\lib`、`.venv\...\torch\lib`、`CUDA_PATH` 与 CUDA Toolkit 目录，找到就把 `cublasLt64_*` / `cublas64_*` 拷进引擎目录；`/api/fix-all-env` 一并执行
+- 新增 `POST /api/env/set-ffmpeg`（把已有实现接上路由）
+- 文档：重写包内 `使用说明.txt`（四步 + 包外三样 + 许可，引擎步骤按是否带引擎切换）；README 增「第一次用」四步与前置条件改口径；新增 `docs/first-run.md`（含故障对照表）；`THIRD-PARTY.md` §1/§3 改成双形态口径（单包随包分发引擎与 ffmpeg 的许可义务写清）
+- 结论：单包解压即用（引擎、ffmpeg、cublas 齐），只剩权重要在界面里下；模型 90 GB 永不进包
+- 测试：内联脚本 `node --check` 9 块 0 失败；`envfix.plan()` 在本机实跑为 5 项全 OK；打包器 dry-run 见 `_dist`
+
 ## 0.15.0 · 2026-12-18
 
 - 新增 `tools/mcp_server.py`：stdio MCP 服务（纯标准库，20 个工具），覆盖状态/体检/设置读写/参数档/分窗/命令预览/三页签提交/队列控制/等待/历史/画廊/提示词/拉起服务；所有动作打本机 `/api/...`，不另存状态；`--print-config` 直接打印客户端配置片段

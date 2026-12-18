@@ -262,6 +262,12 @@ def api_fix_all_env(payload: dict[str, typing.Any] = Body(default={})) -> dict[s
             if item.get("code") == "E_FFMPEG" and item.get("auto") and item.get("hint"):
                 envfix.set_ffmpeg({"path": item["hint"]})
                 applied.append(f"ffmpeg 指向 {item['hint']}")
+            elif item.get("code") == "E_CUBLAS" and item.get("auto"):
+                engine_dir = pathlib.Path(str(settings.load().engine_path or "")).parent
+                copied = envfix.copy_cublas(engine_dir)
+                if copied:
+                    applied.append("拷了 " + "、".join(copied[:3]) + (f" 等 {len(copied)} 个 dll" if len(copied) > 3 else "")
+                                   + f" 到 {engine_dir}")
     except ValueError as err:
         raise HTTPException(400, str(err))
     after = envfix.plan()

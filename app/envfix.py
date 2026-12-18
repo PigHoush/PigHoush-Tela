@@ -73,6 +73,50 @@ def _exists_in_models(target: str) -> bool:
     return bool(target) and (root / target).exists()
 
 
+def _cublas_dirs() -> list[pathlib.Path]:
+    """本机上可能已经有 cublas 的地方：torch 的 lib、CUDA 工具包、运行库目录。"""
+    cands: list[pathlib.Path] = []
+    cands.append(ROOT / "runtime" / "python" / "Lib" / "site-packages" / "torch" / "lib")
+    cands.append(ROOT / ".venv" / "Lib" / "site-packages" / "torch" / "lib")
+    for env in ("CUDA_PATH", "CUDA_HOME"):
+        raw = os.environ.get(env, "")
+        if raw:
+            cands.append(pathlib.Path(raw) / "bin")
+    for base in (pathlib.Path(r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA"),
+                 pathlib.Path(r"C:\Program Files\NVIDIA Corporation\CUDA")):
+        if base.is_dir():
+            cands.extend(sorted(base.glob("v*\\bin"), reverse=True))
+    return [d for d in cands if d.is_dir()]
+
+
+def find_cublas(names: tuple[str, ...] = ("cublasLt64_*.dll", "cublas64_*.dll")) -> pathlib.Path | None:
+    """找一份现成的 cublas dll；找到就能直接拷进引擎目录，不用教人手工翻路径。"""
+    for d in _cublas_dirs():
+        for pat in names:
+            hit = sorted(d.glob(pat))
+            if hit:
+                return hit[0]
+    return None
+
+
+def copy_cublas(dst_dir: pathlib.Path) -> list[str]:
+    """把同目录的 cublas 家族 dll 复制到目标目录（只拷 dll，不动别的）。"""
+    src_dir = find_cublas()
+    if src_dir is None:
+        return []
+    dst_dir = pathlib.Path(dst_dir)
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    copied: list[str] = []
+    for pat in ("cublasLt64_*.dll", "cublas64_*.dll"):
+        for src in sorted(src_dir.parent.glob(pat)):
+            target = dst_dir / src.name
+            if target.exists() and target.stat().st_size == src.stat().st_size:
+                continue
+            shutil.copy2(src, target)
+            copied.append(src.name)
+    return copied
+
+
 def plan() -> dict[str, typing.Any]:
     """体检报告 → 待办清单。每项都写清“为什么缺、怎么补、能不能自动补”。"""
     s = settings.load()
@@ -80,10 +124,33 @@ def plan() -> dict[str, typing.Any]:
     rep = doctorinfo.report()
     todo: list[dict[str, typing.Any]] = []
 
+    # 显卡与驱动：引擎是 CUDA 13.4 构建，驱动低于 580 连 doctor 都起不来。
+    # 这条只能人装，界面只负责说清楚差在哪一档。
+    from . import envprobe  # 局部导入：envprobe 依赖多，避免模块级循环
+    gpus = envprobe._gpus()
+    if not gpus:
+        todo.append({"code": "E_GPU", "level": "error", "title": "没检测到 NVIDIA 显卡",
+                     "detail": "nvidia-smi 没返回设备",
+                     "fix": "确认是 NVIDIA 卡、驱动装好，命令行能跑 nvidia-smi 再回来", "auto": False})
+    else:
+        first = gpus[0]
+        drv = str(first.get("driver") or "")
+        major = int(drv.split(".")[0]) if drv.split(".")[0].isdigit() else 0
+        name = f"{first.get('name', 'NVIDIA')} {first.get('memory_total') or ''}".strip()
+        if major and major < 580:
+            todo.append({"code": "E_DRIVER", "level": "error", "title": f"驱动 {drv} 太旧（要 580+）",
+                         "detail": name,
+                         "fix": "去 nvidia.com 驱动页装 580 以上版本，装完重启再开", "auto": False})
+        else:
+            todo.append({"code": "OK_DRIVER", "level": "ok", "title": "驱动 " + (drv or "版本未读到"),
+                         "detail": name, "fix": "", "auto": True})
+
     engine = pathlib.Path(str(s.engine_path or ""))
     if not engine.exists():
         todo.append({"code": "E_ENGINE", "level": "error", "title": "引擎不存在",
-                     "detail": str(engine), "fix": "手动指定 tela.exe 路径", "auto": False})
+                     "detail": str(engine),
+                     "fix": "把 tela.exe 及其 dll 放进 engine\\（要 0.5.2x cu134 版，"
+                            "下载页 github.com/sfumato-ai/tela/releases）", "auto": False})
     else:
         todo.append({"code": "OK_ENGINE", "level": "ok", "title": "引擎在",
                      "detail": str(engine), "fix": "", "auto": True})
@@ -103,13 +170,28 @@ def plan() -> dict[str, typing.Any]:
     if engine.exists() and os.name == "nt":
         dlls = sorted(p.name for p in engine.parent.glob("*cublas*"))
         if not dlls:
+            found = find_cublas()
             todo.append({"code": "E_CUBLAS", "level": "warn", "title": "引擎目录没看到 cublas",
                          "detail": str(engine.parent),
-                         "fix": "从 CUDA/torch 目录拷 cublas64_*.dll 过来",
-                         "auto": False})
+                         "fix": ("本机 %s\\ 里有，点一下就能拷过来" % found.parent.name) if found
+                                else "装 CUDA 运行库，或从 torch 的 lib 目录拷 cublas64_*.dll 过来",
+                         "auto": bool(found), "hint": str(found) if found else ""})
         else:
             todo.append({"code": "OK_CUBLAS", "level": "ok", "title": "cublas 在",
                          "detail": ", ".join(dlls[:4]), "fix": "", "auto": True})
+
+    # VC++ 运行库：引擎只带 av*.dll，msvcp140 / vcruntime140 靠系统提供
+    if os.name == "nt":
+        sys32 = pathlib.Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+        lack = [n for n in ("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")
+                if not (sys32 / n).exists()]
+        if lack:
+            todo.append({"code": "E_VCRUNTIME", "level": "error", "title": "缺 VC++ 运行库",
+                         "detail": "、".join(lack),
+                         "fix": "装「VC++ 2015-2022 x64 运行库」（vc_redist.x64.exe）后重启", "auto": False})
+        else:
+            todo.append({"code": "OK_VCRUNTIME", "level": "ok", "title": "VC++ 运行库在",
+                         "detail": "msvcp140 / vcruntime140", "fix": "", "auto": True})
 
     missing_models = [x for x in (cat.get("checkpoints") or []) if not x.get("bytes")]
     if rep.get("report") is None:
