@@ -14,6 +14,7 @@
 - 默认编码器从 libx264 改为 auto（有卡走显卡、无卡回落）；要逐帧可复现的 A/B 实验仍选 libx264
 - 结论：新旧树 13 组配置剥离新 flag 后 argv 与 effective 13/13 一致；边界 14 组（大小写与空格归一、拼错回落、预设写数字被清空、两键缺失不崩）；单测 384 项全过；`index.html` 七段内联脚本 `node --check` 通过；DOM 断言覆盖编码器三态、liteca 四态、曲线两态；另用自带 ffmpeg 实测 `h264_nvenc` + `yuv444p` 输出 High 4:4:4 Predictive，与本机 4080S 无冲突；只配音（`dub_mode` + `dub_source`）下编码器 / CRF / 像素格式 / 尺寸一律不发
 - 未做：liteca 与 `--ref-cache dna` 叠加的显存与收益未跑真片；liteca 在 latent 超分阶段是否同样生效未验证
+- 文档：新增 `docs/user-guide.md` 整体使用说明书（17 章，含参数↔命令行 24 行对照与 12 行故障速查），README 文档段挂上索引；文中口径全部取自代码与 `docs/features.md`、技能侧参数表，不写未验证能力
 
 ## 0.14.97 · 2026-12-18
 

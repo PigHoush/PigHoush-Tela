@@ -95,6 +95,7 @@ python -m venv .venv
 
 ## 文档
 
+- `docs/user-guide.md` —— **使用说明书**（从装好到出片、逐参数说明、长片分窗、故障速查）
 - `docs/contracts.md` —— 接口契约（每个路由的入参、返回与行为）
 - `docs/features.md` —— 功能清单与验收方式（按面板逐项列“用户看到什么、能做什么、边界在哪”）
 - `docs/findings.md` —— 缺陷登记（踩过的坑与本项目的处理方式）
