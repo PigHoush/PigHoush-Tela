@@ -83,3 +83,31 @@ if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 if ($LASTEXITCODE -ne 0) { throw "打包失败：$zip" }
 $mb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
 Write-Host "完成：$zip（$mb MB）"
+
+# 8. update 包：同一套代码，不带 runtime / 引擎 / 数据，只给已有安装的人升版本
+$ustage = Join-Path $OutDir '.update-stage'
+$uname = "PigHoush-Tela-$Version"
+$udir = Join-Path $ustage $uname
+$uzip = Join-Path $OutDir "PigHoush-Tela-$Version-update.zip"
+if (Test-Path -LiteralPath $ustage) { Remove-Item -LiteralPath $ustage -Recurse -Force }
+New-Item -ItemType Directory -Path $udir -Force | Out-Null
+foreach ($d in 'app', 'web', 'tools', 'docs', 'tests') {
+  robocopy (Join-Path $pkg $d) (Join-Path $udir $d) /E /NFL /NDL /NJH /NJS /np | Out-Null
+}
+Copy-Item $files $udir -Force
+Copy-Item (Join-Path $pkg '使用说明.txt') $udir -Force
+if (Test-Path -LiteralPath $uzip) { Remove-Item -LiteralPath $uzip -Force }
+& tar.exe -a -c -f $uzip -C $ustage $uname
+if ($LASTEXITCODE -ne 0) { throw "打包失败：$uzip" }
+Remove-Item -LiteralPath $ustage -Recurse -Force
+$umb = [math]::Round((Get-Item $uzip).Length / 1MB, 1)
+Write-Host "完成：$uzip（$umb MB）"
+
+# 9. 校验清单：两个包各一行，附在发行版里，避免弱网传坏没人发现
+$sha = Join-Path $OutDir 'SHA256.txt'
+$lines = @(
+  "$((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower())  $(Split-Path $zip -Leaf)",
+  "$((Get-FileHash -LiteralPath $uzip -Algorithm SHA256).Hash.ToLower())  $(Split-Path $uzip -Leaf)"
+)
+[IO.File]::WriteAllText($sha, ($lines -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
+Write-Host "完成：$sha"

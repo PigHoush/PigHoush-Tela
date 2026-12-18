@@ -11,6 +11,7 @@
 - 新增 `tools/build-portable.ps1`：读 `pyproject.toml` 的版本，按 `.venv` 的解释器版本下官方 embeddable 包（缓存到 `_dist\.cache`），解压后写 `python313._pth`（含 `Lib\site-packages` 与 `..\..` 包根，开 `import site`），复制 site-packages 与代码，生成 `使用说明.txt`，用 `tar.exe -a` 打 zip；自检不过直接 fail
 - 新增 `tools/portable-使用说明.txt`：首次启动的四步（双击 / 放引擎 / 指模型 / 停止）、包里有什么与不含什么、首次启动会生成哪些目录、许可口径
 - 结论：产物 `_dist\PigHoush-Tela-Win-<版本>-full.zip` 约 20.6 MB、1789 个文件，解压到不同路径深度的目录实测能起服务，`/api/status` 版本与包一致；包内无 `engine\`、`models\`、`data\`、`logs\`
+- 同一脚本顺手出 `PigHoush-Tela-<版本>-update.zip`（只装代码与说明，不含 `runtime\`，1.7 MB / 135 条目）与 `SHA256.txt`：full 给换机器的人，update 给已有安装升版本的人，两者不混用
 - 未做：update 包与 `update.json` 清单；应用内更新仍按 main 分支快照，未改认 release 资产
 - 依据：不含引擎按 `THIRD-PARTY.md` §1（BUSL-1.1，分发不打包），不含模型与 ffmpeg 同文件 §2–§3
 
