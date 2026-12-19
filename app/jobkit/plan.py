@@ -947,6 +947,13 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         diags.append(Diagnosis("error", "E_DWD_CFG",
                                "DWD 适配器不支持 CFG > 1.0，要么把 CFG 调回 1.0，要么撤掉 DWD",
                                {"cfg": 1.0}))
+    # 引擎只在「CFG > 1 且给了负向提示词」时才把 cfg 启用（models/h3/pack.cpp set_cfg_fields），
+    # 负向为空时 cfg 静默停回 1.0，guidance / slg 一并变成空操作，而且引擎不报错。
+    if mode == "video" and abs(float(effective.get("cfg") or 1.0) - 1.0) > 1e-6 \
+            and not str(effective.get("prompt_negative") or "").strip():
+        diags.append(Diagnosis("warn", "W_CFG_NO_NEG",
+                               "填了 CFG 但没写负向提示词：引擎会把 CFG 压回 1.0，"
+                               "guidance / slg 都不会生效"))
     # 分窗 + 这些参数引擎会拒绝，提前拦住或就地回退，别等跑起来才报
     if windowing and effective.get("dwd_adapter"):
         diags.append(Diagnosis("error", "E_WINDOW_DWD",

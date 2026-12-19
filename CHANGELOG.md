@@ -4,6 +4,16 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.9 · 2026-12-19
+
+- 把 0.15.8 留下的两件事一次做完：`--slg` 的失效边界、以及「显式 CFG 但缺负向」不只在面板提示、后端也要拦一道
+- `--slg` 的真因不是「lcm 特有」，是 sigma 窗口。`guidance.h` 里 `slg_start` / `slg_end` 默认 `0.01` / `0.15`，映射成 sigma ∈ [0.85, 0.99]；6 步采样的节点全在这个窗口外，所以等于没开。实测：euler + cfg 5.0 + 负向 + 25 步，加 `--slg 12:scale=1.0` 与不加差到 PSNR y 14.53 dB；同样条件压到 6 步则是 `inf`（逐位相同）。lcm 只有 6 步，所以「lcm 无效」其实是「步数太少」，与是否 lcm 无关
+- 顺带确认 slg 不吃负向：6 步下 euler + cfg 5.0 带负向与不带负向，加 slg 后都是 `inf` —— 零变化来自窗口，不是 cfg
+- 面板 slg 提示改为 `只认整数 0..49；需 CFG>1；默认窗口 σ0.85–0.99，步数少就不生效`，把「lcm 无效」这个以偏概全的说法换掉
+- 后端加一条 `W_CFG_NO_NEG`：`plan.normalize_video()` 里当 CFG ≠ 1 且负向提示词为空时给出警告「引擎会把 CFG 压回 1.0，guidance / slg 都不会生效」。这样即使用户不看提示行、直接点生成，预览区也会明确拦一句
+- 校验：`/api/preview-cmd` 干跑三态 —— cfg 5 无负向 → 命中 `W_CFG_NO_NEG`；cfg 5 有负向 → 不命中；cfg 1.0 无负向 → 不命中；`pytest tests/unit` 全绿
+- 回滚：`web/index.html.bak-20261219-v0159`、`app/settings.py.bak-20261219-v0159`、`pyproject.toml.bak-20261219-v0159`、`CHANGELOG.md.bak-20261219-v0159`、`app/jobkit/plan.py.bak-20261219-v0159`
+
 ## 0.15.8 · 2026-12-19
 
 - **推翻 0.15.6 / 0.15.7 的一条错误结论**。那两版面板写着「apg / zero-star / tcfg / norm=<f> 在本模型上实测零像素变化」，并据此暗示这些模式等于没用。真片复跑证明这条不成立：`--guidance apg` 与 linear 在同等条件下差到 PSNR y=12.09 dB，是明确生效的
