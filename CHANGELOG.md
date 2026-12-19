@@ -4,6 +4,16 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.7 · 2026-12-19
+
+- 拿 `tela render --help` 的官方语法回校 0.15.6 写的提示，发现 `--guidance` 的 `norm` 在引擎里是 `norm=<f>` 这种带值写法、不是独立阶段：真片复核时写的「norm 实测零像素变化」会把人在裸写 `norm` 的路上带歪，而裸写根本到不了渲染
+- 解析层对照确认：`--guidance norm` 报 `guidance=norm: unknown stage 'norm'`（exit 1，未进模型加载）；`--guidance norm=1.2` 解析通过、继续走模型解析；`--slg 0-3` 报 `slg=0-3: '0-3' is not a whole number`
+- 两条提示按实测口径重写并压到两行内（原来加完「裸写会被拒」会溢出、把动态尾注挤出可视区）：guidance 改 `apg / zero-star / tcfg / norm=<f> 实测零变化；裸写 norm 被拒；非 linear 需 CFG>1（与分窗 1.0 互斥）`，slg 改 `只认整数 0..49；0-3 会被拒；需 CFG>1（lcm 无效）`；尾注从「← 当前 CFG x.x 不生效」压成「← CFG x.x，不生效」
+- 同轮核对 `--dial` 与 `--controlnet` 的官方语法：`--dial <name|path>[:strength[:hold]]`（可重复、裸名先搜 `dials/` 再 `loras/dials/`、`:hold` 是正交化其它 dial、`--dial none` 清空）、`--controlnet <file>[:strength[:start[:end]]]` 配 `--control <image|video>` —— 与面板占位一致，占位不动
+- 校验：headless Edge 打真页，CFG 1.0 时两条提示均两行、`rgb(251,191,36)`、尾注完整可见；CFG 5.0 时回落 `rgb(122,130,142)`；`display:flow-root` 未被折叠；`pytest tests/unit` 全绿
+- 仍旧验证不了的：`--controlnet` 与 `--dial` 的「挂上料之后是否真的改变画面」——本机 `models\model_patches\` 只有 `put_model_patches_here` 占位（0.00 MB），`models\dials` 与 `models\loras\dials` 均不存在，缺料无解
+- 回滚：`web/index.html.bak-20261219-v0157`、`app/settings.py.bak-20261219-v0157`、`pyproject.toml.bak-20261219-v0157`、`CHANGELOG.md.bak-20261219-v0157`
+
 ## 0.15.6 · 2026-12-19
 
 - 把七项整片级能力的真片复核结论写回面板，避免「填了看着生效、其实没动」：`--guidance` 的占位提示改成 `linear（默认）或 off`，并写明 apg / zero-star / tcfg / norm 在本模型上实测零像素变化、非 linear 需 CFG 大于 1.0 且与分窗的 1.0 互斥；`--slg` 写明只认整数块号 0..49（`0-3` 会被引擎拒）、lcm 采样器下实测无效

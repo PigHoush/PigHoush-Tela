@@ -2988,7 +2988,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.6</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.7</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -4351,7 +4351,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
     placeholder="linear（默认）或 off"
     aria-label="合成引导"
     oninput="state.video.guidance=this.value;syncGuideHints();schedulePreview()"/>
-              <div class="field-hint" id="vidGuidanceHint">apg / zero-star / tcfg / norm 实测零像素变化，等同没填；非 linear 要 CFG 大于 1.0，与分窗的 1.0 互斥</div>
+              <div class="field-hint" id="vidGuidanceHint">apg / zero-star / tcfg / norm=&lt;f&gt; 实测零变化；裸写 norm 被拒；非 linear 需 CFG&gt;1（与分窗 1.0 互斥）</div>
             </div>
             <div class="sm-field" style="grid-column:1 / -1">
               <div class="lbl">跳层引导 (--slg)</div>
@@ -4361,7 +4361,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
     placeholder="12:scale=1.0"
     aria-label="跳层引导"
     oninput="state.video.slg=this.value;syncGuideHints();schedulePreview()"/>
-              <div class="field-hint" id="vidSlgHint">只认整数块号 0..49（逗号分隔），写成 0-3 会被拒；要 CFG 大于 1.0，lcm 下实测无效</div>
+              <div class="field-hint" id="vidSlgHint">只认整数 0..49；0-3 会被拒；需 CFG&gt;1（lcm 无效）</div>
             </div>
             <div class="sm-field">
               <div class="lbl">随机种子（-1 为随机）</div>
@@ -7950,8 +7950,8 @@ function onCfgInput() {
 
 // 引导类参数填了、但 CFG 压在 1.0（含分窗被强制压回 1.0）时，直接把「不生效」写在提示行上
 const GUIDE_HINT_BASE = {
-  guidance: 'apg / zero-star / tcfg / norm 实测零像素变化，等同没填；非 linear 要 CFG 大于 1.0，与分窗的 1.0 互斥',
-  slg: '只认整数块号 0..49（逗号分隔），写成 0-3 会被拒；要 CFG 大于 1.0，lcm 下实测无效',
+  guidance: 'apg / zero-star / tcfg / norm=<f> 实测零变化；裸写 norm 被拒；非 linear 需 CFG>1（与分窗 1.0 互斥）',
+  slg: '只认整数 0..49；0-3 会被拒；需 CFG>1（lcm 无效）',
 };
 
 function syncGuideHints() {
@@ -7967,7 +7967,7 @@ function syncGuideHints() {
     const filled = String(raw || '').trim() !== '';
     const dead = filled && cfg <= 1.0;
     box.textContent = GUIDE_HINT_BASE[key]
-      + (dead ? '　← 当前 CFG ' + cfg.toFixed(1) + ' 不生效' : '');
+      + (dead ? '　← CFG ' + cfg.toFixed(1) + '，不生效' : '');
     if (dead) box.style.setProperty('color', 'var(--ph-warn)', 'important');
     else box.style.removeProperty('color');
   }
