@@ -4,6 +4,15 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.5 · 2026-12-19
+
+- 模型清单的默认精度档改为「按本机已装权重推断」：数已装项落在哪一档，多的那档胜出，同票才按选项顺序。原来无条件取选项列表第一项，cc 支持的机器选项是 `int4, int8`，于是 int8 全栈的机器被判成 int4 档
+- 「缺多少」改成只算当前档真正要用到的：核心件 + 六个功能包里缺的那几项；整张清单的旧口径另存为 `missing_all_count` / `missing_all_gb`，两个数分开给
+- 影响：本机从「int4 档缺 14 项 157.3 GB」变成「int8 档缺 2 项 10.3 GB」。前者把 nvfp4 全栈、int4 的 FL2VA、viggle 等别档条目都算了进去，看上去像整机缺料
+- 现状仍有两个真缺口（可下载，非误判）：`lora_lightx2v_fl2va_8step`（1.96 GB，文生视频包需要它才点亮）、`upscaler_seedvr2_7b_sharp`（8.33 GB，超分 7B 包需要）
+- 校验：新增 `tests/unit/test_catalog_precision.py` 七项（多数胜出、无已装项回落第一项、同票按选项顺序、忽略不在选项里的精度、三档 video 包 id 正确、known 空时包不 ready、全装才 ready）；`pytest tests/unit` 全绿；探针在同一份模型目录上输出 `options=['int4','int8'] chosen=int8 missing=2/10.3GB all=14/157.3GB`
+- 回滚：`app/modelcatalog.py.bak-20261219-prec`、`app/settings.py.bak-20261219-v0155`、`pyproject.toml.bak-20261219-v0155`、`web/index.html.bak-20261219-v0155`、`CHANGELOG.md.bak-20261219-v0155`
+
 ## 0.15.4 · 2026-12-19
 
 - 启动脚本改为「每一步都落盘」：`tools/start-tela.ps1` 全程写 `logs/start.log`（进入、解释器、端口、发起命令、结果、失败原因）。被隐藏窗口、计划任务或别的地方调起时，出问题不再只剩「没有 python、没有日志」这一个现象

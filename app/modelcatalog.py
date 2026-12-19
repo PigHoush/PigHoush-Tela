@@ -591,6 +591,29 @@ def core_ids_for(precision: str, blackwell: bool) -> list[str]:
     return [te, "video_vae_fp16", "video_vae_int8", "audio_vae_fp32", "image_vae_2d"]
 
 
+def _infer_precision(rows: list[dict[str, typing.Any]],
+                     opts: list[str]) -> str:
+    """默认精度按本机已装的权重来定，不按「选项列表第一项」。
+
+    只看已装项：哪个档装的权重最多就用哪个档；同票时按 opts 顺序取靠前的。
+    这样 int8 全栈的机器不会因为选项列表先列 int4 而被判成 int4 档。
+    """
+    counts: dict[str, int] = {}
+    for r in rows:
+        if not r.get("installed"):
+            continue
+        prec = str(r.get("precision") or "")
+        if prec in opts:
+            counts[prec] = counts.get(prec, 0) + 1
+    if not counts:
+        return opts[0] if opts else "int4"
+    best = max(counts.values())
+    for prec in opts:
+        if counts.get(prec) == best:
+            return prec
+    return opts[0] if opts else "int4"
+
+
 def packages_for(precision: str, doc: dict[str, typing.Any] | None,
                  rows: list[dict[str, typing.Any]]) -> dict[str, typing.Any]:
     """六个功能包：按精度档给出实际 id、缺多少 G、是否全部装好。"""
@@ -644,10 +667,17 @@ def catalog_view(models_dir: str, precision: str = "",
 
     opts = precision_options(doc) or ["int4"]
     sets = {p: packages_for(p, doc, rows) for p in opts}
-    chosen = precision if precision in sets else opts[0]
+    chosen = precision if precision in sets else _infer_precision(rows, opts)
     packs = sets[chosen]["packages"]
-
-    missing = [r for r in rows if not r["installed"] and not r.get("extra")]
+    by_id = {str(r["id"]): r for r in rows}
+    # 「缺多少」只算当前精度档真正要用到的：核心件 + 六个功能包缺的那几样。
+    # 全清单口径另存为 missing_all_*，界面上分开说，避免「缺 150 GB」的误导。
+    need = {i for i in (sets[chosen].get("core_ids") or []) if i in by_id}
+    for p in packs:
+        need.update(i for i in (p.get("missing_ids") or []) if i in by_id)
+    missing = sorted((by_id[i] for i in need if not by_id[i]["installed"]),
+                     key=lambda r: -float(r.get("missing_gb") or 0))
+    missing_all = [r for r in rows if not r["installed"] and not r.get("extra")]
     return {"ok": True, "file": str(CATALOG_FILE), "sources_file": str(SOURCES_FILE),
             "roots": roots, "items": rows, "packages": packs,
             "packages_by_prec": sets,
@@ -655,6 +685,8 @@ def catalog_view(models_dir: str, precision: str = "",
             "precision_labels": PREC_LABELS,
             "missing_total_gb": round(sum(float(r.get("missing_gb") or 0) for r in missing), 1),
             "missing_count": len(missing),
+            "missing_all_gb": round(sum(float(r.get("missing_gb") or 0) for r in missing_all), 1),
+            "missing_all_count": len(missing_all),
             "downloadable_count": len([r for r in missing if r.get("download_url")]),
             "models_dir": str(models_dir or "")}
 
@@ -669,6 +701,8 @@ def status_block(models_dir: str, doc: dict[str, typing.Any] | None = None) -> d
             "catalog_precision_labels": got["precision_labels"],
             "catalog_missing_gb": got["missing_total_gb"],
             "catalog_missing_count": got["missing_count"],
+            "catalog_missing_all_gb": got["missing_all_gb"],
+            "catalog_missing_all_count": got["missing_all_count"],
             "catalog_file": got["file"],
             "catalog_roots": got["roots"],
             "catalog_downloadable": got["downloadable_count"],

@@ -36,7 +36,7 @@ from .paths import ROOT, SETTINGS_FILE, ensure_dirs, from_portable, to_portable
 
 
 
-VERSION = "0.15.4"
+VERSION = "0.15.5"
 
 
 
@@ -387,6 +387,7 @@ def public_view(s: Settings) -> dict[str, typing.Any]:
     d["llm_auto_analyze"] = bool(s.llm_auto_analyze)
 
     return dict(d)
+
 
 
 
