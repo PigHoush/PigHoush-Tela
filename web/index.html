@@ -2988,7 +2988,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.3</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.4</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3983,6 +3983,10 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
               <label class="ck"><input type="checkbox" id="vidExtendNoAudio" onchange="syncExtendOpts()">不锁上一段音轨</label>
               <label class="ck"><input type="checkbox" id="vidExtendSoft" onchange="syncExtendOpts()">soft（任意帧数 / 接 latent 超分）</label>
             </div>
+          </div>
+
+          <div class="vp-notes hidden" id="vidExtendCalcRow">
+            <div class="sub mono vp-note-flat" id="vidExtendCalc"></div>
           </div>
 
           <div class="vp-row2">
@@ -8395,6 +8399,7 @@ function syncVidField(field, val, opts = {}) {
         if (el && document.activeElement !== el) el.value = state.video.seconds;
       });
       /* 时长输入恒显，已无下拉/自定义行，无需再同步 select 状态 */
+      syncExtendCalc();
     }
   }
   if (field === 'audio') {
@@ -8737,7 +8742,48 @@ function syncExtendOpts(){
   state.video.extendAt = a ? (Number(a.value) || 0) : 0;
   state.video.extendNoAudio = !!(na && na.checked);
   state.video.extendSoft = !!(sf && sf.checked);
+  syncExtendCalc();
   updateCli();
+}
+
+/* 续接帧数的实时核算：锚帧吃的是整段总帧数，一条都剩不下时引擎直接拒跑。
+   判定口径与后端 plan 一致：锚帧 ≥ 总帧数拦死；不足 22 帧（一拍）给告警；建议留 51 帧余量 */
+function syncExtendCalc(){
+  const row = document.getElementById('vidExtendCalcRow');
+  const box = document.getElementById('vidExtendCalc');
+  if (!row || !box) return;
+  const v = state.video;
+  const on = !!(v.extendPath && !v.dubOn);
+  row.classList.toggle('hidden', !on);
+  if (!on) { box.textContent = ''; return; }
+  const anchors = Math.max(0, Math.round(Number(v.extendFrames) || 0));
+  const total = secToFrames(v.seconds || 5);
+  const gen = total - anchors;
+  const secs = (n) => (n / FRAME_FPS).toFixed(2);
+  /* 帧网格 17k+5：把「需要的帧数」吸到最近合法帧，再换算成秒 */
+  const gridFrames = (need) => FRAME_FLOOR + Math.max(1, Math.ceil((need - FRAME_FLOOR) / FRAME_STEP)) * FRAME_STEP;
+  /* 颜色要带 important：皮肤里 .sub 的色值有 !important，普通赋值会被压回去 */
+  const paint = (c) => { try { c ? box.style.setProperty('color', c, 'important') : box.style.removeProperty('color'); } catch (e) { } };
+  paint('');
+  if (anchors <= 0) {
+    box.textContent = '锚帧 0：整段 ' + total + ' 帧都由模型生成（' + secs(total) + ' 秒）';
+    return;
+  }
+  if (anchors >= total) {
+    const needFrames = gridFrames(anchors + 51);
+    paint('var(--ph-stop)');
+    box.textContent = '跑不动：锚帧 ' + anchors + ' 吃满整段 ' + total + ' 帧（' + secs(total) + ' 秒），需 ≥ '
+      + secs(needFrames) + ' 秒（' + needFrames + ' 帧）';
+    return;
+  }
+  if (gen < 22) {
+    const needFrames = gridFrames(anchors + 51);
+    paint('var(--ph-warn)');
+    box.textContent = '偏紧：只剩 ' + gen + ' 帧新生成（不足一拍 22 帧），建议 ≥ '
+      + secs(needFrames) + ' 秒（' + needFrames + ' 帧）';
+    return;
+  }
+  box.textContent = '锚帧 ' + anchors + ' + 生成 ' + gen + ' 帧 = 整段 ' + total + ' 帧（' + secs(total) + ' 秒）';
 }
 
 /* 三个行的显隐与按钮文案都收在这一处，切模式只调它 */
@@ -8767,6 +8813,7 @@ function renderCapsRows(){
   const cn = document.getElementById('vidControlnetSel');
   if (cn && document.activeElement !== cn) cn.value = v.controlnetPath || '';
   renderCapsLists();
+  syncExtendCalc();
 }
 
 /* steering 向量列表：一行一条，空行不收 */
@@ -15177,11 +15224,11 @@ qcRefresh();
       if (el.dataset.pvFold || el.closest('.pv-fold-body')) return;
       var t = (el.textContent || '').trim();
       if (t.length < 30) return;
-      /* 这几处是脚本实时写的一行读数（几何信息 / 帧数时长 / 摘要 / 种子）：
+      /* 这几处是脚本实时写的一行读数（几何信息 / 帧数时长 / 摘要 / 种子 / 续接帧数核算）：
          本来就是一行，挂 ⓘ 属于多此一举，直接原样显示 */
       var rid = el.id || '';
       if (/GeoInfo$|SecGrid$|SecInfo$|SizePill$/.test(rid) ||
-          ['vidWinSummaryTxt', 'swpWinSummaryTxt', 'vidSeedInp'].indexOf(rid) >= 0) {
+          ['vidWinSummaryTxt', 'swpWinSummaryTxt', 'vidSeedInp', 'vidExtendCalc'].indexOf(rid) >= 0) {
         el.dataset.pvFold = '1';
         el.classList.add('pv-hint');
         if (!el.title) el.title = t;
@@ -15478,4 +15525,5 @@ qcRefresh();
 
 </body>
 </html>
+
 

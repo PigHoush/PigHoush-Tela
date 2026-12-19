@@ -4,6 +4,18 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.4 · 2026-12-19
+
+- 启动脚本改为「每一步都落盘」：`tools/start-tela.ps1` 全程写 `logs/start.log`（进入、解释器、端口、发起命令、结果、失败原因）。被隐藏窗口、计划任务或别的地方调起时，出问题不再只剩「没有 python、没有日志」这一个现象
+- 修两处静默失败：取配置端口改成 `try/catch` + 输出非数字时回落默认值（原来 `[int](& $py -c …)` 抛异常会中止整个脚本）；`Start-Process` 也加了兜底，重定向目标被上一轮残留进程占住时给出明确原因而不是直接死掉
+- 「已在运行」不再只看端口：先请求 `/api/status` 确认响应里带 `version`，端口被别的程序占着时报占用进程并退出 1，不再误报启动成功、也不再打开别人的页面
+- 视频页补「续接帧数核算」实时提示（`vidExtendCalc`）：锚帧吃的是整段总帧数，锚帧 ≥ 总帧数时红字写明「跑不动」并给出合法帧数建议（锚帧 + 51 吸到 17k+5），不足 22 帧时黄字写「偏紧」，正常时灰字写「锚帧 + 生成 = 整段」。判定口径与后端 `E_EXTEND_FRAMES` / `W_EXTEND_TIGHT` 一致
+- 修这条提示被「说明折叠」吞掉的问题：皮肤会把 `.card` 里超过 30 字的 `.sub` 统一折成 ⓘ 按钮，实时读数类节点本有白名单（`GeoInfo$|SecGrid$|SecInfo$|SizePill$` 与几个固定 id），把 `vidExtendCalc` 加进白名单后常显
+- 结论：启动失败从此有痕可查；续接「帧数填错跑不动」在点提交前就能看见，不用等引擎退出码 1
+- 校验：脚本语法解析 706 token 无错、UTF-8 BOM；三种调用方式实测 —— 已在运行（报 PID 与版本，退出 0）、停服后前台拉起（PID 9120，约 1 秒就绪）、停服后隐藏窗口拉起（PID 10328，2 秒就绪，`logs/start.log` 四行留痕）；前端用 headless Edge 走 `http://127.0.0.1:17861/` 实测三态：1.62 秒/锚 39 显示红字「需 ≥ 3.75 秒（90 帧）」、2.67 秒显示黄字「偏紧：只剩 17 帧」、5 秒显示灰字「锚帧 39 + 生成 85 帧 = 整段 124 帧」；离线断言 8 组通过；单测全绿
+- 已知边界：提示里的建议时长按「锚帧 + 51 帧」算，分窗（`--window-frames`）大于 51 时后端建议会更长，前端未读窗口值
+- 回滚：`tools/start-tela.ps1.bak-20261219-startlog`、`app/settings.py.bak-20261219-v0154`、`pyproject.toml.bak-20261219-v0154`、`web/index.html.bak-20261219-v0154`、`CHANGELOG.md.bak-20261219-v0154` 覆盖回去
+
 ## 0.15.3 · 2026-12-19
 
 - 修整片级能力的静默失效：`plan.normalize_video()` 组 `effective` 时漏了七项透传，`uiadapter` 把 `dub` / `extends` / `latent_upscaler` / `controlnet`+`control` / `guidance`+`slg` / `dials` / `metadata` / `render_spec_from` 放进了请求，`flags.emit()` 读的却是 `effective` —— 页面上能点、值也有，命令里一个参数都不出现。现在这十项在 `effective` 里逐项落地，`build_argv` 能看到
