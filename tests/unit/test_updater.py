@@ -4,7 +4,9 @@
 运行期数据不进来、内容相同不重复写、写到一半失败能把前面的还原。
 """
 
+import base64
 import io
+import json
 import pathlib
 import zipfile
 
@@ -36,6 +38,53 @@ def test_parse_pyproject_version():
     text = '[project]\nname = "x"\nversion = "0.14.84"\nrequires-python = ">=3.11"\n'
     assert updater.parse_pyproject_version(text) == "0.14.84"
     assert updater.parse_pyproject_version("[project]\nname='y'\n") == ""
+
+
+def test_parse_contents_json_reads_base64_pyproject():
+    """contents API 的正文是 base64；读不出就返回空，交给下一个源。"""
+    body = '[project]\nname = "pighoush-tela"\nversion = "0.15.9"\n'
+    raw = json.dumps({"encoding": "base64", "content": base64.b64encode(body.encode()).decode()}).encode()
+    assert updater.parse_contents_json(raw) == "0.15.9"
+    assert updater.parse_contents_json(b'{"content": ""}') == ""
+    assert updater.parse_contents_json(b"{}") == ""
+
+
+def test_parse_release_atom_takes_latest_tag():
+    atom = (b'<?xml version="1.0"?><feed><entry>'
+            b'<id>tag:github.com,2008:Repository/1/v0.15.4</id><title>v0.15.4</title>'
+            b'</entry><entry><title>v0.15.3</title></entry></feed>')
+    assert updater.parse_release_atom(atom) == "0.15.4"
+    assert updater.parse_release_atom(b"<feed></feed>") == ""
+    assert updater.parse_release_atom(b"<feed><entry><title>no-tag</title></entry></feed>") == ""
+
+
+def test_remote_version_falls_back_when_first_source_dies(monkeypatch):
+    """第一个源连接被重置时要落到下一个源，并把失败原因留下来给界面看。"""
+    calls = []
+
+    def dead():
+        calls.append("api")
+        raise OSError("Connection reset by peer")
+
+    def alive():
+        calls.append("raw")
+        return "0.15.7"
+
+    monkeypatch.setattr(updater, "VERSION_SOURCES", (("api-contents", dead), ("raw", alive)))
+    got, source, faults = updater.remote_version()
+    assert (got, source) == ("0.15.7", "raw")
+    assert calls == ["api", "raw"]
+    assert "api-contents" in faults and "Connection reset" in faults
+
+
+def test_remote_version_all_sources_fail(monkeypatch):
+    monkeypatch.setattr(updater, "VERSION_SOURCES", (
+        ("api-contents", lambda: ""),
+        ("releases", lambda: ""),
+    ))
+    got, source, faults = updater.remote_version()
+    assert (got, source) == ("", "")
+    assert "api-contents: 空" in faults and "releases: 空" in faults
 
 
 @pytest.mark.parametrize("rel,ok", [
@@ -127,13 +176,16 @@ def test_apply_backs_up_then_rolls_back(tmp_path, monkeypatch):
     assert (stamp / "app" / "a.py").read_bytes() == b"old"
 
 
-def test_status_reports_restart_needed_when_version_differs(tmp_path, monkeypatch):
+def test_status_restart_flag_follows_process_boot(tmp_path, monkeypatch):
     state = tmp_path / "update_state.json"
-    state.write_text('{"version": "99.0.0", "previous_version": "1.0.0"}', encoding="utf-8")
     monkeypatch.setattr(updater, "STATE_FILE", state)
-    assert updater.status()["restart_required"] is True
-    state.write_text(f'{{"version": "{updater.settings.VERSION}"}}', encoding="utf-8")
-    assert updater.status()["restart_required"] is False
+    monkeypatch.setattr(updater, "BOOT_TS", updater.time.time())
+    state.write_text('{"version": "99.0.0", "applied_at": "1999-01-01 00:00:00"}', encoding="utf-8")
+    assert updater.status()["restart_required"] is False     # 换机拷来的旧记录，不该一直喊重启
+    state.write_text('{"version": "99.0.0", "applied_at": "2999-01-01 00:00:00"}', encoding="utf-8")
+    assert updater.status()["restart_required"] is True      # 本次进程内刚写完，等重启
+    state.write_text('{"version": "99.0.0"}', encoding="utf-8")
+    assert updater.status()["restart_required"] is False     # 没写时间，按历史记录处理
 
 
 def _local_pkg(tmp_path: pathlib.Path, version: str = "9.9.9",

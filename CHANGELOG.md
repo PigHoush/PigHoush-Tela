@@ -4,6 +4,15 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.2 · 2026-12-19
+
+- 引擎升到 0.5.25（cu134）：本版修掉 Spark + Spectral 分块音频嗡声与分块 attention 统计的计数错误，加了一组静态/运行时/CPU 快路径守卫，并让模型目录能只读解析 HuggingFace Hub 缓存。本应用固定显式下发 `--steps` / `--sampler` / `--spark` / `--lora` / `--checkpoint`，`presets\default.txt` 不会被自动套用，命令行为与 0.5.24 一致
+- 修「一键更新」的陈旧状态误报：`app/updater.py` 的 `status()` 不再用「记录版本 ≠ 当前版本」判是否待重启，改为按进程启动时刻（`BOOT_TS`）比较记录里的 `applied_at` —— 换机器拷过来的 `data\update_state.json` 属于历史记录，不会再让设置页永久显示「已更新到 v0.14.84，重启服务后生效（备份在 F:\…）」
+- 结论：一键更新只在「本次进程内确实写过盘」时才提示重启；历史记录仍可从 `/api/update/status` 的 `record` 读到，不丢信息
+- 校验：`tela.exe --version` = `sfumato tela 0.5.25 (abi v5)`；`doctor --json` 报 `abi_version=5`、`cuda_toolkit=13.4`、`l2_hints=true`、`gpu.cc=89`、`vram_free_mb≈31383`；`/api/status` 的 `doctor.tela_version` 自动读成 `0.5.25`；单测全绿
+- 已知边界：一键更新只覆盖 `app` / `web` / `tools` / `docs` / `tests` / `.github` 与根级文档脚本，`engine\` 不在范围内，引擎升级要单独换二进制
+- 回滚：`app/updater.py.bak-20261219-restartstale`、`tests/unit/test_updater.py.bak-20261219-restartstale`、`app/settings.py.bak-20261219-v0152`、`pyproject.toml.bak-20261219-v0152`、`web/index.html.bak-20261219-v0152` 覆盖回去；引擎回滚见 `engine\_backup_0.5.25`
+
 ## 0.15.1 · 2026-12-19
 
 - 打包口径改为「单包」：`tools/build-portable.ps1` 新增 `-WithEngine`，把 `engine\` 的跑片必需件（`tela.exe`、`tela.dll`、`av*.dll`、`cublasLt64_13.dll`、`cudart64_13.dll`、`ffmpeg.exe`、`ffprobe.exe`、`assets\`、`presets\`）打进 `engine\`，跳过 `_backup_*`；随包附 `engine\LICENSE-tela.txt`（源文件 `docs/licenses/tela-BUSL-1.1.txt`）。不带开关仍出轻包，两种形态同一脚本

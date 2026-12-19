@@ -161,10 +161,13 @@ def api_version_info(check_remote: bool = False) -> dict[str, typing.Any]:
                          "notes": info.get("notes") or "",
                          "commit_url": info.get("commit_url") or updater.BLOB_PAGE,
                          "sha": info.get("sha") or "",
-                         "published_at": info.get("published_at") or ""}
+                         "published_at": info.get("published_at") or "",
+                         "version_source": info.get("version_source") or ""}
         acc["has_update"] = bool(info.get("latest")) and updater.version_key(info["latest"]) > updater.version_key(settings.VERSION)
         if info.get("error") and not info.get("latest"):
-            acc["error"] = f"无法检查：{info['error']}"
+            # 多源都失败时原因串会很长（每个源一条），截断保留前两条，避免接口把整屏塞满
+            faults = str(info.get("version_faults") or info["error"])
+            acc["error"] = f"无法检查：{faults[:160]}"
         return acc
     try:
         from urllib import request as webget

@@ -10,6 +10,7 @@
 - 更新只写盘，不自动重启：服务跑的是内存里的旧代码，重启后才生效。
 """
 
+import base64
 import hashlib
 import io
 import json
@@ -30,6 +31,8 @@ BRANCH = "main"
 API_COMMIT = f"https://api.github.com/repos/{REPO}/commits/{BRANCH}"
 FEED_COMMIT = f"https://github.com/{REPO}/commits/{BRANCH}.atom"
 RAW_PYPROJECT = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/pyproject.toml"
+API_CONTENTS = f"https://api.github.com/repos/{REPO}/contents/pyproject.toml?ref={BRANCH}"
+RELEASES_FEED = f"https://github.com/{REPO}/releases.atom"
 ARCHIVE = f"https://codeload.github.com/{REPO}/zip/refs/heads/{BRANCH}"
 BLOB_PAGE = f"https://github.com/{REPO}/blob/{BRANCH}/"
 UA = "PigHoush-Tela-Updater"
@@ -58,6 +61,9 @@ DOWNLOAD_TIMEOUT = 90
 
 STATE_FILE = DATA / "update_state.json"
 BACKUP_ROOT = DATA / "update-backup"
+# 进程启动时刻：只有这次启动之后写进去的记录才算「写完了还没重启」。
+# 换机拷来的 update_state.json 属于历史记录，不能让它永久顶着「重启后生效」。
+BOOT_TS = time.time()
 
 STATE: dict[str, typing.Any] = {
     "running": False, "stage": "", "done": 0, "total": 0,
@@ -93,6 +99,60 @@ def parse_pyproject_version(text: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+def parse_contents_json(raw: bytes) -> str:
+    """GitHub contents API 的返回：正文在 `content` 字段里，base64 编码。"""
+    data = json.loads((raw or b"{}").decode("utf-8", "replace"))
+    content = str((data or {}).get("content") or "").replace("\n", "").strip()
+    if not content:
+        return ""
+    return parse_pyproject_version(base64.b64decode(content).decode("utf-8", "replace"))
+
+
+def parse_release_atom(raw: bytes) -> str:
+    """Releases Atom 源：最新一条的 `<title>` 就是 tag（如 v0.15.1）。"""
+    text = (raw or b"").decode("utf-8", "replace")
+    entry = re.search(r"<entry>(.*?)</entry>", text, re.S)
+    if not entry:
+        return ""
+    title = re.search(r"<title>(.*?)</title>", entry.group(1), re.S)
+    if not title:
+        return ""
+    raw_title = title.group(1).strip()
+    tag = re.sub(r"^[vV]", "", raw_title.splitlines()[0] if raw_title else "").strip()
+    return tag if re.fullmatch(r"[0-9][0-9.]*", tag) else ""
+
+
+# 版本号来源按「最贴近 main → 最不容易被掐」排。只有 raw.githubusercontent 一个源时，
+# 网络把这个域重置就等于「永远没有更新」（界面显示已是最新，其实是没读到版本号），
+# 所以先用 API 读 main 的 pyproject，再用 Releases 源的 tag 兜底。
+VERSION_SOURCES = (
+    ("api-contents", lambda: parse_contents_json(_http_get(API_CONTENTS, limit=512 * 1024))),
+    ("raw", lambda: parse_pyproject_version(
+        _http_get(RAW_PYPROJECT, limit=512 * 1024).decode("utf-8", "replace"))),
+    ("releases", lambda: parse_release_atom(
+        _http_get(RELEASES_FEED, timeout=HTTP_TIMEOUT, limit=2 * 1024 * 1024))),
+)
+
+
+def remote_version() -> tuple[str, str, str]:
+    """逐个源取远端版本号，返回 (版本号, 命中的源, 各源失败原因)。
+
+    拿到合法版本号就停；全失败时版本号为空，原因串列出每个源各自的错误，
+    供界面原样显示（不写成笼统的「网络错误」）。
+    """
+    faults: list[str] = []
+    for name, fetch in VERSION_SOURCES:
+        try:
+            got = fetch()
+        except Exception as err:
+            faults.append(f"{name}: {type(err).__name__}: {err}")
+            continue
+        if got:
+            return got, name, "; ".join(faults)
+        faults.append(f"{name}: 空")
+    return "", "", "; ".join(faults)
+
+
 def _parse_feed(raw: bytes) -> dict[str, str]:
     """提交 Atom 源：免 token、不限流，拿最新一条的 sha / 说明 / 时间。
 
@@ -125,6 +185,7 @@ def remote_info() -> dict[str, typing.Any]:
     out: dict[str, typing.Any] = {
         "ok": False, "error": "", "sha": "", "commit_url": BLOB_PAGE,
         "published_at": "", "latest": "", "notes": "", "source": ARCHIVE,
+        "version_source": "", "version_faults": "",
     }
     try:
         got = _parse_feed(_http_get(FEED_COMMIT, limit=2 * 1024 * 1024))
@@ -146,10 +207,13 @@ def remote_info() -> dict[str, typing.Any]:
             out["error"] = ""
         except Exception as err2:
             out["error"] = f"{out['error']} / {type(err2).__name__}: {err2}"
-    try:
-        out["latest"] = parse_pyproject_version(_http_get(RAW_PYPROJECT, limit=512 * 1024).decode("utf-8", "replace"))
-    except Exception as err:
-        out["error"] = out["error"] or f"{type(err).__name__}: {err}"
+    latest, source, faults = remote_version()
+    out["latest"] = latest
+    out["version_source"] = source
+    if faults:
+        out["version_faults"] = faults
+    if not latest:
+        out["error"] = out["error"] or faults
     return out
 
 
@@ -473,6 +537,14 @@ def start(force: bool = False) -> dict[str, typing.Any]:
     return {"ok": True, "started": True}
 
 
+def _applied_ts(record: dict[str, typing.Any]) -> float:
+    """记录里的写入时刻换算成时间戳；缺失或格式不对按 0 处理，视为历史记录。"""
+    try:
+        return time.mktime(time.strptime(str(record.get("applied_at") or ""), "%Y-%m-%d %H:%M:%S"))
+    except Exception:
+        return 0.0
+
+
 def status() -> dict[str, typing.Any]:
     with _LOCK:
         snap = dict(STATE)
@@ -481,5 +553,5 @@ def status() -> dict[str, typing.Any]:
     except Exception:
         record = {}
     snap["record"] = record
-    snap["restart_required"] = bool(record) and str(record.get("version") or "") != str(getattr(settings, "VERSION", "") or "")
+    snap["restart_required"] = bool(record) and _applied_ts(record) > BOOT_TS
     return snap
