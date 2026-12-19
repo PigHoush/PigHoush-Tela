@@ -2988,7 +2988,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.5</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.6</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3258,13 +3258,13 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
                 <input
     class="in sm mono"
     id="vidControlnetSel"
-    placeholder="补丁文件名（放 model_patches/ 或直接写路径）:强度:起:止"
+    placeholder="补丁名:0.8:0:1"
     oninput="syncControlOpts()"/>
                 <div class="mv-dup">
                   <button class="btn btn-sm" type="button" onclick="pickFile('vidControl')">控制媒体</button>
                   <button class="btn btn-sm hidden" type="button" id="vidControlClrBtn" onclick="clearControlMedia()">清除</button>
                 </div>
-                <div class="sub mono vp-note-flat" id="vidControlHint">没挂 ControlNet 补丁时控制媒体不生效</div>
+                <div class="sub mono vp-note-flat" id="vidControlHint">没挂补丁时控制媒体不生效。补丁放 model_patches/，写法 补丁名:强度:起:止</div>
               </div>
               <div class="mv-field">
                 <div class="mv-lab">steering 向量（--dial，可多条）</div>
@@ -3273,6 +3273,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
                   <button class="btn btn-sm" type="button" onclick="addDial()">加一条</button>
                 </div>
                 <div id="vidDialList"></div>
+                <div class="sub mono vp-note-flat" id="vidDialNote">裸名只在 models/dials 或 models/loras/dials 里找；都没有就填绝对路径</div>
               </div>
             </div>
           </details>
@@ -4220,13 +4221,13 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
                   <option value="none">none（投稿去元数据）</option>
                 </select>
               </div>
-              <div class="vp-field">
+              <div class="vp-field" style="grid-column:1 / -1">
                 <div class="lbl">从成片读回参数 (--from)</div>
                 <div class="vp-sec-row">
                   <button class="btn btn-sm" type="button" id="vidRenderFromBtn" onclick="pickFile('vidRenderFrom')">选择成片</button>
                   <button class="btn btn-sm hidden" type="button" id="vidRenderFromClrBtn" onclick="clearRenderFrom()">清除</button>
                 </div>
-                <div class="field-hint">读回的是那一次的完整参数；面板上显式填的会覆盖它</div>
+                <div class="field-hint" id="vidFromHint">只认本工具的 mp4（带 embed 元数据）或同名 .json；其它文件读不出参数。面板显式填的覆盖读回值</div>
               </div>
               <div class="vp-field">
                 <div class="lbl">CUDA Graph</div>
@@ -4340,26 +4341,27 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
     oninput="onCfgInput()"/>
               <div class="field-hint hidden" id="vidCfgHintBox"></div>
             </div>
-            <!-- 合成引导与跳层引导：都要 CFG > 1.0 才生效，空着就是引擎默认 -->
-            <div class="sm-field">
+            <!-- 合成引导与跳层引导：都要 CFG > 1.0 才生效，空着就是引擎默认。
+                 这两项提示行较长，独占整行，避免被三列挤成窄条 -->
+            <div class="sm-field" style="grid-column:1 / -1">
               <div class="lbl">合成引导 (--guidance)</div>
               <input
     class="mono"
     id="vidGuidanceInp"
-    placeholder="zero-star,tcfg,norm=1.0"
+    placeholder="linear（默认）或 off"
     aria-label="合成引导"
-    oninput="state.video.guidance=this.value;schedulePreview()"/>
-              <div class="field-hint">线性是默认；填了要 CFG 大于 1.0 才生效</div>
+    oninput="state.video.guidance=this.value;syncGuideHints();schedulePreview()"/>
+              <div class="field-hint" id="vidGuidanceHint">apg / zero-star / tcfg / norm 实测零像素变化，等同没填；非 linear 要 CFG 大于 1.0，与分窗的 1.0 互斥</div>
             </div>
-            <div class="sm-field">
+            <div class="sm-field" style="grid-column:1 / -1">
               <div class="lbl">跳层引导 (--slg)</div>
               <input
     class="mono"
     id="vidSlgInp"
-    placeholder="7,8,9:scale=2.5:range=0.1..0.5"
+    placeholder="12:scale=1.0"
     aria-label="跳层引导"
-    oninput="state.video.slg=this.value;schedulePreview()"/>
-              <div class="field-hint">块号 0..49；同样要 CFG 大于 1.0</div>
+    oninput="state.video.slg=this.value;syncGuideHints();schedulePreview()"/>
+              <div class="field-hint" id="vidSlgHint">只认整数块号 0..49（逗号分隔），写成 0-3 会被拒；要 CFG 大于 1.0，lcm 下实测无效</div>
             </div>
             <div class="sm-field">
               <div class="lbl">随机种子（-1 为随机）</div>
@@ -7942,7 +7944,33 @@ function onCfgInput() {
   document.getElementById('vidNegWrapBox').classList.toggle('hidden', val <= 1);
   markProCustom();
   enforceManualFoolproofing();
+  syncGuideHints();
   schedulePreview();
+}
+
+// 引导类参数填了、但 CFG 压在 1.0（含分窗被强制压回 1.0）时，直接把「不生效」写在提示行上
+const GUIDE_HINT_BASE = {
+  guidance: 'apg / zero-star / tcfg / norm 实测零像素变化，等同没填；非 linear 要 CFG 大于 1.0，与分窗的 1.0 互斥',
+  slg: '只认整数块号 0..49（逗号分隔），写成 0-3 会被拒；要 CFG 大于 1.0，lcm 下实测无效',
+};
+
+function syncGuideHints() {
+  const cfgEl = document.getElementById('vidCfgInp');
+  const cfg = Number((cfgEl && cfgEl.value) || 1.0);
+  const rows = [
+    ['guidance', 'vidGuidanceHint', (state.video.guidance || '')],
+    ['slg', 'vidSlgHint', (state.video.slg || '')],
+  ];
+  for (const [key, id, raw] of rows) {
+    const box = document.getElementById(id);
+    if (!box) continue;
+    const filled = String(raw || '').trim() !== '';
+    const dead = filled && cfg <= 1.0;
+    box.textContent = GUIDE_HINT_BASE[key]
+      + (dead ? '　← 当前 CFG ' + cfg.toFixed(1) + ' 不生效' : '');
+    if (dead) box.style.setProperty('color', 'var(--ph-warn)', 'important');
+    else box.style.removeProperty('color');
+  }
 }
 
 function onSamplerChange() {
@@ -8852,7 +8880,7 @@ function syncControlOpts(){
   if (hint) {
     hint.textContent = state.video.controlnetPath
       ? (state.video.controlPath ? ('控制媒体：' + (state.video.controlName || '已选')) : '还没选控制媒体（深度图 / 姿态 / 边缘）')
-      : '没挂 ControlNet 补丁时控制媒体不生效';
+      : '没挂补丁时控制媒体不生效。补丁放 model_patches/，写法 补丁名:强度:起:止';
   }
   updateCli();
 }
@@ -8871,6 +8899,11 @@ function syncMetadata(){
 
 function clearRenderFrom(){
   state.video.renderFromPath = ''; state.video.renderFromName = '';
+  const h = document.getElementById('vidFromHint');
+  if (h) {
+    h.textContent = '只认本工具的 mp4（带 embed 元数据）或同名 .json；'
+      + '其它文件读不出参数。面板显式填的覆盖读回值';
+  }
   renderCapsRows();
   updateCli();
 }
@@ -9026,9 +9059,20 @@ const UPLOAD_HANDLERS = {
     syncControlOpts();
   },
   vidRenderFrom: d => {
+    const hint = document.getElementById('vidFromHint');
+    const nm = String(d.orig_name || d.path || '').toLowerCase();
+    const ok = ['.mp4', '.json', '.safetensors', '.png'].some(x => nm.endsWith(x));
+    if (!ok) {
+      state.video.renderFromPath = ''; state.video.renderFromName = '';
+      if (hint) hint.textContent = '这个扩展名读不出参数：--from 只认 mp4（带 embed 元数据）或 sidecar 的 .json';
+      appToast('--from 只认本工具产出的 mp4 或 sidecar 的 .json');
+      renderCapsRows(); updateCli();
+      return;
+    }
     state.video.renderFromPath = d.path; state.video.renderFromName = d.orig_name;
     setTextById('vidRenderFromBtn', '读回：' + d.orig_name);
     document.getElementById('vidRenderFromClrBtn')?.classList.remove('hidden');
+    if (hint) hint.textContent = '已选 ' + d.orig_name + '；自带 LoRA 与面板重复会自动跳过';
   },
   vidMask: d => {
     fillSlot('video', 'mask', d, { url: false });
@@ -15224,11 +15268,12 @@ qcRefresh();
       if (el.dataset.pvFold || el.closest('.pv-fold-body')) return;
       var t = (el.textContent || '').trim();
       if (t.length < 30) return;
-      /* 这几处是脚本实时写的一行读数（几何信息 / 帧数时长 / 摘要 / 种子 / 续接帧数核算）：
+      /* 这几处是脚本实时写的一行读数（几何信息 / 帧数时长 / 摘要 / 种子 / 续接帧数核算 / 引导是否生效 / 读回说明）：
          本来就是一行，挂 ⓘ 属于多此一举，直接原样显示 */
       var rid = el.id || '';
       if (/GeoInfo$|SecGrid$|SecInfo$|SizePill$/.test(rid) ||
-          ['vidWinSummaryTxt', 'swpWinSummaryTxt', 'vidSeedInp', 'vidExtendCalc'].indexOf(rid) >= 0) {
+          ['vidWinSummaryTxt', 'swpWinSummaryTxt', 'vidSeedInp', 'vidExtendCalc',
+           'vidGuidanceHint', 'vidSlgHint', 'vidFromHint', 'vidControlHint', 'vidDialNote'].indexOf(rid) >= 0) {
         el.dataset.pvFold = '1';
         el.classList.add('pv-hint');
         if (!el.title) el.title = t;

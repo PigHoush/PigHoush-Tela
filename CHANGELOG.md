@@ -4,6 +4,17 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.6 · 2026-12-19
+
+- 把七项整片级能力的真片复核结论写回面板，避免「填了看着生效、其实没动」：`--guidance` 的占位提示改成 `linear（默认）或 off`，并写明 apg / zero-star / tcfg / norm 在本模型上实测零像素变化、非 linear 需 CFG 大于 1.0 且与分窗的 1.0 互斥；`--slg` 写明只认整数块号 0..49（`0-3` 会被引擎拒）、lcm 采样器下实测无效
+- 这两处的提示行跟着 CFG 走：填了值但 CFG 压在 1.0（含分窗被强制压回 1.0）时变黄字并在末尾补「当前 CFG 1.0 不生效」，CFG 抬起来自动复原灰字
+- 这两项原来和三列挤在同一行（每格约 120px），提示被折成三四行还越界；改为独占整行，提示一行读完
+- `--from` 加扩展名拦截：只放 `mp4` / `json` / `safetensors` / `png`，其它文件在选完当场提示「`--from` 只认本工具产出的 mp4 或 sidecar 的 .json」并清掉选择，不再等提交后吃引擎的「找不到内嵌元数据」；选上之后提示行改写成「已选 xxx；自带 LoRA 与面板重复会自动跳过」
+- `--controlnet` 占位从整句说明改成 `补丁名:0.8:0:1`（原串在 186px 输入框里显示不全），搜索目录与写法移进提示行；`--dial` 补一行说明：裸名只在 `models/dials` 或 `models/loras/dials` 里找，都没有就填绝对路径
+- 修提示行被「说明折叠」吞掉：`vidGuidanceHint` / `vidSlgHint` / `vidFromHint` / `vidControlHint` / `vidDialNote` 一并进白名单常显（`vidFromHint` 所在格改为跨三列，原来只有 120px 宽）
+- 校验：headless Edge 打真页验收 —— CFG 1.0 时两条提示 `rgb(251,191,36)` 带「不生效」尾注、CFG 5.0 时回落 `rgb(122,130,142)` 且尾注消失；`--from` / `--controlnet` / `--dial` 三处提示可见且 `display:flow-root`（未被折叠）；`pytest tests/unit` 全绿
+- 回滚：`web/index.html.bak-20261219-panel`（本轮改动前）、`web/index.html.bak-20261219-v0156`、`app/settings.py.bak-20261219-v0156`、`pyproject.toml.bak-20261219-v0156`、`CHANGELOG.md.bak-20261219-v0156`
+
 ## 0.15.5 · 2026-12-19
 
 - 模型清单的默认精度档改为「按本机已装权重推断」：数已装项落在哪一档，多的那档胜出，同票才按选项顺序。原来无条件取选项列表第一项，cc 支持的机器选项是 `int4, int8`，于是 int8 全栈的机器被判成 int4 档
