@@ -4,7 +4,7 @@ import json, math, pathlib, typing
 
 from ..atomicio import write_json
 from .. import modelcat
-from ..paths import (FPS, FRAME_MAX, WINDOW_MIN, frames_ok, nearest_legal_frame,
+from ..paths import (FPS, FRAME_MAX, FRAME_MIN, WINDOW_MIN, frames_ok, nearest_legal_frame,
                      snap_frames, snap_window_frames, snap_window_overlap)
 from . import flags, lora_compat as loracompat, quant as quantkit, swapkit
 from .diag import Diagnosis
@@ -427,6 +427,9 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     # 素材生效范围（参考图用在哪几窗 / 音频取哪一段）写错时，这里给出中文诊断
     for note in req.get("_asset_notes") or []:
         diags.append(Diagnosis("error", "E_ASSET_SCOPE", str(note)))
+    # 说明性提示（「只配音会锁画面」这类）只当提醒，不能拦提交
+    for note in req.get("_asset_infos") or []:
+        diags.append(Diagnosis("info", "I_ASSET_NOTE", str(note)))
 
     seconds = 1.0 / FPS if mode == "image" else float(req.get("seconds", 0) or 0)
     frames = 1 if mode == "image" else (snap_frames(seconds) if seconds > 0 else 0)
@@ -902,6 +905,19 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         # 批量与种子策略：真正展开在 runner，但预览里能先看到要跑几条
         "repeat": int(req.get("repeat") or 1),
         "seed_mode": str(req.get("seed_mode") or "increment"),
+        # —— 整片级七项 ——
+        # uiadapter 已经把值放进 req，这里必须逐项透传：flags 读的是 effective，
+        # 漏一个就等于那项开关在页面上能点、命令里永远不出现（静默不生效）。
+        "dub": str(req.get("dub") or ""),
+        "extends": list(req.get("extends") or []),
+        "latent_upscaler": str(req.get("latent_upscaler") or ""),
+        "controlnet": str(req.get("controlnet") or ""),
+        "control": str(req.get("control") or ""),
+        "guidance": str(req.get("guidance") or ""),
+        "slg": str(req.get("slg") or ""),
+        "dials": list(req.get("dials") or []),
+        "metadata": str(req.get("metadata") or ""),
+        "render_spec_from": str(req.get("render_spec_from") or ""),
     }
     # 故事板文件由落盘那一步（launcher / 预览）填，这里先占位，预览能直接看到
     effective["storyboard_file"] = str(req.get("storyboard_file") or "")
@@ -944,6 +960,30 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         diags.append(Diagnosis("warn", "W_REFTK_WINDOW",
                                "分窗时参考令牌只能走 full，已自动回退", {"ref_tokens": "full"}))
         effective["ref_tokens"] = "full"
+
+    # 续接锚帧吃的是「目标总帧数」而不是另算：锚帧 ≥ 整段帧数时引擎一个可生成帧都没有，
+    # 真片上以 "tela: pack: --extend clips cover 100% of target video leaving zero generated frames" 退出（码 1）
+    if mode == "video" and not str(effective.get("dub") or "").strip():
+        anchors = 0
+        for spec in effective.get("extends") or []:
+            for part in str(spec or "").split(":")[1:]:
+                if part.strip().isdigit():
+                    anchors += int(part.strip())
+                    break
+        total = int(effective.get("frames") or 0)
+        if anchors and total:
+            if anchors >= total:
+                sugg = nearest_legal_frame(anchors + max(51, int(effective.get("window_frames") or 0)))
+                diags.append(Diagnosis(
+                    "error", "E_EXTEND_FRAMES",
+                    f"续接要锁 {anchors} 帧、整段只有 {total} 帧（{total / FPS:.2f} 秒）："
+                    f"没有可生成的帧，引擎会直接拒单。时长到 {sugg / FPS:.2f} 秒（{sugg} 帧）才跑得动",
+                    {"seconds": round(sugg / FPS, 2)}))
+            elif total - anchors < FRAME_MIN:
+                diags.append(Diagnosis(
+                    "warn", "W_EXTEND_TIGHT",
+                    f"续接锁 {anchors} 帧、只剩 {total - anchors} 帧是新的：不足一拍，接缝处几乎不会推进",
+                    {"seconds": round(nearest_legal_frame(anchors + 51) / FPS, 2)}))
 
     if mode == "swap":
         if not effective.get("ref_images"):

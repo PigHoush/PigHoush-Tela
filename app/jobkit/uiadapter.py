@@ -272,6 +272,9 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
     cfg = payload.get("_cfg") or {}
     # 素材生效范围先解析：写错不在这里抛，作为诊断带下去，预览里能看见
     wins, span, ref_size, asset_notes = refwin.scan_assets(payload)
+    # 说明性提示（「只配音会锁画面」「续接与首帧互斥」这类）走单独一列：
+    # 它们不是写错，不能当 E_ASSET_SCOPE 拦提交，否则点了只配音永远提交不上去
+    asset_infos: list[str] = []
     # 「只进提示词编码器」的槽位：写错同样只当诊断带下去，不在预览阶段炸 500
     prompt_only: set[int] = set()
     try:
@@ -281,11 +284,11 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
     # 步数：生图页 0 就是「原生步数」，这一层不能悄悄改成 25，否则面板写 0、命令里却发 25
     steps_in = int(_num(payload.get("steps"), 0))
     if mode == "video" and _audio_slots(payload) and str(payload.get("audio_file") or "").strip():
-        asset_notes.append(
+        asset_infos.append(
             "已经填了独立音轨：参考音频槽这次不参与 <Audio> 编号，想按 <Audio 1..N> 走就先清空外部音轨"
         )
     if mode == "video" and _audio_slots(payload) and str(payload.get("audio_mode") or "").strip() == "none":
-        asset_notes.append("选了静音输出：参考音频槽这次不参与 <Audio> 编号")
+        asset_infos.append("选了静音输出：参考音频槽这次不参与 <Audio> 编号")
     req: dict[str, typing.Any] = {
         "mode": mode,
         "prompt": str(payload.get("prompt") or ""),
@@ -304,6 +307,7 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
         "audio_file": _audio_file(payload, span),
         "ref_images": _refs(payload, mode, wins, ref_size, prompt_only),
         "_asset_notes": asset_notes,
+        "_asset_infos": asset_infos,
         "ref_windows": str(payload.get("ref_windows") or "").strip(),
         "ref_prompt_only": ",".join(str(n) for n in sorted(prompt_only)),
         "audio_span": str(payload.get("audio_span") or "").strip(),
@@ -391,7 +395,7 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
     dub_on = mode == "video" and str(payload.get("dub_mode") or "").strip().lower() in ("on", "1", "true")
     req["dub"] = dub_raw.strip() if (dub_on and dub_raw.strip()) else ""
     if dub_on and not req["dub"]:
-        asset_notes.append("勾了只配音但没选源片：这一单会按普通生成走")
+        asset_infos.append("勾了只配音但没选源片：这一单会按普通生成走")
     if req["dub"]:
         # 只配音是「锁源片画面、只重算音轨」，画面侧的入口全部让位
         req["first_frame"] = ""
@@ -401,27 +405,27 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
         req["shots"] = []
         req["audio_mode"] = "generate"
         req["audio_file"] = ""
-        asset_notes.append("只配音：锁住源片画面，只重算音轨并按 -c:v copy 原样拼接视频流")
+        asset_infos.append("只配音：锁住源片画面，只重算音轨并按 -c:v copy 原样拼接视频流")
     req["extends"] = _extend_specs(payload)
     if req["extends"] and req["dub"]:
-        asset_notes.append("只配音与续接不能同时用：这次按只配音走，续接锚点不参与")
+        asset_infos.append("只配音与续接不能同时用：这次按只配音走，续接锚点不参与")
         req["extends"] = []
     if req["extends"] and (req["first_frame"] or req["last_frame"]):
-        asset_notes.append("续接锚点已锁上一段首帧位置：首帧/末帧这次不参与")
+        asset_infos.append("续接锚点已锁上一段首帧位置：首帧/末帧这次不参与")
         req["first_frame"] = ""
         req["last_frame"] = ""
     req["controlnet"] = str(payload.get("controlnet") or "").strip()
     req["control"] = "" if str(payload.get("control") or "").startswith("<") else str(payload.get("control") or "").strip()
     if req["control"] and req["controlnet"] in ("", "off", "none"):
-        asset_notes.append("选了控制媒体但没挂 ControlNet 补丁：控制不生效，补丁要先选上")
+        asset_infos.append("选了控制媒体但没挂 ControlNet 补丁：控制不生效，补丁要先选上")
         req["control"] = ""
     req["guidance"] = str(payload.get("guidance") or "").strip()
     req["slg"] = str(payload.get("slg") or "").strip()
     if req["guidance"] and req["cfg"] <= 1.0:
-        asset_notes.append("合成引导要 CFG 大于 1.0 才生效：当前 CFG 是 %s，这一项这次不发" % f"{req['cfg']:g}")
+        asset_infos.append("合成引导要 CFG 大于 1.0 才生效：当前 CFG 是 %s，这一项这次不发" % f"{req['cfg']:g}")
         req["guidance"] = ""
     if req["slg"] and req["cfg"] <= 1.0:
-        asset_notes.append("跳层引导要 CFG 大于 1.0 才生效：这次不发")
+        asset_infos.append("跳层引导要 CFG 大于 1.0 才生效：这次不发")
         req["slg"] = ""
     req["dials"] = _dials(payload)
     req["metadata"] = str(payload.get("metadata") or "").strip().lower()
@@ -461,3 +465,4 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
     seed_mode = str(payload.get("batch_seed_mode") or "increment").strip().lower()
     req["seed_mode"] = {"same": "fixed"}.get(seed_mode, seed_mode)
     return req
+

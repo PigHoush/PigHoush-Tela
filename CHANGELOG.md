@@ -4,6 +4,16 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.3 · 2026-12-19
+
+- 修整片级能力的静默失效：`plan.normalize_video()` 组 `effective` 时漏了七项透传，`uiadapter` 把 `dub` / `extends` / `latent_upscaler` / `controlnet`+`control` / `guidance`+`slg` / `dials` / `metadata` / `render_spec_from` 放进了请求，`flags.emit()` 读的却是 `effective` —— 页面上能点、值也有，命令里一个参数都不出现。现在这十项在 `effective` 里逐项落地，`build_argv` 能看到
+- 修「只配音」必然提交失败：`uiadapter` 的说明性话术（「只配音会锁住源片画面」「续接与首帧互斥」等 8 条）和真正的素材范围错误混在同一列 `_asset_notes`，被 `plan` 一律判成 `E_ASSET_SCOPE(error)`。新增 `_asset_infos` 走 `I_ASSET_NOTE(info)`，`preflight=block_only` 下不再把 dub 挡在门外
+- 新增续接帧数校验：`--extend` 的锚帧吃的是目标总帧数。锚帧 ≥ 整段帧数时报 `E_EXTEND_FRAMES(error)` 并给出可用时长建议（锚帧 + 至少一拍，吸到 17k+5）；只剩不足一拍新生成时报 `W_EXTEND_TIGHT(warn)`。真片上锚帧吃满会以 `tela: pack: --extend clips cover 100% of target video leaving zero generated frames` 退出（码 1）
+- 结论：七项能力从「参数层写了、命令里没有」变成真下发；dub / extend / latent 超分 / 分窗组合都已在 0.5.25 真片冒烟（产物在 `outputs\smoke-1219\`）
+- 校验：单测 407 项全绿（新增 `tests/unit/test_extend_frames.py` 5 项、`tests/unit/test_caps_pass_through.py` 4 项）；重启后 `/api/preview-cmd` 三组干跑：dub 无 error 且带 `--dub`（且不发 `--size` / `--frames` / `--crf`）、短时长 + 续接被 `E_EXTEND_FRAMES` 挡住并给出 3.75 秒建议、3.75 秒 + 续接放行并带 `--extend` 与 `--metadata`；超分页 engine 档探针确认 `--latent-upscaler` 下发
+- 已知边界：视频页没有 latent 超分入口（只在超分页 engine 档，走 `/api/upscale`）；`--latent-upscaler` 与像素域 `--upscaler` 同发时引擎按谁优先未实测
+- 回滚：`app/jobkit/plan.py.bak-20261219-extendframes`、`app/settings.py.bak-20261219-v0153`、`pyproject.toml.bak-20261219-v0153`、`web/index.html.bak-20261219-v0153`、`CHANGELOG.md.bak-20261219-v0153` 覆盖回去（`uiadapter.py` 未留 `.bak`，改动是把 8 处 `asset_notes.append` 换成 `asset_infos.append` 并加一行定义/一行透传）
+
 ## 0.15.2 · 2026-12-19
 
 - 引擎升到 0.5.25（cu134）：本版修掉 Spark + Spectral 分块音频嗡声与分块 attention 统计的计数错误，加了一组静态/运行时/CPU 快路径守卫，并让模型目录能只读解析 HuggingFace Hub 缓存。本应用固定显式下发 `--steps` / `--sampler` / `--spark` / `--lora` / `--checkpoint`，`presets\default.txt` 不会被自动套用，命令行为与 0.5.24 一致
