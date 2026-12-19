@@ -4,6 +4,17 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.8 · 2026-12-19
+
+- **推翻 0.15.6 / 0.15.7 的一条错误结论**。那两版面板写着「apg / zero-star / tcfg / norm=<f> 在本模型上实测零像素变化」，并据此暗示这些模式等于没用。真片复跑证明这条不成立：`--guidance apg` 与 linear 在同等条件下差到 PSNR y=12.09 dB，是明确生效的
+- 错误的来源：那轮复核的对照片没给 `--prompt-neg`。引擎侧 `h3/pack.cpp` 的 `set_cfg_fields()` 只在 `cfg_scale > 1.0f && !prompt_neg.states.empty()` 时才把 `cfg_scale` 写进 request；负向为空时 cfg 停在 1.0，`has_cfg()` 为假，`dit_sampler.cpp` 里 `if (request.guidance.needs_cfg())` 整段被跳过 —— 于是 apg / tcfg / norm 全部静默变成空操作，看起来就是「零像素变化」
+- 三组对照（euler / cfg 5.0 / 6 步 / 22 帧 / 512×288 / seed 1）：apg 带负向 vs 不带 → PSNR y 24.82 dB；apg+负向 vs linear+负向 → 12.09 dB；说明 cfg 是否真启用、以及 apg 与 linear 的差异都是实的
+- 面板提示改成 `apg/zero-star/tcfg/norm=<f> 需 CFG>1 且填负向，否则 CFG 被忽略；裸写 norm 被拒`，并给 `syncGuideHints()` 加第二条黄字条件：CFG>1 但负向为空时补「← 未填负向，CFG 被忽略」；负向输入框 `oninput` 一并挂钩
+- 顺带修掉一个误报：`linear` / `off` 本来不吃 CFG，0.15.6 之后只要填了值、CFG≤1 就变黄喊「不生效」，等于长期喊狼来了。`syncGuideHints()` 现在先判断该值是否真的需要 CFG，`linear` 与空值一律灰字
+- 校验：四态 headless 实测 —— cfg5+apg+无负向 → `rgb(251,191,36)` 带「未填负向」；cfg5+apg+有负向 → `rgb(122,130,142)` 无尾注；cfg1+apg → 黄字带「CFG 1.0」；cfg1+linear → 灰字无尾注；高度均 37px（两行未折叠）；`pytest tests/unit` 全绿
+- 引擎侧遗留（未改：引擎不是本仓代码）：显式 `--cfg > 1` 但缺 `--prompt-neg` 时，引擎静默忽略 CFG、不报错也不告警（`options.cpp` 有 `has_explicit_cfg` 标志却未用于校验）。合理修法是校验期直接报错或至少告警，待定是否对外提
+- 回滚：`web/index.html.bak-20261219-v0158`、`app/settings.py.bak-20261219-v0158`、`pyproject.toml.bak-20261219-v0158`、`CHANGELOG.md.bak-20261219-v0158`
+
 ## 0.15.7 · 2026-12-19
 
 - 拿 `tela render --help` 的官方语法回校 0.15.6 写的提示，发现 `--guidance` 的 `norm` 在引擎里是 `norm=<f>` 这种带值写法、不是独立阶段：真片复核时写的「norm 实测零像素变化」会把人在裸写 `norm` 的路上带歪，而裸写根本到不了渲染

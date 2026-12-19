@@ -2988,7 +2988,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.7</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.8</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3528,7 +3528,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
     type="text"
     id="vidNegInp"
     placeholder="负面词可以这么写：blurry, distorted face, low quality"
-    oninput="updateCli()"/>
+    oninput="syncGuideHints();updateCli()"/>
           </div>
 
           <!-- 音频：生成 / 继承原声 / 外部音轨 / 静音，选外部音轨才出上传按钮 -->
@@ -4351,7 +4351,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
     placeholder="linear（默认）或 off"
     aria-label="合成引导"
     oninput="state.video.guidance=this.value;syncGuideHints();schedulePreview()"/>
-              <div class="field-hint" id="vidGuidanceHint">apg / zero-star / tcfg / norm=&lt;f&gt; 实测零变化；裸写 norm 被拒；非 linear 需 CFG&gt;1（与分窗 1.0 互斥）</div>
+              <div class="field-hint" id="vidGuidanceHint">apg/zero-star/tcfg/norm=&lt;f&gt; 需 CFG&gt;1 且填负向，否则 CFG 被忽略；裸写 norm 被拒</div>
             </div>
             <div class="sm-field" style="grid-column:1 / -1">
               <div class="lbl">跳层引导 (--slg)</div>
@@ -7950,13 +7950,15 @@ function onCfgInput() {
 
 // 引导类参数填了、但 CFG 压在 1.0（含分窗被强制压回 1.0）时，直接把「不生效」写在提示行上
 const GUIDE_HINT_BASE = {
-  guidance: 'apg / zero-star / tcfg / norm=<f> 实测零变化；裸写 norm 被拒；非 linear 需 CFG>1（与分窗 1.0 互斥）',
+  guidance: 'apg/zero-star/tcfg/norm=<f> 需 CFG>1 且填负向，否则 CFG 被忽略；裸写 norm 被拒',
   slg: '只认整数 0..49；0-3 会被拒；需 CFG>1（lcm 无效）',
 };
 
 function syncGuideHints() {
   const cfgEl = document.getElementById('vidCfgInp');
   const cfg = Number((cfgEl && cfgEl.value) || 1.0);
+  const negEl = document.getElementById('vidNegInp');
+  const hasNeg = !!(negEl && String(negEl.value || '').trim());
   const rows = [
     ['guidance', 'vidGuidanceHint', (state.video.guidance || '')],
     ['slg', 'vidSlgHint', (state.video.slg || '')],
@@ -7964,11 +7966,14 @@ function syncGuideHints() {
   for (const [key, id, raw] of rows) {
     const box = document.getElementById(id);
     if (!box) continue;
-    const filled = String(raw || '').trim() !== '';
-    const dead = filled && cfg <= 1.0;
-    box.textContent = GUIDE_HINT_BASE[key]
-      + (dead ? '　← CFG ' + cfg.toFixed(1) + '，不生效' : '');
-    if (dead) box.style.setProperty('color', 'var(--ph-warn)', 'important');
+    // linear / off 不吃 CFG，填了也不该报「不生效」，否则等于一直在喊狼来了
+    const v = String(raw || '').trim().toLowerCase();
+    const needsCfg = v !== '' && v !== 'off' && !(key === 'guidance' && v === 'linear');
+    let tail = '';
+    if (needsCfg && cfg <= 1.0) tail = '　← CFG ' + cfg.toFixed(1) + '，不生效';
+    else if (needsCfg && key === 'guidance' && !hasNeg) tail = '　← 未填负向，CFG 被忽略';
+    box.textContent = GUIDE_HINT_BASE[key] + tail;
+    if (tail) box.style.setProperty('color', 'var(--ph-warn)', 'important');
     else box.style.removeProperty('color');
   }
 }
