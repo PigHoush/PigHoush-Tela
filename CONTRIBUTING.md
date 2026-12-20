@@ -40,6 +40,11 @@ python -m venv .venv
 | 踩了坑、定位到根因 | `docs/findings.md` |
 | 每版收尾 | `CHANGELOG.md`（改了什么、结论是什么） |
 
+## 语言
+
+- **对外一律英文（English-first）**：issue、PR 标题与描述、review 回复、代码注释都用英文——这个仓库是给别人看、给别人改的。
+- **仓库内文档保持中文**：`README.md`、`CHANGELOG.md`、`docs/*`、本文件仍是中文；`CHANGELOG.md` 与提交信息按此照旧（提交信息中文可以，PR 描述用英文）。
+
 ## 安全
 
 改动涉及文件读写、路径拼接、子进程时，先读 `SECURITY.md` 的默认边界：路径必须 `resolve()` 后校验在允许目录内，子进程只用 argv 列表、不要 `shell=True`，新增能调起本机程序的接口要在文档里写明「会在服务端执行本机操作」。
