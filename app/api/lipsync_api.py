@@ -25,6 +25,7 @@ def api_lip_check(payload: dict[str, typing.Any] = Body(default={})) -> dict[str
         raise HTTPException(400, str(err))
     out: dict[str, typing.Any] = {
         "ok": True, "frames": plan["frames"], "aspect": plan["aspect"],
+        "size": plan.get("size") or "",
         "avatar": plan["avatar"], "audio": plan["audio"], "warns": plan["warns"],
         "effective": {}, "conflicts": [],
     }

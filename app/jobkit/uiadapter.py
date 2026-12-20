@@ -296,6 +296,9 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
         "aspect": str(payload.get("aspect") or cfg.get("default_aspect") or "16:9"),
         "mp": _mp(payload.get("megapixels") if mode == "image" else payload.get("mp"),
                   _mp(cfg.get("default_mp"), "0.7")),
+        # 显式像素尺寸（宽x高）：说话镜头「贴合原图」走这条，压过档位表与 mp。
+        # 以前这里没有这个键，req["size"] 半路被吃掉，plan.resolve_size 的 explicit 通道等于空转
+        "size": str(payload.get("size") or "").strip(),
         "steps": steps_in if mode == "image" else (steps_in or 25),
         "cfg": _num(payload.get("cfg"), 1.0),
         "seed": int(_num(payload.get("seed"), -1)),

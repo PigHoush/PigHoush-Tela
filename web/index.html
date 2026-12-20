@@ -3105,7 +3105,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.18</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.19</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3657,7 +3657,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="shot-row">
               <div class="shot-lbl">画幅</div>
               <select id="shotAspect" class="shot-in">
-                <option value="">跟图（按图的真实比例）</option>
+                <option value="">跟图（就近取档）</option>
+                <option value="native">贴合原图（像素级，32 对齐）</option>
                 <option value="1:1">1:1</option>
                 <option value="16:9">16:9</option>
                 <option value="9:16">9:16</option>
@@ -6872,7 +6873,8 @@ function shotTakeUpload(target, d){
 function shotPayload(){
   const p = { image: SHOT.imgPath, audio: SHOT.audPath };
   const asp = (document.getElementById('shotAspect') || {}).value || '';
-  if(asp) p.aspect = asp;
+  if(asp === 'native') p.size = 'native';   /* 像素级贴原图，走后端 explicit 通道 */
+  else if(asp) p.aspect = asp;
   return p;
 }
 
@@ -6881,7 +6883,7 @@ function shotPlanText(plan, head){
   const w = eff.width || '—', h = eff.height || '—';
   const secs = Number((plan.audio || {}).seconds || 0);
   const lines = [head || '可以提交'];
-  lines.push('帧数 ' + plan.frames + ' 帧（' + (plan.frames / 24).toFixed(2) + 's）· ' + w + '×' + h + ' · 画幅 ' + plan.aspect);
+  lines.push('帧数 ' + plan.frames + ' 帧（' + (plan.frames / 24).toFixed(2) + 's）· ' + w + '×' + h + ' · 画幅 ' + plan.aspect + (plan.size ? ' · 贴原图 ' + plan.size : ''));
   lines.push('音频 ' + ((plan.audio || {}).name || '—') + '（' + secs + 's）');
   (plan.warns || []).forEach(t => lines.push('提示：' + t));
   (plan.conflicts || []).forEach(c => lines.push((c.level === 'error' ? '冲突：' : '建议：') + c.message));

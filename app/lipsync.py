@@ -132,17 +132,95 @@ def audio_of(payload: dict[str, typing.Any], item: dict | None) -> tuple[pathlib
     raise ValueError("先拉一条音频进来：本地文件或资产库音频（形象档也能借它自带的参考音）")
 
 
+# 有官方像素档的 5 个画幅：必须与 jobkit/plan.py 的 SIZE_TABLE 同一批，
+# tests/unit/test_lipsync_aspect.py 会比对两边，漂了会红。
+ASPECT_STEPS: dict[str, tuple[int, int]] = {
+    "16:9": (16, 9), "4:3": (4, 3), "1:1": (1, 1), "3:4": (3, 4), "9:16": (9, 16),
+}
+# 表外但能按面积公式出像素的 4 档（plan.ASPECTS 里的其余项），显式传就照传
+ASPECT_FORMULA: dict[str, tuple[int, int]] = {
+    "21:9": (21, 9), "2:1": (2, 1), "3:2": (3, 2), "2:3": (2, 3),
+}
+
+SIZE_MIN = 64                # 单边下限
+SIZE_MAX = 2048              # 单边上限
+SIZE_MAX_PIXELS = 4_000_000  # 面积上限，超了单卡跑不动
+
+
+def _nearest_aspect(w, h) -> str:
+    """按宽高比就近取档。比对数距离而不是比差值，竖横两侧才对称。"""
+    try:
+        w = float(w)
+        h = float(h)
+    except (TypeError, ValueError):
+        return "1:1"
+    if w <= 0 or h <= 0:
+        return "1:1"
+    target = math.log(w / h)
+    return min(ASPECT_STEPS,
+               key=lambda k: abs(math.log(ASPECT_STEPS[k][0] / float(ASPECT_STEPS[k][1])) - target))
+
+
 def _aspect(still: pathlib.Path) -> str:
-    """按主静帧的实际比例给画幅：静帧是方的就 1:1，别硬拉成 16:9。"""
+    """按主静帧的实际比例就近取官方档：3:4 的图别再被拉成 9:16。"""
     info = media.probe(str(still))
-    w = float(info.get("width") or 0)
-    h = float(info.get("height") or 0)
-    if not w or not h:
-        return "1:1"
-    ratio = w / h
-    if abs(ratio - 1.0) < 0.06:
-        return "1:1"
-    return "9:16" if ratio < 1.0 else "16:9"
+    return _nearest_aspect(info.get("width") or 0, info.get("height") or 0)
+
+
+def _align32(value: int) -> int:
+    """对齐到 32，与官方档位表同一口径：--size 交给引擎前必须整好。"""
+    return max(SIZE_MIN, int(math.floor(value / 32.0 + 0.5)) * 32)
+
+
+def _explicit_size(payload: dict, still: pathlib.Path) -> str:
+    """解析 size，返回对齐后的 `宽x高`；没给就返回空串。
+
+    认三种写法：`1040x1330`、`1040×1330`，以及 `native`（贴合主静帧原始像素）。
+    """
+    raw = str(payload.get("size") or "").strip().lower().replace("×", "x").replace("*", "x")
+    if not raw:
+        return ""
+    if raw in ("native", "fit", "原图", "跟图"):
+        info = media.probe(str(still))
+        w = int(info.get("width") or 0)
+        h = int(info.get("height") or 0)
+        if not w or not h:
+            raise ValueError("读不出这张图的原始像素，没法按原图出片")
+        raw = f"{w}x{h}"
+    parts = raw.split("x")
+    if len(parts) != 2:
+        raise ValueError(f"尺寸要写成 宽x高（例如 1040x1330），收到的是「{raw}」")
+    try:
+        w, h = int(parts[0]), int(parts[1])
+    except ValueError:
+        raise ValueError(f"尺寸要写成 宽x高（例如 1040x1330），收到的是「{raw}」")
+    if w < SIZE_MIN or h < SIZE_MIN:
+        raise ValueError(f"尺寸太小：{w}x{h}，宽高至少要 {SIZE_MIN}")
+    w, h = _align32(w), _align32(h)
+    if w > SIZE_MAX or h > SIZE_MAX:
+        raise ValueError(f"尺寸太大：{w}x{h}，单边最多 {SIZE_MAX}")
+    if w * h > SIZE_MAX_PIXELS:
+        raise ValueError(f"像素太多：{w}x{h} 约 {w * h / 1e6:.2f} MP，上限 {SIZE_MAX_PIXELS / 1e6:.0f} MP")
+    return f"{w}x{h}"
+
+
+def _pick_aspect(given, explicit: str, still: pathlib.Path) -> str:
+    """画幅三档优先级：显式 size（像素级）> 显式 aspect（档位）> 按主静帧就近取档。
+
+    aspect 只认白名单。表外的值（4:5、2.35:1、直接填 1040:1330）以前会被
+    plan.resolve_size 静默当成 16:9，竖图秒变横片还不报错，所以这里先拦住。
+    """
+    given = str(given or "").strip()
+    if given and given not in ASPECT_STEPS and given not in ASPECT_FORMULA:
+        allowed = " / ".join(list(ASPECT_STEPS) + list(ASPECT_FORMULA))
+        raise ValueError(f"画幅只认 {allowed}，收到的是「{given}」；"
+                         "要按原图像素出片就传 size（例如 1040x1330 或 native）")
+    if given:
+        return given
+    if explicit:
+        w_sp, h_sp = explicit.split("x")
+        return _nearest_aspect(int(w_sp), int(h_sp))
+    return _aspect(still)
 
 
 def build(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
@@ -158,7 +236,8 @@ def build(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
         raise ValueError(f"音频只有 {seconds:.2f}s，太短了（至少 {MIN_SECONDS:g}s）")
 
     frames = frames_for(seconds)
-    aspect = str(payload.get("aspect") or "").strip() or _aspect(still)
+    explicit = _explicit_size(payload, still)
+    aspect = _pick_aspect(payload.get("aspect"), explicit, still)
     prompt = str(payload.get("prompt") or "").strip() or DEFAULT_PROMPT
     mp = _num(payload.get("mp"), 0.5, 0.05, 2.0)
 
@@ -178,6 +257,9 @@ def build(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
         "seed": int(_num(payload.get("seed"), -1, -1, 2 ** 31 - 1)),
         "sampler": str(payload.get("sampler") or "").strip(),
     }
+    # 显式尺寸走 plan.resolve_size 的 explicit 通道，绕过档位表，出片就贴原图像素
+    if explicit:
+        req["size"] = explicit
     if str(payload.get("checkpoint") or "").strip() not in ("", "auto"):
         req["checkpoint"] = str(payload.get("checkpoint")).strip()
     # 取样档：口令走 off 就整条 LoRA 不挂（底座裸跑），步数/采样器由调用方给；
@@ -199,5 +281,6 @@ def build(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                   "url": media_url(str(clip))},
         "frames": frames,
         "aspect": aspect,
+        "size": explicit,
         "warns": warns,
     }
