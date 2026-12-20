@@ -83,6 +83,21 @@
 
 备份在 `_backup/2026-12-21-clean/`，共 10 份 `.bak`：`user-guide.md` / `index.html` / `assets.py` / `avatar.py` / `settings.py` / `pyproject.toml` / `CHANGELOG.md` 为改前拷贝，`plan.py` / `uiadapter.py` / `avatar_api.py` 从 `c3fa633` 取出。整体回滚也可 `git revert` 本版提交。
 
+### 跟进：社区四个 PR 合并（2026-12-21）
+
+`peng9725` 接受邀请后连开四个 PR，全部 rebase merge（保留他的提交与 DCO 签名，主线保持线性）：
+
+| PR | 提交 | 改了什么 |
+|---|---|---|
+| #7 | `b41b6c4` + `589a594` | `OK_DRIVER` 的显存取 `vram_total_mb`（原代码读不存在的 `memory_total`），补 3 条单测（关 #6） |
+| #10 | `5e04ec8` + `677fa94` | `media.find_tool()` 与 `envprobe._find_ffmpeg()` 共用一套查找：`ffmpeg_dir` → `ffmpeg_dir\bin` → `engine/` → `engine\bin` → PATH，修掉「体检过、抽帧却报找不到 ffmpeg」的双口径漂移 |
+| #8 | `8f3ebc0` + `cc63a02` | `_http_get()` 加有界重试（3 次、线性退避），`IncompleteRead` 不再一次就把整次在线更新标成失败（关 #5） |
+| #9 | `bb2ccf1` | `docs/user-guide.md` 同步 0.15.21–0.15.23：进阶实验室折条、CFG 门控、latent 下拉、控制项参数说明 |
+
+`#9` 的文档头写的是「适用版本 0.15.23」，比当前版本旧；合并后本节所在提交把它补成 0.15.24。合并完复扫 `docs/user-guide.md`，`只配音` / `第 3 步` / `数字人` 三个词均为 0，「只配音」没有被 PR 带回。
+
+合并后本地全量单测通过、`compileall` 通过。三个 fix 的测试文件都是新增（`test_envfix_driver.py`、`test_tool_paths.py`、`test_updater.py` 各扩一段）。
+
 ## 语言约定补充 · 2026-12-21（不升版本）
 
 ### 现象
