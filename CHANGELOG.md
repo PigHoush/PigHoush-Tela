@@ -4,6 +4,59 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+**每个版本怎么写（规矩，别只写「修了几个 bug」）：**
+
+1. **现象**——用户是怎么撞上的：原话、界面上哪一处、点了哪一步之后出现。写不出这一条，说明还没弄清问题。
+2. **根因**——代码里具体哪一处不对，带文件名与函数名。像「两处判定口径不同」这种要写清是哪两处、各自怎么判。
+3. **改法**——动了几处、为什么这么动；有没有顺手加兜底或诊断项。
+4. **验证**——跑了哪些测试、接口实测数字（耗时、条数、尺寸），没验证的也要写「未验证」。
+5. **回滚**——备份文件名、或对应的 git 提交。
+
+用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
+
+## 0.15.20 · 2026-12-20
+
+这一版四件事：资产库改成「中间一扇大窗」的三栏满高版面（0.15.19 之后的候选），以及三条别人装完 Tela 撞上的链路断裂——扫描完模型下拉是空的、体检说缺 ffmpeg 而点补齐说已经齐了、点「立即更新」没反应没进度。三条都不是「功能没做」，是**两处代码各用各的口径**，界面上就成了自相矛盾的死循环。
+
+### 资产库：中间一扇大窗
+
+- 版面从「两列三卡 + 详情在下」改成三栏单行满高：左 320（搜索 + 四分类 + 两个新建 + 统计「清单 N 条 · 库内共 N 条」+ 行式清单 54px 缩略）、中 800（`#astStage` 整块大窗）、右 404（详情吃满高度自滚 + RefMod 折成 35px 标题行，点开占 64%）
+- 多图时大窗底部出 64px 缩略条；单图 / 空态 / 音色档整条收起（空态大窗因此从 635 变 715）
+- 大窗左上胶囊显「名字 · 视图 · 第 x/y 张」，右下显真实像素；双击进 `.ast-lb` 全屏，Esc 退出
+- 实测 1600×900：wrap 768 高、三栏等高、stage 635/715，任意状态 `bodyScroll 912/912` 不出整页滚动（改造前选中一条是 987）
+- 顺带修掉 5 处：空态/音色档残留 70px 空缩略条、≤1280 窄屏三卡被裁、RefMod 展开后不能滚、双击拼 onclick 被名字里的单引号打断、详情 3 列把「视图」下拉压成细条
+
+### 扫描完成但模型下拉空（三个根因叠在一起）
+
+- **下拉吃的是引擎自述，不是扫目录**：`available_dit` 来自 `tela doctor --json` 的 `models.checkpoints`，而「扫描」只往册子里记条目。两条链路本来是分开的
+- **doctor 没把 Studio 的目录交过去**：`_run_doctor` 只跑 `tela doctor --json`，引擎就用它自己记下的目录（`roots.source="tela"`）。别人的机器上引擎从没配过 → `checkpoints=[]` → 下拉全空，而 Studio 自己扫 L: 盘扫得挺好，界面就成了「添加完成 + 已装 5 项 + 下拉空」
+- **「关联并扫描」不设主目录**：`POST /api/models/catalog/roots` 只 `add_root` 记册子，不写 `models_dir`。状态栏、doctor 都还按旧目录走
+- 改法：`doctorinfo._run_doctor` 显式带 `--models <models_dir>`（且缓存 key 加目录，改目录立刻重扫）；`_register_models_root` 与 roots 接口都 `settings.save({"models_dir"})` + `doctorinfo.invalidate()`；`modelcat.build` 加兜底——doctor 一个主模型都没报时，用 `diffusion_models\` 里扫到的文件合成候选（精度按文件名推 int4/int8/w4a4/w4a8/nvfp4），宁可是 `auto` 也不让下拉空着
+- 体检新增 `E_MODEL_NONE`：引擎跑起来了却零主模型时单独提示「引擎没认到任何主模型」，不再让人误判成扫描失败
+
+### 缺 ffmpeg 与「已经补齐了」打架
+
+- **两处判定口径不同**：顶栏与素材链路走 `_find_ffmpeg`（先看配置目录，再看 PATH，docstring 写着「最后看引擎同目录」但代码没实现）；`envfix.plan` 只 `shutil.which("ffmpeg")`。于是 ffmpeg.exe 放在引擎目录时，顶栏报缺、体检说可用，点补齐返回「运行库已经齐了」——修不动，也解释不了
+- 改法：`_find_ffmpeg(ffmpeg_dir, engine_dir)` 统一四个候选（配置目录 → 配置目录\bin → 引擎同目录 → PATH）；`plan()` 直接调它，两边同源；`set_ffmpeg` 允许传目录（自动翻 `bin\`，找不到就明说，不再静默记空路径）
+
+### 点「立即更新」没反应
+
+- 原来点击后先同步问一遍远端（`/api/update/check` → 再 `/api/update/apply` 里又查一次），每个源 20s 超时，国内直连 GitHub 最坏一两分钟；这段时间按钮不灰、一个字也不出，看着就是点了没反应
+- 改法：点击立刻置灰并起秒表（每秒刷新「正在核对远端版本…（已等 N 秒）」）；去掉前置 check，直接 POST apply，本地比远端新时由后端 409 回来再问「是否强制覆盖」；前端 180s 超时后明确提示「改用本地包安装或挂代理」；`remote_info` 加 60s 缓存（点过「检查更新」再点「立即更新」不再重跑一遍外网）
+- 实测（本机）：`/api/update/check` 首次 3.22s（api-contents 被匿名限流 403，raw 命中），第二次 0.01s（缓存）；`/api/update/status` 0.10s
+
+校验：`pytest tests/unit` 全绿（461 项）；`node --check` 8 块内联 JS `errors=0`；接口实测见下表；重启后 `/api/status` `version=0.15.20`。
+
+| 用例 | 结果 |
+|---|---|
+| 空配置 + PATH 无 ffmpeg + 引擎目录有 exe | 认到 `engine\ffmpeg.exe`（修复前判缺） |
+| ffmpeg 传解压根目录（exe 在 `bin\`） | 认到 `bin\ffmpeg.exe` |
+| `set_ffmpeg` 传目录 | 校验通过并记下真实 exe 路径 |
+| models_dir 指向「有假权重、引擎读不动」的目录 | `available_dit=1`（来自 scan，role=ref2va，precision=int8）；体检出 `E_MODEL_NONE` |
+| 切回原目录 | `available_dit=9`，体检无红项 |
+
+回滚：`app\envprobe.py.*` / `envfix.py.*` / `doctorinfo.py.*` / `modelcat.py.*` / `updater.py.*` / `api\extras_api.py.*` / `web\index.html.*` 的 `.bak-20261220-v01520fix`；资产库改版的备份是 `web\index.html.bak-20261220-v01520a`。
+
 ## 0.15.19 · 2026-12-20
 
 上一轮口型首条真片（跑片记录第 16 跑）顺手量出画幅判定的两个洞：`_aspect()` 只认「方 / 竖 / 横」三档，1040×1330 的半身胸像（0.78）被判成 9:16；传表外的 aspect（`4:5`、`1040:1330`、`0.782`）又会被 `plan.resolve_size` 静默当成 16:9，竖图秒变横片还不报错。这版把画幅改成三档优先级，把「静默回落」换成明确报错。

@@ -121,6 +121,27 @@ def build(models: dict[str, typing.Any], cat: dict[str, typing.Any] | None = Non
     vaes = _merged("vae", "vaes")
     image_vaes = [v for v in vaes if "image" in v["filename"].lower()] or vaes
 
+    _PREC_WORDS = ("nvfp4", "w4a4", "w4a8", "int8", "int4", "fp8", "bf16")
+
+    def _guess_precision(name: str) -> str:
+        low = name.lower()
+        for word in _PREC_WORDS:
+            if word in low:
+                return word
+        return "auto"
+
+    # 引擎一个主模型都没报（doctor 失败 / 没认到目录）时，退一步用 Studio 自己
+    # 扫到的 diffusion_models：宁可给「按文件名推出来的精度」，也不要让下拉空着。
+    # 用户刚扫完目录却一个模型都选不到，等于白扫一遍。
+    if not dits:
+        for p in _slot_files(models, "diffusion_models"):
+            role = _role(p.name)
+            if role == "upscaler":
+                upscalers.append({"filename": p.name, "size_gb": _size_gb(p)})
+                continue
+            dits.append({"filename": p.name, "role": role, "precision": _guess_precision(p.name),
+                         "size_gb": _size_gb(p), "from": "scan"})
+
     roles = {d["role"] for d in dits}
     return {
         "available_dit": dits,

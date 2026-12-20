@@ -3017,8 +3017,8 @@ select.shot-in{padding:0 6px}
 
 /* ===== 资产库（第 4 个页签，全局一层，四个页签共用）=====
    引用语义：资产里存的是 input/ 下的图/音，槽位里只存 {ref}，删资产不动文件。 */
-.ast-wrap{display:grid;grid-template-columns:300px minmax(0,1fr) 392px;gap:14px;align-items:stretch}
-@media (max-width:1560px){.ast-wrap{grid-template-columns:264px minmax(0,1fr) 356px}}
+.ast-wrap{display:grid;grid-template-columns:320px minmax(0,1fr) 404px;grid-template-rows:minmax(0,1fr);gap:14px;align-items:stretch;height:100%}
+@media (max-width:1560px){.ast-wrap{grid-template-columns:272px minmax(0,1fr) 372px}}
 @media (max-width:1280px){.ast-wrap{grid-template-columns:minmax(0,1fr);}}
 /* 三列等高：卡片自己撑满列高，底边对齐，中间不留断层 */
 .ast-card{background:var(--ph-panel);border:1px solid var(--ph-hairline);border-radius:var(--ph-radius);padding:14px;color:var(--ph-text);display:flex;flex-direction:column;min-width:0}
@@ -3044,7 +3044,7 @@ select.shot-in{padding:0 6px}
 .ast-btn.primary:hover{background:var(--ph-accent-press);color:#fff}
 .ast-btn.danger{color:var(--ph-stop);border-color:var(--ph-stop-edge)}
 .ast-stat{display:flex;justify-content:space-between;font-size:12px;color:inherit;opacity:.66;padding:7px 0 0;border-top:1px dashed var(--ph-hairline)}
-.ast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px}
+.ast-grid{display:flex;flex-direction:column;gap:8px}
 .ast-item{border:1px solid var(--ph-hairline);background:var(--ph-panel);cursor:pointer;overflow:hidden;border-radius:10px}
 .ast-item:hover{border-color:var(--ph-accent-edge)}
 .ast-item.on{border-color:var(--ph-accent);box-shadow:0 0 0 2px var(--ph-accent-tint)}
@@ -3073,6 +3073,61 @@ select.shot-in{padding:0 6px}
 .ast-lb.on{display:flex}
 .ast-lb img{max-width:92vw;max-height:78vh;object-fit:contain;box-shadow:0 24px 64px rgba(0,0,0,.5)}
 .ast-lb .cap{position:absolute;bottom:24px;left:0;right:0;text-align:center;color:#E5E7EB;font-size:12px}
+
+/* ===== 资产库大预览版（0.15.20）：中间一扇大窗，三栏各自内部滚动，整页不再往下溢 ===== */
+#pane-assets{height:calc(100vh - 132px);min-height:560px}
+.ast-card{padding:12px 12px 10px;overflow:hidden}
+/* 左栏：筛选固定在上面，清单吃满剩余高度自己滚（行式，不再是磁贴） */
+#astGrid.ast-grid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:2px;align-content:start}
+.ast-item{display:flex;gap:10px;align-items:center;padding:6px;border-radius:10px;min-width:0}
+.ast-item .ast-th{width:54px;height:54px;flex:0 0 54px;border-radius:8px}
+.ast-item .ast-meta{padding:0;min-width:0;flex:1}
+.ast-item .ast-name{font-size:12.5px}
+/* 中栏：大窗 + 缩略条 */
+.ast-stage-card{display:flex;flex-direction:column;gap:10px;min-height:0}
+.ast-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.32);border:1px solid var(--ph-hairline);border-radius:12px;overflow:hidden;position:relative}
+.ast-stage img{max-width:100%;max-height:100%;object-fit:contain;display:block;cursor:zoom-in}
+.ast-stage audio{width:min(520px,86%)}
+.ast-stage .ph{font-size:13px;color:var(--ph-text-dim);opacity:.9;text-align:center;line-height:1.9;padding:0 24px}
+.ast-stage .cap{position:absolute;left:12px;top:10px;font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.62);color:#E5E7EB;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.ast-stage .dims{position:absolute;right:12px;bottom:10px;font-size:11.5px;padding:3px 8px;border-radius:8px;background:rgba(15,23,42,.62);color:#E5E7EB;pointer-events:none}
+.ast-strip{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;flex:0 0 auto;padding:2px 0 4px;min-height:70px}
+.ast-strip .cell{flex:0 0 64px;width:64px;height:64px;border:1px solid var(--ph-hairline);border-radius:8px;overflow:hidden;cursor:pointer;background:var(--ph-panel-soft);display:flex;align-items:center;justify-content:center}
+.ast-strip .cell.on{border-color:var(--ph-accent);box-shadow:0 0 0 2px var(--ph-accent-tint)}
+.ast-strip .cell img{width:100%;height:100%;object-fit:cover;display:block}
+.ast-strip .cell .ph{font-size:11px;color:inherit;opacity:.6}
+.ast-strip-empty{font-size:12px;color:var(--ph-text-dim);display:flex;align-items:center;padding-left:2px}
+.ast-stage-note{font-size:11.5px;color:var(--ph-text-dim);line-height:1.65;flex:0 0 auto;min-height:18px}
+/* 右栏：详情吃满高度自己滚，RefMod 折成一条，点开才占地方 */
+.ast-right{display:flex;flex-direction:column;gap:0;min-height:0}
+#astDetail{flex:1;min-height:0;overflow-y:auto;padding:0;border:0;background:none;display:block}
+#astDetail .ast-empty{min-height:100%;justify-content:center;display:flex;flex-direction:column;border:1px dashed var(--ph-hairline);border-radius:10px}
+#astRefmod{flex:0 0 auto;border:0;border-top:1px solid var(--ph-hairline);padding:10px 0 0;margin-top:10px;max-height:none;display:flex;flex-direction:column;min-height:0}
+#astRefmod.open{max-height:64%}
+.ast-rm-head{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;font-weight:600;opacity:.86;flex:0 0 auto}
+.ast-rm-head .chev{transition:transform .15s;display:inline-block;opacity:.7}
+#astRefmod.open .ast-rm-head .chev{transform:rotate(180deg)}
+#astRefmod .ast-rm-body{display:none;flex:1 1 auto;overflow-y:auto;min-height:0;grid-template-columns:minmax(0,1fr)!important;gap:10px;margin-top:9px}
+#astRefmod.open .ast-rm-body{display:grid}
+#astRefmod .ast-rm-list{grid-template-columns:minmax(0,1fr)}
+#astRefmod .ast-rm-item{padding:7px 9px}
+#astRefmod .sw-pick-note{display:none}
+#astRefmod.open .sw-pick-note{display:block}
+/* 详情栏只有 378 宽，参考图两列就够；三列会把「视图」下拉压成细条 */
+#astDetail .ast-imgs{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
+#astDetail .ast-img .b{height:108px}
+
+/* 窄屏（≤1280）三栏堆成一列：这时不能再锁一屏高度，否则中间大窗与详情会被裁 */
+@media (max-width:1280px){
+  #pane-assets{height:auto;min-height:0}
+  .ast-wrap{height:auto;grid-template-rows:none}
+  .ast-card{overflow:visible}
+  .ast-stage{min-height:400px}
+  #astDetail{flex:0 0 auto;max-height:none;overflow:visible}
+  #astRefmod{max-height:none}
+  #astRefmod.open .ast-rm-body{max-height:none}
+  #astGrid.ast-grid{flex:0 0 auto;max-height:420px}
+}
 /* 资产库整页模式：中间舞台与右侧尾部卡片是三个生成页签共用的，资产库这页要整幅铺开 */
 html.ast-mode #vidProPane { grid-template-columns: minmax(0, 1fr); }
 html.ast-mode #vidProPane > .p-mid,
@@ -3105,7 +3160,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.19</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.20</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3757,65 +3812,73 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <button type="button" class="ast-btn" onclick="phAssetNew('voice')">+ 新建音色</button>
             </div>
             <div>
-              <div class="ast-stat"><span>当前列出</span><span id="astCount">0 条</span></div>
-              <div class="ast-stat" style="border-top:0"><span>库内合计</span><span id="astTotal">0 条</span></div>
+              <div class="ast-stat"><span>清单</span><span><b id="astCount">0 条</b> · 库内共 <b id="astTotal">0 条</b></span></div>
             </div>
           </div>
-          <p class="sw-pick-note" style="margin:12px 0 0">资产是引用，不是拷贝：删资产不动 input/ 里的文件。这里登记一次，四个页签都能引用。</p>
-        </div>
-
-        <div class="ast-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-            <h4 style="margin:0">资产清单</h4>
-            <button type="button" class="ast-btn" onclick="phAssetsLoad(true)">刷新</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px">
+            <span style="font-size:12px;opacity:.66">资产清单</span>
+            <button type="button" class="ast-btn" style="height:26px;font-size:11.5px" onclick="phAssetsLoad(true)">刷新</button>
           </div>
           <div id="astGrid" class="ast-grid"></div>
         </div>
 
-        <div class="ast-card" id="astDetail">
-          <div class="ast-empty"><div class="t">从左边挑一条资产</div><div class="s">选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走左侧两个按钮。</div></div>
+        <!-- 中间大窗：选一条资产，图就放到这一整块（双击进全屏） -->
+        <div class="ast-card ast-stage-card">
+          <div class="ast-stage" id="astStage">
+            <div class="ph">从左边挑一条资产<br>选中的图就放大到这一整块</div>
+          </div>
+          <div class="ast-strip" id="astStrip"></div>
+          <div class="ast-stage-note" id="astStageNote">资产是引用，不是拷贝：删资产不动 input/ 里的文件。这里登记一次，四个页签都能引用。</div>
         </div>
 
-        <div class="ast-card" id="astRefmod" style="grid-column:1/-1">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-            <h4 style="margin:0">RefMod 潜空间模块</h4>
-            <button type="button" class="ast-btn" onclick="astRmLoad(true)">刷新</button>
+        <!-- 右栏：详情吃满高度自己滚；RefMod 折成一条，点开才占地方 -->
+        <div class="ast-card ast-right">
+          <div id="astDetail">
+            <div class="ast-empty"><div class="t">还没选资产</div><div class="s">选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走左侧两个按钮。</div></div>
           </div>
-          <p class="sw-pick-note" style="margin:0 0 12px">把参考素材预编译成 .safetensors，用时装 --refmod。这里管三件事：编译、列表、删除；编译完在视频页/角色替换页/生图页的 RefMod 挂载里勾选使用。</p>
-          <div class="ast-rm-body">
-            <div class="ast-rm-form">
-              <input id="astRmName" class="ast-input" placeholder="模块名，例如 hero_v1">
-              <div class="ast-rm-pair">
-                <select id="astRmConcept" class="ast-input">
-                  <option value="character" selected>character 角色</option>
-                  <option value="object">object 物体</option>
-                  <option value="scene">scene 场景</option>
-                  <option value="motion">motion 动作</option>
-                  <option value="audio">audio 音频</option>
-                </select>
-                <select id="astRmDtype" class="ast-input">
-                  <option value="bf16" selected>bf16</option>
-                  <option value="f16">f16</option>
-                  <option value="f32">f32</option>
-                </select>
-              </div>
-              <input id="astRmDesc" class="ast-input" placeholder="描述，例如 红披风女将，短发">
-              <div class="ast-rm-acts">
-                <button type="button" class="ast-btn" onclick="pickFile('refmodItems')">挑选素材</button>
-                <button type="button" class="ast-btn" onclick="window.__refmodItems=[];renderRefModItems()">清空素材</button>
-              </div>
-              <span class="mono" id="astRmItems" style="font-size:12px;color:var(--ph-text-dim)">未选择</span>
-              <div class="ast-rm-acts">
-                <button type="button" class="ast-btn primary" onclick="astRmBuild()">编译 RefMod</button>
-                <span class="mono" id="astRmStatus" style="font-size:12px"></span>
-              </div>
+          <div id="astRefmod">
+            <div class="ast-rm-head" onclick="astRmToggle()">
+              <span>RefMod 潜空间模块</span>
+              <span class="mono" id="astRmCount" style="font-size:11.5px;font-weight:400;opacity:.6">0 个</span>
+              <span style="flex:1"></span>
+              <button type="button" class="ast-btn" style="height:24px;font-size:11px;padding:0 8px" onclick="event.stopPropagation();astRmLoad(true)">刷新</button>
+              <span class="chev">▾</span>
             </div>
-            <div>
-              <div class="ast-row" style="gap:10px;margin:0 0 8px">
-                <span style="font-size:12px;opacity:.66">已编译模块</span>
-                <span class="mono" id="astRmCount" style="font-size:12px;opacity:.6"></span>
+            <p class="sw-pick-note" style="margin:8px 0 0">把参考素材预编译成 .safetensors，用时装 --refmod。展开后可编译、看列表、删；编译完在视频页/角色替换页/生图页的 RefMod 挂载里勾选使用。</p>
+            <div class="ast-rm-body">
+              <div class="ast-rm-form">
+                <input id="astRmName" class="ast-input" placeholder="模块名，例如 hero_v1">
+                <div class="ast-rm-pair">
+                  <select id="astRmConcept" class="ast-input">
+                    <option value="character" selected>character 角色</option>
+                    <option value="object">object 物体</option>
+                    <option value="scene">scene 场景</option>
+                    <option value="motion">motion 动作</option>
+                    <option value="audio">audio 音频</option>
+                  </select>
+                  <select id="astRmDtype" class="ast-input">
+                    <option value="bf16" selected>bf16</option>
+                    <option value="f16">f16</option>
+                    <option value="f32">f32</option>
+                  </select>
+                </div>
+                <input id="astRmDesc" class="ast-input" placeholder="描述，例如 红披风女将，短发">
+                <div class="ast-rm-acts">
+                  <button type="button" class="ast-btn" onclick="pickFile('refmodItems')">挑选素材</button>
+                  <button type="button" class="ast-btn" onclick="window.__refmodItems=[];renderRefModItems()">清空素材</button>
+                </div>
+                <span class="mono" id="astRmItems" style="font-size:12px;color:var(--ph-text-dim)">未选择</span>
+                <div class="ast-rm-acts">
+                  <button type="button" class="ast-btn primary" onclick="astRmBuild()">编译 RefMod</button>
+                  <span class="mono" id="astRmStatus" style="font-size:12px"></span>
+                </div>
               </div>
-              <div id="astRmList" class="ast-rm-list"></div>
+              <div>
+                <div class="ast-row" style="gap:10px;margin:0 0 8px">
+                  <span style="font-size:12px;opacity:.66">已编译模块</span>
+                </div>
+                <div id="astRmList" class="ast-rm-list"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -13769,32 +13832,61 @@ async function applyUpdate(btn){
   const prog = document.getElementById('cfgUpdateProg');
   const st = await apiJson('/api/update/status').catch(() => null);
   if (st && st.running) { prog.textContent = '已经有一次更新在进行，等它跑完'; return; }
-  let force = false;
-  const chk = await apiJson('/api/update/check').catch(() => null);
-  if (chk && chk.latest && chk.current && verNum(chk.latest) < verNum(chk.current)) {
-    if (!confirm('本地 v' + chk.current + ' 比远端 v' + chk.latest + ' 新。'
-        + '\n继续会把本地改动退回仓库版本，确定覆盖？')) return;
-    force = true;
-  }
   if (!confirm('从发布仓库下载最新代码并覆盖本地？\n\n只覆盖 app/web/tools/docs/tests/.github 与根级文档脚本；\n配置、素材、产物、引擎、模型都不会动。\n被覆盖的文件先备份到 data\\update-backup。')) return;
+  /* 点下去先给反馈。原来第一步先同步问远端版本，国内直连 GitHub 被掐时要等
+     一两分钟，这段时间按钮不灰、一个字也不出，看着就是「点了没反应」。 */
   btn.disabled = true;
-  try {
-    await apiJson('/api/update/apply' + (force ? '?force=1' : ''), {method: 'POST', body: '{}'});
-  } catch (err) {
-    prog.textContent = '启动更新失败：' + err.message;
+  btn.textContent = '更新中…';
+  const t0 = Date.now();
+  prog.textContent = '正在核对远端版本…';
+  const clock = setInterval(() => {
+    const sec = Math.round((Date.now() - t0) / 1000);
+    prog.textContent = `正在核对远端版本…（已等 ${sec} 秒；直连 GitHub 慢是常态，最长等 3 分钟）`;
+  }, 1000);
+  const stopClock = () => clearInterval(clock);
+  const fail = (msg) => {
+    stopClock();
+    prog.textContent = msg;
     btn.disabled = false;
-    return;
+    btn.textContent = '立即更新';
+  };
+  const ctl = new AbortController();
+  const kill = setTimeout(() => ctl.abort(), 180000);
+  try {
+    await apiJson('/api/update/apply', {method: 'POST', body: '{}', signal: ctl.signal});
+  } catch (err) {
+    clearTimeout(kill);
+    if (String((err && err.name) || '') === 'AbortError') {
+      return fail('等了 3 分钟还没启动：GitHub 连不上。改用「从本地包安装」，或挂代理后重试。');
+    }
+    const msg = String((err && err.message) || err);
+    if (msg.indexOf('比远端') >= 0 || msg.indexOf('强制') >= 0) {
+      stopClock();
+      if (!confirm('本机版本比发布仓库新（本地可能有还没推的改动）。\n' + msg + '\n\n确定按仓库版本覆盖？')) {
+        return fail('已取消，没有覆盖任何文件');
+      }
+      btn.disabled = true;
+      btn.textContent = '更新中…';
+      try { await apiJson('/api/update/apply?force=1', {method: 'POST', body: '{}'}); }
+      catch (err2) { return fail('启动更新失败：' + String((err2 && err2.message) || err2)); }
+    } else {
+      return fail('启动更新失败：' + msg);
+    }
   }
+  clearTimeout(kill);
+  stopClock();
+  prog.textContent = '已开始：正在下载仓库压缩包…';
   const tick = async () => {
     let s;
     try { s = await apiJson('/api/update/status'); }
-    catch (err) { prog.textContent = '读取进度失败：' + err.message; btn.disabled = false; return; }
+    catch (err) { prog.textContent = '读取进度失败：' + err.message; btn.disabled = false; btn.textContent = '立即更新'; return; }
     if (s.running) {
       prog.textContent = s.stage + (s.total ? `（${s.done}/${s.total}）` : '') + '…';
       setTimeout(tick, 700);
       return;
     }
     btn.disabled = false;
+    btn.textContent = '立即更新';
     if (s.error) { prog.textContent = '更新失败：' + s.error + '（已按备份回滚）'; return; }
     const r = s.result || {};
     if (!r.count) { prog.textContent = '远端内容与本地一致，没有需要写入的文件'; return; }
@@ -16116,7 +16208,8 @@ function phAssetsRender() {
   if (c1) c1.textContent = list.length + ' 条';
   if (c2) c2.textContent = AST.items.length + ' 条';
   if (!list.length) {
-    grid.innerHTML = `<div class="ast-empty" style="grid-column:1/-1">${AST.items.length ? '没有匹配的资产' : '库还是空的：点左边「新建人物」开始登记'}</div>`;
+    grid.innerHTML = `<div class="ast-empty">${AST.items.length ? '没有匹配的资产' : '库还是空的：点上面「新建人物」开始登记'}</div>`;
+    astStageSync();
     return;
   }
   grid.innerHTML = list.map(it => {
@@ -16141,6 +16234,89 @@ function phAssetsRender() {
       </div>
     </div>`;
   }).join('');
+  astStageSync();
+}
+
+/* 中间大窗：选中资产的图放到整块里，底下一条缩略条换图；双击大图进全屏 */
+function astStageSync() {
+  const stage = document.getElementById('astStage');
+  if (!stage) return;
+  const strip = document.getElementById('astStrip');
+  const note = document.getElementById('astStageNote');
+  const one = AST.sel ? (AST.items || []).find(x => x.id === AST.sel) : null;
+  const d = one ? astDraftFrom(one) : (AST.draft || null);
+  const key = d ? (d.id || 'draft') + '|' + (d.kind || '') : '';
+  if (AST.stageKey !== key) { AST.stageKey = key; AST.stageIdx = 0; }
+  /* 缩略条先一律收起，只有"人物/形象档且图 ≥2 张"的分支再打开；
+     否则空态、音色档会残留上一条资产留下的 70px 空带 */
+  if (strip) { strip.innerHTML = ''; strip.style.display = 'none'; }
+  if (!d) {
+    stage.innerHTML = '<div class="ph">从左边挑一条资产<br>选中的图就放大到这一整块</div>';
+    if (note) note.textContent = '资产是引用，不是拷贝：删资产不动 input/ 里的文件。这里登记一次，四个页签都能引用。';
+    return;
+  }
+  const imgs = d.images || [];
+  if (d.kind === 'voice') {
+    const au = d.audio || {};
+    stage.innerHTML = au.url
+      ? `<audio controls src="${esc(au.url)}" style="width:min(520px,86%)"></audio><div class="cap">${esc(d.name || '音色')}</div>`
+      : '<div class="ph">这条音色还没有样本<br>在右边「挑文件」选一段音频</div>';
+    if (note) note.textContent = au.name ? ('样本：' + au.name + ' · 音色资产只存样本路径，引用时取这段音频') : '音色资产只存样本路径，引用时取这段音频。';
+    return;
+  }
+  const isAv = d.kind === 'avatar';
+  let cur = AST.stageIdx || 0;
+  if (isAv && !AST.stageIdx) cur = Math.min((d.avatar && d.avatar.pick) || 0, Math.max(0, imgs.length - 1));
+  cur = Math.max(0, Math.min(cur, Math.max(0, imgs.length - 1)));
+  const im = imgs[cur];
+  if (!im || !im.url) {
+    stage.innerHTML = '<div class="ph">这条资产还没有图<br>在右边「挑文件」加一张</div>';
+  } else {
+    stage.innerHTML = `<img src="${esc(im.url)}" alt="" ondblclick="astStagePreview()" onload="astStageDims(this)">
+      <div class="cap">${esc(d.name || '未命名')}${imgs.length > 1 ? ` · 第 ${cur + 1}/${imgs.length} 张` : ''}${im.views ? ' · ' + astViewsLabel(im.views) : ''}</div>
+      <div class="dims" id="astStageDims"></div>`;
+  }
+  if (strip) {
+    /* 只有一张图时不留空缩略条，把高度全让给大窗 */
+    const many = imgs.length > 1;
+    strip.style.display = many ? '' : 'none';
+    strip.innerHTML = many ? imgs.map((x, i) => `
+      <div class="cell${i === cur ? ' on' : ''}" title="第 ${i + 1} 张${x.views ? ' · ' + astViewsLabel(x.views) : ''}" onclick="astStagePick(${i})">
+        ${x.url ? `<img src="${esc(x.url)}" alt="">` : '<span class="ph">空</span>'}
+      </div>`).join('') : '';
+  }
+  if (note) {
+    if (isAv) {
+      const pick = Math.min((d.avatar && d.avatar.pick) || 0, Math.max(0, imgs.length - 1));
+      note.textContent = `形象档：${imgs.length} 帧，主静帧是第 ${pick + 1} 帧（第 3 步口型默认用它）。点缩略条只换大窗，主静帧在右边改。`;
+    } else {
+      note.textContent = `人物：${imgs.length} 张参考图，一张图一个槽；点缩略条换大窗，双击大图进全屏。`;
+    }
+  }
+}
+
+function astStagePick(i) {
+  AST.stageIdx = i | 0;
+  astStageSync();
+}
+
+function astStageDims(img) {
+  const el = document.getElementById('astStageDims');
+  if (!el || !img) return;
+  el.textContent = img.naturalWidth + '×' + img.naturalHeight;
+}
+
+/* 大窗双击进全屏：不把名字拼进内联参数，避免名字里有引号把 onclick 打断 */
+function astStagePreview() {
+  const img = document.querySelector('#astStage img');
+  if (!img) return;
+  const cap = document.querySelector('#astStage .cap');
+  phAssetPreview(img.getAttribute('src'), cap ? cap.textContent : '');
+}
+
+function astRmToggle() {
+  const box = document.getElementById('astRefmod');
+  if (box) box.classList.toggle('open');
 }
 
 function phAssetPick(id) {
@@ -16151,8 +16327,10 @@ function phAssetPick(id) {
 }
 
 function phAssetDetailEmpty() {
+  AST.draft = null;
   const box = document.getElementById('astDetail');
-  if (box) box.innerHTML = '<div class="ast-empty"><div class="t">从左边挑一条资产</div><div class="s">选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走左侧两个按钮。</div></div>';
+  if (box) box.innerHTML = '<div class="ast-empty"><div class="t">还没选资产</div><div class="s">选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走上面的两个按钮。</div></div>';
+  astStageSync();
 }
 
 function phAssetNew(kind) {

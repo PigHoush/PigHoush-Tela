@@ -37,7 +37,16 @@ def api_models_catalog_roots_add(payload: dict[str, typing.Any] = Body(default={
         if action == "remove":
             return modelcatalog.remove_root(path)
         got = modelcatalog.add_root(path)
-        return {**got, "scan": modelcatalog.scan_all(str(settings.load().models_dir or ""))}
+        # 「关联并扫描」在用户看来就是「把这个目录认下来」，所以它同时要成为
+        # 当前模型主目录：状态栏、doctor 与下拉都改按它扫。只登记不设主目录时，
+        # 册子里显示 32 项/已装 5 项，下拉却还是空的。
+        root = pathlib.Path(path.strip().strip('"')).expanduser()
+        if root.is_dir():
+            settings.save({"models_dir": str(root)})
+            doctorinfo.invalidate()
+        here = str(settings.load().models_dir or "")
+        return {**got, "models_dir": here,
+                "scan": modelcatalog.scan_all(here), "probe": _scan_payload(root)}
     except ValueError as err:
         raise HTTPException(400, str(err))
 
@@ -209,6 +218,7 @@ def _ensure_layout(root: pathlib.Path) -> list[str]:
 
 def _register_models_root(root: pathlib.Path) -> dict[str, typing.Any]:
     settings.save({"models_dir": str(root)})
+    doctorinfo.invalidate()
     try:
         added = bool(modelcatalog.add_root(str(root)).get("added"))
     except ValueError:

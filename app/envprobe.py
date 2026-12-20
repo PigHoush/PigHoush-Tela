@@ -18,15 +18,20 @@ MODEL_SUBDIRS = {
 WEIGHT_EXT = {".safetensors", ".gguf", ".pt", ".bin", ".ckpt"}
 
 
-def _find_ffmpeg(ffmpeg_dir: str = "") -> str:
-    """优先用配置里指定的目录，其次 PATH，最后看引擎同目录有没有自带。"""
-    if ffmpeg_dir:
-        for name in ("ffmpeg.exe", "ffmpeg"):
-            cand = pathlib.Path(ffmpeg_dir) / name
-            if cand.exists():
-                return str(cand)
-    hit = shutil.which("ffmpeg") or ""
-    return hit
+def _find_ffmpeg(ffmpeg_dir: str = "", engine_dir: str = "") -> str:
+    """按「配置目录 → 配置目录\\bin → 引擎同目录」→ PATH 的顺序找 ffmpeg。
+
+    三条都要认：用户可能填的是解压出来的根目录（exe 在 bin\\ 里），
+    也可能什么都没填、只把 ffmpeg.exe 丢进了引擎目录。全都不中才看 PATH。
+    """
+    names = ("ffmpeg.exe", "ffmpeg")
+    for folder in [d for d in (ffmpeg_dir, engine_dir) if d]:
+        for base in (pathlib.Path(folder), pathlib.Path(folder) / "bin"):
+            for name in names:
+                cand = base / name
+                if cand.is_file():
+                    return str(cand)
+    return shutil.which("ffmpeg") or ""
 
 
 GB = 1024 ** 3
@@ -143,11 +148,12 @@ def scan_models(models_dir: str) -> dict[str, typing.Any]:
 def build_env(cfg: dict[str, typing.Any], models: dict[str, typing.Any]) -> dict[str, typing.Any]:
     engine = str(cfg.get("engine_path", "") or "")
     tela_dir = pathlib.Path(engine) if engine else None
+    engine_root = str(tela_dir.parent) if tela_dir else ""
     tela_ok = bool(tela_dir and tela_dir.exists())
     cublas = False
     if tela_ok:
         cublas = any(p.name.lower().startswith("cublas") for p in tela_dir.parent.rglob("*cublas*"))
-    ffmpeg = _find_ffmpeg(str(cfg.get("ffmpeg_dir", "") or ""))
+    ffmpeg = _find_ffmpeg(str(cfg.get("ffmpeg_dir", "") or ""), engine_root)
     ffmpeg_ok = bool(ffmpeg)
     gpus = _gpus()
     active = int(cfg.get("gpu_index", 0) or 0)

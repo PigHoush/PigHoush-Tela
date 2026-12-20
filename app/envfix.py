@@ -155,14 +155,20 @@ def plan() -> dict[str, typing.Any]:
         todo.append({"code": "OK_ENGINE", "level": "ok", "title": "引擎在",
                      "detail": str(engine), "fix": "", "auto": True})
 
-    ffmpeg = shutil.which("ffmpeg")
+    # ffmpeg：与顶栏状态（envprobe.build_env → _find_ffmpeg）共用同一套口径。
+    # 之前这里只查 PATH，用户把 ffmpeg.exe 放在引擎目录时顶栏仍报「缺 ffmpeg」，
+    # 而这里说「可用 / 已补齐」，两边打架就成了死循环。
+    engine_root = str(engine.parent) if engine.exists() else ""
+    ffmpeg = envprobe._find_ffmpeg(str(s.ffmpeg_dir or ""), engine_root)
     if ffmpeg == "":
-        bundled = engine.parent / "ffmpeg.exe" if engine.exists() else None
+        bundled = pathlib.Path(engine_root) / "ffmpeg.exe" if engine_root else None
+        auto = bool(bundled and bundled.exists())
         todo.append({"code": "E_FFMPEG", "level": "error", "title": "找不到 ffmpeg",
                      "detail": "超分、抽末帧、合并都要它",
-                     "fix": "指定 ffmpeg.exe 路径，或放到引擎同目录",
-                     "auto": bool(bundled and bundled.exists()),
-                     "hint": str(bundled) if bundled else ""})
+                     "fix": ("指定 ffmpeg.exe 路径，或放到引擎同目录（现在就能自动指向 %s）" % bundled)
+                            if auto else "指定 ffmpeg.exe 路径（解压目录里 bin\\ffmpeg.exe 也行），或放进引擎目录",
+                     "auto": auto,
+                     "hint": str(bundled) if auto else ""})
     else:
         todo.append({"code": "OK_FFMPEG", "level": "ok", "title": "ffmpeg 可用",
                      "detail": ffmpeg, "fix": "", "auto": True})
@@ -197,6 +203,13 @@ def plan() -> dict[str, typing.Any]:
     if rep.get("report") is None:
         todo.append({"code": "E_DOCTOR", "level": "error", "title": "引擎体检失败",
                      "detail": rep.get("error", ""), "fix": "先确认引擎能跑起来", "auto": False})
+    elif not (cat.get("checkpoints") or []):
+        # 引擎跑起来了却一个主模型都没报：模型下拉会是空的，而目录可能明明有文件。
+        # 把这条单列出来，别让用户以为是「扫描失败」。
+        todo.append({"code": "E_MODEL_NONE", "level": "warn", "title": "引擎没认到任何主模型",
+                     "detail": f"模型目录：{s.models_dir or '（没配）'}",
+                     "fix": "点「关联并扫描」把目录认下来；或确认 diffusion_models\\ 下有 .safetensors 权重",
+                     "auto": False})
     elif missing_models:
         names = [str(x.get("name") or "?") for x in missing_models]
         more = f" 等 {len(names)} 个" if len(names) > 3 else ""
@@ -222,11 +235,25 @@ def plan() -> dict[str, typing.Any]:
 
 
 def set_ffmpeg(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
-    """把 ffmpeg 路径记进配置，并当场跑一次 -version 验证。"""
-    raw = str(payload.get("path", "") or "").strip()
+    """把 ffmpeg 路径记进配置，并当场跑一次 -version 验证。
+
+    允许直接给解压出来的目录：目录里没有就往下翻 bin\\；找不到就明说，
+    不要静默记一个空路径（那正是「点补齐说好了、顶上还报缺」的来源。
+    """
+    raw = str(payload.get("path", "") or "").strip().strip('"')
     if raw == "":
-        raise ValueError("要给 ffmpeg.exe 的完整路径")
+        raise ValueError("要给 ffmpeg.exe 的完整路径，或装 ffmpeg 的那个目录")
     exe = pathlib.Path(raw).expanduser()
+    if exe.is_dir():
+        hit = ""
+        for cand in (exe / "ffmpeg.exe", exe / "ffmpeg",
+                     exe / "bin" / "ffmpeg.exe", exe / "bin" / "ffmpeg"):
+            if cand.is_file():
+                hit = str(cand)
+                break
+        if not hit:
+            raise ValueError(f"这个目录里没找到 ffmpeg.exe（也没 bin\\ffmpeg.exe）：{exe}")
+        exe = pathlib.Path(hit)
     if not exe.exists():
         raise ValueError(f"路径不存在：{exe}")
     try:

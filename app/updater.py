@@ -180,8 +180,19 @@ def _parse_feed(raw: bytes) -> dict[str, str]:
     return {"sha": sha, "notes": title, "published_at": updated}
 
 
-def remote_info() -> dict[str, typing.Any]:
+_INFO_LOCK = threading.Lock()
+# 远端探测要打四个外网地址，国内网络常被掐，单次要几十秒。点「检查更新」之后
+# 紧接着点「立即更新」时不该再走一遍——一分钟内复用上一份结果。
+_INFO_CACHE: dict[str, typing.Any] = {"at": 0.0, "data": None}
+_INFO_TTL = 60.0
+
+
+def remote_info(force: bool = False) -> dict[str, typing.Any]:
     """远端最新状态：提交号、时间、说明，以及 pyproject 里的版本号。"""
+    with _INFO_LOCK:
+        cached = _INFO_CACHE["data"]
+        if not force and cached and time.time() - _INFO_CACHE["at"] < _INFO_TTL:
+            return dict(cached)
     out: dict[str, typing.Any] = {
         "ok": False, "error": "", "sha": "", "commit_url": BLOB_PAGE,
         "published_at": "", "latest": "", "notes": "", "source": ARCHIVE,
@@ -214,6 +225,10 @@ def remote_info() -> dict[str, typing.Any]:
         out["version_faults"] = faults
     if not latest:
         out["error"] = out["error"] or faults
+    # 一个源都没读到就不缓存，否则「网络恢复后一小时内都显示旧结果」
+    if out["ok"] or out["latest"]:
+        with _INFO_LOCK:
+            _INFO_CACHE.update({"at": time.time(), "data": dict(out)})
     return out
 
 
