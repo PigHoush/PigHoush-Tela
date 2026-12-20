@@ -56,6 +56,7 @@
 
 - 前端：`web\index.html.bak-20261220-lab`
 - 后端：`app\api\extras_api.py.bak-20261220-lab`（回滚后 `/api/models/advanced` 一并消失，前端 `loadAdvancedModels()` 会拿到 404，需与前端一起回滚）
+- 提交：`4866089`（0.15.21 与 0.15.22 合并为一次提交，已推 `origin/main`）
 
 ## 0.15.21 · 2026-12-20
 
