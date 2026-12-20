@@ -30,7 +30,10 @@ def has_ffmpeg() -> bool:
 
 
 def _run(argv: list[str], timeout: int = 180) -> subprocess.CompletedProcess:
+    # ffmpeg/ffprobe 的 stderr 里可能带非本地编码的字（文件名、字体名），
+    # 固定 utf-8 + replace，避免在非 UTF-8 locale 的机器上解码直接抛 UnicodeDecodeError
     return subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
+                          encoding="utf-8", errors="replace",
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
@@ -121,7 +124,12 @@ def extract_last_frame(src: str) -> dict[str, typing.Any]:
     if not src_path.exists():
         return {'ok': False, "error": f"源文件不存在：{src}"}
     IMAGES.mkdir(parents=True, exist_ok=True)
-    out = IMAGES / f"lastframe_{time.strftime('%m%d_%H%M%S')}_{src_path.stem}.png"
+    stamp = time.strftime('%m%d_%H%M%S')
+    out = IMAGES / f"lastframe_{stamp}_{src_path.stem}.png"
+    n = 2
+    while out.exists():                        # 同一秒对同一源抽两次不覆盖前一张
+        out = IMAGES / f"lastframe_{stamp}_{n}_{src_path.stem}.png"
+        n += 1
     cp = _run([tool("ffmpeg"), "-y", "-sseof", "-0.1", "-i", str(src_path),
                "-frames:v", "1", "-q:v", "2", str(out)], timeout=120)
     if cp.returncode != 0 or not out.exists():

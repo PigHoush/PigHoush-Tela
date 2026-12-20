@@ -2453,6 +2453,10 @@
   display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 2px;
 }
 .modal.mm-sheet .mm3-tbl { margin-top: 15px; }
+.modal.mm-sheet .mm3-pkbar {
+  display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 7px;
+}
+.modal.mm-sheet .mm3-pkbar .mm3-btn { padding: 5px 11px; font-size: 11.5px; }
 .modal.mm-sheet .mm3-thead {
   display: grid; grid-template-columns: 1fr 96px 76px 62px; gap: 10px; align-items: center;
   padding: 7px 4px 8px; border-bottom: 1px solid var(--ph-hairline-strong);
@@ -2988,7 +2992,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.9</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.10</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -5632,6 +5636,14 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
       </div>
 
       <div class="mm3-tbl">
+        <div class="mm3-pkbar">
+          <button
+    class="mm3-btn"
+    id="mgrPkgAllBtn"
+    type="button"
+    title="把所有功能包都勾上"
+    onclick="toggleAllPkgs()">全选</button>
+        </div>
         <div class="mm3-thead">
           <span>用途 · 需要哪几件</span><span>状态</span><span>待下</span><span></span>
         </div>
@@ -12494,6 +12506,7 @@ function mmPaintPacks(f) {
   if (!box) return;
   if (!f.packs.length) {
     box.innerHTML = '<div class="mm3-empty">还没有可选用途：先在上面填权重目录，再点「关联并扫描」。</div>';
+    syncPkgAllBtn();
     return;
   }
   box.innerHTML = f.packs.map(p => {
@@ -12530,6 +12543,7 @@ function mmPaintPacks(f) {
       + `<button class="mm3-exp" onclick="mm3ToggleRow('${p.id}')">${open ? '收起' : '展开'}</button>`
       + `</div>${files}</div>`;
   }).join('');
+  syncPkgAllBtn();
 }
 
 /* 明细：目录表条目在前，表外文件单独一摞 */
@@ -12761,8 +12775,8 @@ function togglePkg(id) {
 function toggleAllPkgs() {
   const m = appStatus?.models || {};
   const set = (m.catalog_packages_by_prec || {})[mgrPrec] || null;
-  const all = (set ? (set.packages || []) : (m.catalog_packages || [])).map(p => p.id);
-  const ids = all.length ? all : ['swap', 'image', 'video'];
+  const ids = (set ? (set.packages || []) : (m.catalog_packages || [])).map(p => p.id);
+  if (!ids.length) return;   /* 没有可选用途时不存在「全选」 */
   const alreadyAll = ids.every(id => mgrPkgs.has(id));
   /* 再点一次是「全不选」；留第一个包，避免空集合把面板变成无可选 */
   mgrPkgs = alreadyAll ? new Set([ids[0]]) : new Set(ids);
@@ -12775,10 +12789,12 @@ function syncPkgAllBtn() {
   const m = appStatus?.models || {};
   const set = (m.catalog_packages_by_prec || {})[mgrPrec] || null;
   const all = (set ? (set.packages || []) : (m.catalog_packages || [])).map(p => p.id);
-  const ids = all.length ? all : ['swap', 'image', 'video'];
-  const alreadyAll = ids.every(id => mgrPkgs.has(id));
+  const alreadyAll = all.length > 0 && all.every(id => mgrPkgs.has(id));
   btn.textContent = alreadyAll ? '全不选' : '全选';
-  btn.title = alreadyAll ? '再点一次只留第一个功能包' : '把所有功能包都勾上';
+  btn.title = all.length
+    ? (alreadyAll ? '再点一次只留第一个功能包' : '把所有功能包都勾上')
+    : '还没有可选用途';
+  btn.disabled = !all.length;
 }
 
 async function browseFileInto(targetInputId, patterns, title) {

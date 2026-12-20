@@ -179,7 +179,8 @@ class Runtime:
                 self._state["last_error"] = f"启动失败：{err}"
         # 收尾：关日志、松句柄；成功与失败都走到这里
         log_handle.close()
-        self._proc = None
+        with self._guard:          # 与 cancel() 的读取用同一把锁，别在锁外改 _proc
+            self._proc = None
 
         canceled = self._cancel.is_set()
         # 手动取消：引擎被 terminate 时 -o 那个文件可能已经写出了文件头，
@@ -211,7 +212,10 @@ class Runtime:
             except Exception as _fault:
                 pass
         with self._guard:
-            final = dict(self._state)
+            # on_done 期间若有新任务起飞，_state 已被 start() 重置成新任务的空态；
+            # 这时不能拿它当这一轮的完成态推出去，仍发本轮自己那份快照。
+            if self._state.get("started_at") == final.get("started_at"):
+                final = dict(self._state)
         self._emit({"type": "task", "task": final})
 
     def _spawn(self, argv: list[str], cwd: str | None, log_handle: typing.Any) -> tuple[int, str]:

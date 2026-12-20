@@ -4,6 +4,17 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.10 · 2026-12-20
+
+- 模型体检补回「全选 / 全不选」功能包按钮。`toggleAllPkgs()` / `syncPkgAllBtn()` 两个函数和对应的 `mgrPkgAllBtn` 读取从 0.14.90 初始提交起就在仓里，但按钮节点从来没进过 DOM，于是 `syncPkgAllBtn()` 靠 `if (!btn) return` 空转、`toggleAllPkgs()` 全仓零调用 —— 6 个功能包只能一个个点。现在在表格上方右侧补一个 `.mm3-pkbar` 行放按钮，`mmPaintPacks()` 末尾调 `syncPkgAllBtn()`，勾选一变文案就跟着翻（勾齐显示「全不选」，否则「全选」）；顺带去掉 `toggleAllPkgs()` 里 `['swap','image','video']` 那个假兜底（列表为空时不再凭空写进三个不存在的包），空列表时按钮置灰
+- 修一处**测试陈旧**导致的假红：`smoke_baseline.py` 的 S40 断言 `GET /api/env/plan` 已退役（404），但 0.15.x 的「环境体检」把它重新做成了在役接口。S40 改为核对在役形状（`ok:true` + `items[]` 每项带 `code` / `level`），`POST /api/env/ffmpeg` 仍断言 404、模型重扫的 405/404 与 `/api/fix-all-env` 的 `still_todo` 形状都不动
+- `media._run()` 固定 `encoding="utf-8", errors="replace"`：ffmpeg / ffprobe 的 stderr 里会带非本地编码的字（文件名、字体名），在非 UTF-8 locale 的机器上原来会直接抛 `UnicodeDecodeError`，把「探测失败」变成「500」
+- `media.extract_last_frame()` 输出名加同秒去重：同一秒对同一源抽两次帧，原来后一张直接盖掉前一张
+- `runtime.cancel()` 与 `_run()` 对 `self._proc` 的读写收进同一把锁；终态推送（`_emit`）前比对 `started_at`，`on_done` 回调期间若有新任务起飞，不会把新任务的空态当成上一轮结果推给页面
+- 校验：`py_compile` 三个文件通过；`pytest tests/unit` 413 全绿；S40 单跑 PASS；只读冒烟 **62 passed / 0 failed / 8 skipped**（原 61 / 1 / 8）；7 块内联 JS 过 `node --check`；headless Edge 打真页验按钮 —— 6 个功能包，初始勾 1 个，点一下变 6 个且文案转「全不选」，再点回 1 个且文案回「全选」，手动勾单个包文案同步；按钮 47×27px，右缘贴表头右边界、间距 7px
+- 未覆盖：`--writes` 侧冒烟（会真提交任务吃显存）、UI 全量点击矩阵
+- 回滚：`web/index.html.bak-20261220-auditfix`（改前）、`app/media.py.bak-20261220-auditfix`、`app/runtime.py.bak-20261220-auditfix`、`tests/smoke/smoke_baseline.py.bak-20261220-auditfix`、`app/settings.py.bak-20261220-v01510`、`pyproject.toml.bak-20261220-v01510`、`CHANGELOG.md.bak-20261220-v01510`、`web/index.html.bak-20261220-v01510`
+
 ## 0.15.9 · 2026-12-19
 
 - 把 0.15.8 留下的两件事一次做完：`--slg` 的失效边界、以及「显式 CFG 但缺负向」不只在面板提示、后端也要拦一道

@@ -558,11 +558,17 @@ def s39(ctx):
         if any(m.lower().find("relayvsr") >= 0 for m in body.get("models", [])):
             need(eng["relayvsr"]["ok"] is True, "有 relayvsr 权重却报不可用")
 
-@case("S40", "退役接口 404：环境待办、ffmpeg 指路、模型重扫三条老路由")
+@case("S40", "老路由边界：env/plan 在役给逐项清单，ffmpeg 指路与模型重扫仍下线")
 def s40(ctx):
-    for method, path in (("GET", "/api/env/plan"), ("POST", "/api/env/ffmpeg")):
-        st, body = http(ctx["base"], method, path, {} if method == "POST" else None)
-        need(st == 404, f"{method} {path} 应已下线（404），实际 {st} {body}")
+    # 早期版本里 /api/env/plan 是退役接口，0.15.x 的「环境体检」又把它做成在役入口，
+    # 这里核对它在役时的返回形状，别再按 404 断言（会误报成产品故障）。
+    st, body = http(ctx["base"], "GET", "/api/env/plan")
+    need(st == 200 and body.get("ok") is True and isinstance(body.get("items"), list),
+         f"GET /api/env/plan 应返回逐项清单，实际 {st} {body}")
+    need(all(isinstance(it, dict) and it.get("code") and it.get("level") for it in body["items"]),
+         f"/api/env/plan 的条目缺 code/level：{str(body.get('items'))[:200]}")
+    st, body = http(ctx["base"], "POST", "/api/env/ffmpeg", {})
+    need(st == 404, f"POST /api/env/ffmpeg 应已下线（404），实际 {st} {body}")
     # 重扫这条路径底下还挂着「单条移除」的 DELETE，所以别再处理时要的是 405；顺带确认它已不认这个 id
     st, body = http(ctx["base"], "POST", "/api/models/catalog/scan", {})
     need(st in (404, 405), f"POST /api/models/catalog/scan 应已下线（404/405），实际 {st} {body}")
