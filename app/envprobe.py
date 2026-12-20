@@ -19,19 +19,14 @@ WEIGHT_EXT = {".safetensors", ".gguf", ".pt", ".bin", ".ckpt"}
 
 
 def _find_ffmpeg(ffmpeg_dir: str = "", engine_dir: str = "") -> str:
-    """按「配置目录 → 配置目录\\bin → 引擎同目录」→ PATH 的顺序找 ffmpeg。
+    """按「配置目录 → 配置目录\\bin → 引擎同目录 → PATH」的顺序找 ffmpeg。
 
     三条都要认：用户可能填的是解压出来的根目录（exe 在 bin\\ 里），
     也可能什么都没填、只把 ffmpeg.exe 丢进了引擎目录。全都不中才看 PATH。
+    与 media.tool 共用 media.find_tool，保证体检通过时媒体处理也找得到同一份。
     """
-    names = ("ffmpeg.exe", "ffmpeg")
-    for folder in [d for d in (ffmpeg_dir, engine_dir) if d]:
-        for base in (pathlib.Path(folder), pathlib.Path(folder) / "bin"):
-            for name in names:
-                cand = base / name
-                if cand.is_file():
-                    return str(cand)
-    return shutil.which("ffmpeg") or ""
+    from . import media
+    return media.find_tool("ffmpeg", (ffmpeg_dir, engine_dir))
 
 
 GB = 1024 ** 3

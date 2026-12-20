@@ -11,18 +11,38 @@ IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 AUDIO_EXT = {".wav", ".mp3", ".m4a", ".flac", ".ogg"}
 
 
+def find_tool(name: str, folders: typing.Sequence[str] = ()) -> str:
+    """按「目录 → 目录\\bin」逐个找可执行文件，全都不中才退回 PATH。
+
+    和 envprobe._find_ffmpeg 共用这一套口径：#1 之后环境体检会认
+    `ffmpeg_dir\bin\ffmpeg.exe` 与引擎同目录，媒体处理不能只认 `ffmpeg_dir` 根下那一份。
+    """
+    names = (f"{name}.exe", name)
+    for folder in folders:
+        raw = str(folder or "").strip()
+        if not raw:
+            continue
+        root = pathlib.Path(raw)
+        for base in (root, root / "bin"):
+            for fname in names:
+                cand = base / fname
+                if cand.is_file():
+                    return str(cand)
+    return shutil.which(name) or str()
+
+
 def tool(name: str) -> str:
-    """先认配置里指定的目录（用户可以手工指过去），再退回 PATH。"""
+    """先认配置里的目录（含 bin\\ 与引擎同目录），再退回 PATH。"""
+    d = engine = ""
     try:
         from . import settings
-        d = str(settings.load().ffmpeg_dir or "")
+        cfg = settings.load()
+        d = str(getattr(cfg, "ffmpeg_dir", "") or "")
+        engine = str(getattr(cfg, "engine_path", "") or "")
     except Exception as _fault:
-        d = ""
-    if d:
-        for cand in (pathlib.Path(d) / f"{name}.exe", pathlib.Path(d) / name):
-            if cand.exists():
-                return str(cand)
-    return shutil.which(name) or str()
+        pass
+    engine_dir = str(pathlib.Path(engine).parent) if engine else ""
+    return find_tool(name, (d, engine_dir))
 
 
 def has_ffmpeg() -> bool:
