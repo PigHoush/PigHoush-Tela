@@ -3171,7 +3171,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.24</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.25</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -6879,10 +6879,6 @@ async function deleteRefmod(name){
     await loadRefMods(true);
   }catch(e){ appToast(e.message); }
 }
-
-/* ===== 说话镜头（图 + 音频的口型出片）已于 2026-12-20 连同后端 /api/dh/lip 一并下线：
-   它与工具主线（文生 / 参考 / 故事板 / 续接）是两条路线，社区反馈分不清入口 ===== */
-
 
 async function loadRefMods(manual){
   try{
