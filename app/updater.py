@@ -12,6 +12,7 @@
 
 import base64
 import hashlib
+import http.client
 import io
 import json
 import pathlib
@@ -19,6 +20,7 @@ import re
 import threading
 import time
 import typing
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -58,6 +60,10 @@ MAX_BYTES = 200 * 1024 * 1024      # 压缩包上限
 MAX_FILES = 4000                   # 包内文件数上限
 HTTP_TIMEOUT = 20
 DOWNLOAD_TIMEOUT = 90
+# The archive download is retried on transient drops (IncompleteRead / reset / timeout);
+# version probes keep one attempt because they already fall back across sources.
+HTTP_ATTEMPTS = 3
+HTTP_RETRY_DELAY = 1.0
 
 STATE_FILE = DATA / "update_state.json"
 BACKUP_ROOT = DATA / "update-backup"
@@ -79,13 +85,28 @@ def _say(stage: str, done: int = 0, total: int = 0) -> None:
         STATE["total"] = total
 
 
-def _http_get(url: str, timeout: int = HTTP_TIMEOUT, limit: int = MAX_BYTES) -> bytes:
+def _http_get(url: str, timeout: int = HTTP_TIMEOUT, limit: int = MAX_BYTES,
+              attempts: int = 1, retry_delay: float = HTTP_RETRY_DELAY) -> bytes:
+    """GET url with bounded retries for transient read/connection errors (#5)."""
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        buf = resp.read(limit + 1)
-    if len(buf) > limit:
-        raise ValueError("下载内容超出体积上限")
-    return buf
+    tries = max(1, int(attempts))
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                buf = resp.read(limit + 1)
+            if len(buf) > limit:
+                raise ValueError("下载内容超出体积上限")
+            return buf
+        except ValueError:
+            raise
+        except urllib.error.HTTPError as err:
+            if err.code < 500 or attempt >= tries:
+                raise
+        except (http.client.IncompleteRead, urllib.error.URLError, OSError):
+            if attempt >= tries:
+                raise
+        time.sleep(max(0.0, float(retry_delay)) * attempt)
+    return b""
 
 
 def version_key(raw: str) -> tuple[int, ...]:
@@ -473,7 +494,7 @@ def _apply(picked: list[tuple[str, bytes]], stamp: pathlib.Path) -> dict[str, ty
 def _work() -> None:
     try:
         _say("下载仓库压缩包")
-        raw = _http_get(ARCHIVE, timeout=DOWNLOAD_TIMEOUT)
+        raw = _http_get(ARCHIVE, timeout=DOWNLOAD_TIMEOUT, attempts=HTTP_ATTEMPTS)
         _say("解包与比对")
         with zipfile.ZipFile(io.BytesIO(raw)) as zf:
             picked = plan_from_zip(zf)
