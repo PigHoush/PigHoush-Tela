@@ -47,6 +47,7 @@ QUEUE_FILE = DATA / "queue.json"
 PROMPTS_FILE = DATA / "prompts.json"
 MODELPARAMS_FILE = DATA / "modelparams.json"
 GROUPS_FILE = DATA / "groups.json"        # 素材组本体 + 组模板，跟浏览器无关
+ASSETS_FILE = DATA / "assets.json"        # 资产库：人物 / 音色的实体登记，槽位按引用取
 
 APP_LOG = LOGS / "app.log"
 LAST_RUN_LOG = LOGS / "last-run.log"
@@ -135,6 +136,19 @@ def from_portable(value: str) -> str:
         if raw.startswith(tag + "/"):
             return str(root) + raw[len(tag):].replace("/", os.sep)
     return value
+
+
+def media_url(path: str) -> str:
+    """本机路径 → 页面能直接用的 /media 地址；工程外的文件没有预览地址。"""
+    if not path:
+        return ""
+    target = pathlib.Path(path)
+    for base, prefix in ((INPUT, "/media/input/"), (OUTPUTS, "/media/")):
+        try:
+            return prefix + target.resolve().relative_to(base.resolve()).as_posix()
+        except Exception:
+            continue
+    return ""
 
 
 def map_paths(obj, fn):

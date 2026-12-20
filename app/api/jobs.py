@@ -4,7 +4,7 @@ import json, pathlib, time, typing
 
 from fastapi import APIRouter, Body, HTTPException
 
-from .. import runner, settings
+from .. import assets, runner, settings
 from ..jobkit import gpuplan, plan
 from ..paths import CACHE, FPS, IMAGES, VIDEOS
 from ..runtime import Busy
@@ -157,6 +157,56 @@ def _preview(req: dict[str, typing.Any]) -> dict[str, typing.Any]:
     return norm
 
 
+def _ref_value(el: typing.Any) -> typing.Any:
+    """一个槽位值 → 路径。带 ref 的现查资产库，纯路径原样返回。
+
+    槽位里存 {"ref": "char:dama", "index": 1}，path 只是当时的快照：
+    资产换了图，下次提交自动跟上，不用回页面重挑。
+    """
+    if not isinstance(el, dict):
+        return el
+    ref = str(el.get("ref") or "").strip()
+    if not ref:
+        return el
+    try:
+        index = int(el.get("index") or 0)
+    except (TypeError, ValueError):
+        index = 0
+    hit = assets.ref_file(ref, index)
+    if not hit:
+        return {**el, "path": ""}       # 资产被删了：槽位结构留着，路径置空交给下游跳过
+    return {**el, "path": hit["path"]}
+
+
+def _resolve_refs(body: dict[str, typing.Any]) -> dict[str, typing.Any]:
+    """把资产引用展开成真路径。预览与提交共用 _flatten，所以只加这一处。
+
+    展开放在最前面（_flatten 出口），`/api/preview-cmd` 看到的命令与真跑的一致。
+    """
+    out = dict(body)
+    for key in ("ref_image", "role_image", "first_frame", "last_frame", "audio_file"):
+        val = out.get(key)
+        if isinstance(val, dict):
+            out[key] = str(_ref_value(val).get("path") or "")
+    for key in ("ref_items", "ref_images", "extra_ref_images"):
+        seq = out.get(key)
+        if not isinstance(seq, list):
+            continue
+        rows = []
+        for el in seq:
+            if isinstance(el, dict) and str(el.get("ref") or "").strip():
+                one = _ref_value(el)
+                if not one.get("path"):
+                    continue                     # 引用失效：这一格跳过
+                rows.append(one["path"])
+            elif isinstance(el, dict):
+                rows.append(str(el.get("path") or ""))
+            else:
+                rows.append(el)                  # 纯字符串原样保留，行为与以前一致
+        out[key] = rows
+    return out
+
+
 def _flatten(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     """前端两种写法都收：平铺参数，或 {task, mode, params:{...}}。
 
@@ -173,7 +223,7 @@ def _flatten(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                 body[key] = payload[key]
     if payload.get("task") in ("video", "image", "swap"):
         body["_task"] = payload["task"]
-    return body
+    return _resolve_refs(body)
 
 
 @router.post("/api/preview-cmd")

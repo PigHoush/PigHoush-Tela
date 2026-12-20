@@ -4,6 +4,119 @@
 
 版本号的改动点是三处联动：`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 里 `id="appVerTag"` 的显示值，测试里有一项查这个一致性。
 
+## 0.15.18 · 2026-12-20
+
+上一版只把数字人页的入口摘了，`#pane-dh` 整块还留在 DOM 里不可达（HTML 207 行 + JS 442 行 + CSS 62 行）。这版把残留清干净，避免以后接手时误以为它还在用。
+
+- **删 HTML**：`#pane-dh` 整块（3807–4013，207 行）连同上方三条错位注释（"角色替换页签"、"资产库：实体档案层"——它们描述的不是这块，位置也是历史遗留）
+- **删 JS**：`DH` / `DH_STEPS` / `DHLIP` 状态与 21 个函数（`dhSetStage` `dhLog` `dhRenderChain` `dhRenderVoices` `dhSetNote` `dhPickVideo` `dhOnVideo` `dhFrameGrid` `dhRenderOut` `dhNum` `dhTrain` `dhSetPick` `dhRenderAvatars` `dhLipOnAvatar` `dhLipBody` `dhLipSetAudio` `dhOnAudio` `dhOnAudioAsset` `dhLipCheck` `dhLipRun` `dhLipPoll`）+ `dhBindDrop` 拖拽绑定 + 启动时的 `try { dhSetStage(1); }`
+- **删 CSS**：`html.dh-mode` 三栏折叠规则、`#pane-dh` 网格、`.dh-*` 共 62 行（含 `#dhDrop`、`.dh-frames`、`.dh-frame`、`.dh-aud`、`.dh-lip-out` 等）
+- **清理 8 处外部引用**（删块后不断链）：
+  - `setTask()`：页签循环数组去掉 `'dh'`；`ctas` 去掉 `dh: ''`；`rootBtn` 显隐判断去掉 `|| t === 'dh'`；整段 `if (t === 'dh') { … return; }` 与随后的 `classList.remove('dh-mode')` 删除（`__phDhOnShow` 从未定义）
+  - `PICK_ACCEPTS` 去掉 `dhVideo` / `dhAudio`；`onFileInputChange` 去掉 `filePickTarget === 'dhVideo'` 分支；`UPLOAD_HANDLERS` 去掉 `dhAudio`
+  - 页签快照 `saveLastSession` / `snapshotNow` 的排除条件从 `t === 'assets' || t === 'dh'` 收成 `t === 'assets'`
+  - 长提示折叠白名单去掉 `'dhLipPlan'`
+  - `phAssetsLoad()` 里 `if (typeof dhRenderVoices === 'function') dhRenderVoices()` 删除（那条是给数字人页音色下拉刷新的）
+- **保留**：后端 `/api/dh/lip`、`/api/dh/lip/check`、`/api/avatar*` 一律不动 —— 说话镜头（`#vid-talk-box`）走的是这两条 lip 接口，资产库的形象档详情读的是 avatar 数据，跟前端数字人页无关
+- 校验：`node --check` 8 块内联 JS `errors=0`；`pytest tests/unit` 全绿（exit 0）；DOM 实测 `#pane-dh` / `#nav-dh` 均为 null、页签只剩 `角色替换 / H3生视频 / H3生图片 / 资产库`、`dh*` 函数全部不存在；说话镜头面板填图音后 `/api/dh/lip/check` 回 `90 帧 / 3.75s / 736×736 / 1:1` 并列出 4 条建议；资产库形象档详情（7 帧序列 + 主静帧 + 参考音）正常；全文 CRLF、无 BOM
+- 净减 731 行（17311 → 16580）
+- 未覆盖：没跑真渲染
+- 回滚：`web\index.html.bak-20261220-v01518a`（清理前快照）
+
+## 0.15.17 · 2026-12-20
+
+用户原话：「资产库的各个版面排版太不合理了，重新排一次把」。上版把 RefMod 塞成跨行区块后，三列各自高度参差、中栏右半和右栏一大块空白、RefMod 表单全挤在左侧 1/3。
+
+- **三列等高**：`.ast-wrap` 的 `align-items:start` 改 `stretch`，`.ast-card` 改 `display:flex;flex-direction:column`，三张卡底边对齐（1600 宽实测 300 / 832 / 392，同为 279 高），不再出现中列短、右列长
+- **左栏分组**：搜索、四段选、两个新建按钮、统计各自成组（`.ast-side` flex column，间距 10）；段选改 `grid 4 等分`（原来 flex，四个按钮宽窄不一、右侧留白）；「新建人物 / 新建音色」改两等分撑满卡片宽
+- **中栏清单**：缩略图 92 → 118，网格 `minmax(176px,1fr)`，1600 宽下排 4 列（193 宽），库里有图时一眼能看清画面；`#astGrid` 加 `flex:1` 让清单区吃掉卡片剩余高度
+- **右栏详情**：空态从「贴顶一句话」改成两行结构化提示（标题 + 说清楚这里能改什么），整块垂直居中；`.ast-row label` 加 `white-space:nowrap / flex:0 0 auto`，修掉「提示词片段」「默认视图」被压成两行的问题
+- **RefMod 区块改两栏**：左边 330 固定宽编译表单（名字 / concept+dtype 一行两列 / 描述 / 挑素材+清空 / 状态 / 编译），右边已编译模块铺成自适应多列（`minmax(268px,1fr)`，1600 宽下 4 列 287）。模块卡片改「名字 + 删除」一行、`concept · 大小 · dtype · 时间` 一行，名字去掉 `.safetensors` 后缀（hover 显示全名）；顶部计数 `已编译模块 3 个` 紧跟标题，不再甩到最右
+- 空态统一：RefMod 空态给「还没有编译过模块 + 三步操作提示」，居中虚线框；资产库空态文案同步换成两段式
+- 校验：`node --check` 8 块内联 JS `errors=0`；CDP 实测三列等高、`refmodCols=330px 1174px`、列表 4 列；文件保持 CRLF（17281 行）/ 无 BOM
+- 未覆盖：没跑真渲染；RefMod 列表的 4 列排布是用前端注入的假数据量的（库里暂无已编译模块）
+- 回滚：`web\index.html.bak-20261220-v01517a`（本版改动后的快照；本版为纯前端样式/结构改动，无后端改动）
+
+## 0.15.16 · 2026-12-20
+
+用户判定：数字人这条 5 步流水线跟自己手上的专用口型工具重复，稳定性还不如那边，**整页不要**；只留它独占的一件事 —— 一张图 + 一条外部音频 → 会说话的镜头，挪到 H3 生视频页「二 相关素材」卡里；RefMod 那一套（编译 / 列表 / 删除）整合进资产库。
+
+- **数字人整页下线（入口层面）**：删掉 `#nav-dh` 页签按钮，`setTask()` 里对导航元素改成存在才取（原来对 `nav-dh` 直接取 `classList`，按钮一删就会抛错）、页签存档回读白名单去掉 `dh`。`#pane-dh` 整块代码保留在 DOM 里但已无任何入口可达，后续要连代码一起清再单独做一次（那是一次大改，不适合和本轮混在一起）
+- **`app/lipsync.py` 支持任意一张图**：新增 `_source(payload)` 三段取源 —— `image`（本地路径）/ `image_asset`+`image_index`（资产库任意一条的任意一张）/ 都不给才退回老的 `avatar` 形象档主静帧。图就是图，不裁不拆不判视图；`audio_of()` 的 `item` 参数改成可空（任意图没有所属资产，也就没有自带参考音可借）
+- **H3 生视频页「二 相关素材」子模式条新增第 6 项「说话镜头」**（排在「故事板」之后），卡头 `.sv-tools` 保持原来三个按钮不动：面板内两行投放口（形象图 / 音频），每行都给「本地文件」和「资产库」两条路（复用 `pickFile` 与 `phPickOpen`），画幅默认「跟图」，右侧实时显示「对齐音频 3.321s → 90 帧」。点「检查」走 `/api/dh/lip/check` 先看帧数、尺寸、冲突；点「出片」走 `/api/dh/lip` 提交，占单任务槽，忙则报当前任务
+- `#vidSubSeg` 从 5 项变 6 项后一行放不下（最后一项被 `.seg` 的 nowrap 裁掉）：只对这一条加 `gap:3px / padding:2px / flex-wrap:wrap` + `.seg-item{padding:5px 4px; font-size:11.5px}`，六项回到一行；窄屏兜底换行而不是裁掉
+- `setVidSubmode('talk')` 直接返回：说话镜头不走视频页表单链路（它自己提交 `/api/dh/lip`），所以不排舞台预览、不调底座匹配；`video_submode` 在 payload 里把 `talk` 归一成 `standard`，万一在这页点了「开始生成」也不会把未知子模式递给引擎
+- 说话镜头原来那个独立弹层（`#shotModalBox`）整段删掉，入口只剩子模式标签；`shotOpen()` 改为切到该标签，`shotPlanPaint()` 负责切回来时把上次读数补上而不重跑接口
+- **资产库里加 RefMod 区块**（`#astRefmod`，跨整行）：模块名 / concept / dtype / 描述 + 挑选素材 + 编译，下面直接列已编译模块（名字、concept、大小、dtype、时间、删除）。编译接口仍是 `/api/refmod`，列表 `/api/refmods`，删除 `/api/refmods/{name}`；进资产库页时自动刷一次
+- RefMod 的编译表单原来是写死读 `mdlRm*` 那组 id，现在抽成 `REFMOD_FORMS` 两份（模型体检 `mdl` / 资产库 `ast`）+ `refmodForm(key)`，`buildRefMod(form)`、`watchRefmodBuild(form)` 都带表单键，两处共用一套逻辑；`renderRefModItems()` 同时更新两处的「已选 N 个素材」
+- 校验：`pytest tests/unit` 全绿；8 块内联 JS 过 `node --check`（`inline blocks=8 errors=0`）；接口实测「普通 jpg + ref.wav」→ `/api/dh/lip/check` 回 `frames=90 / 3.75s / 736×736 / 1:1 / custom_file`，冲突只有 4 条 info（底座默认、w4a8 推断、pika LoRA、pika 6 步曲线）；页面实测页签只剩 `角色替换 / H3生视频 / H3生图片 / 资产库`，子模式条 6 项一行排开且「说话镜头」可点开、面板读数正常，资产库 RefMod 区块正常渲染
+- 未覆盖：没跑真渲染（按规矩跑片前先问）。`#pane-dh` 的代码仍在（约 500 行 HTML + 900 行 JS），只是不可达
+- 回滚：`web\index.html.bak-20261220-v01516`、`app\lipsync.py.bak-20261220-v01516`
+
+## 0.15.15 · 2026-12-20
+
+- 数字人页三栏改 `320px minmax(0,780px) minmax(380px,1fr)`。原来固定 `300/780/380`，1552 的容器里三栏只占 1488，右边空 64px，看着左沉右空；现在右栏吃掉余量（1600 宽下实算 320/780/424），左右边界都贴到容器，中栏仍封顶 780 不拉宽
+- `app/lipsync.py` 的 `build()` 增加 `lora_mode` 透传：接口直调时可以传 `off` 关掉自动挂的 LoRA，做「底座裸跑 + 指定步数/采样器」的对比跑片。页面上不暴露这个字段（取样仍由用户定，工具不替人挑流派）
+- 真跑两条验证通路（同一造型档、同一音频 3.28s / 90 帧 / 736×736）：
+  - A 默认档（pika 6 步 / lcm / 7 点蒸馏曲线）：48s 出片，采样段 43s
+  - B 裸跑档（不挂 LoRA / euler / 25 步）：100s 出片，采样段 ~85s，约 2 倍耗时
+  - 两条都 `rc=0`、时长帧数对齐、成片落 `outputs/videos/`
+- 结论：链路侧（音频驱动口型、帧数吸附、出片）通了；**口型质量这条没验成** —— 临时联调档的主静帧取自冒烟片，画面是雨夜街景人物背身，没有正脸，6 步与 25 步的差别无从比较。要比口型得换一条有正脸的形象档
+- 校验：`compileall` 通过；8 块内联 JS `node --check` 全过；三栏 DOM 实测 `320/780/424`、容器 1552 无横向溢出；两次跑片 `/api/task` 全程 `running` 正常收尾
+- 回滚：`app\settings.py.bak-20261220-v01515`、`pyproject.toml.bak-20261220-v01515`、`web\index.html.bak-20261220-v01515`、`app\lipsync.py.bak-20261220-v01514c`、`CHANGELOG.md.bak-20261220-v01514`
+
+## 0.15.14 · 2026-12-20
+
+- **数字人第 3 步「口型合成」按「只吃外部音频」定口径**：工具自己不产音频，拉一条音频进来，用形象档主静帧当首帧、按这条音频对口型出 mp4。原先占位的 `/easy/submit` + `/easy/query` 外部口型服务设计整条删掉，改为走本地引擎的 `--audio`
+- 新增 `app/lipsync.py`（领域层）：`frames_for()` 把音频时长**向上**吸到 `17k+5` 帧网格（`FPS=24`，`FRAME_FLOOR=5`，`FRAME_STEP=17`，`FRAME_MAX=515`≈21.46s），只加不减，不切尾字；`audio_of()` 支持三种音源 —— 本地路径 `audio`、资产 id `audio_asset`、形象档自带参考音 `use_ref`；`_avatar()` 取形象档主静帧与档名；`_aspect()` 按静帧实际比例给 1:1 / 9:16 / 16:9
+- 请求组装：`first_frame` 与 `ref_image` 都挂主静帧、`audio_mode="custom_file"`、`audio_file` 给音频绝对路径、`seconds=frames/24`。提示词默认一句「`<Picture 1>` 里的人物正面面对镜头说话，口型与音轨逐字对齐…」，可覆盖
+- `build()` 会带 `warns`：超过 21.5s 提示分窗跑；帧数比音频多出 0.5s 以上提示尾部静音
+- 新增 `app/api/lipsync_api.py` 三条路由：`POST /api/dh/lip/check`（组装 + `runner.prepare` 干跑，回 frames / aspect / effective / conflicts，**不渲染**）、`POST /api/dh/lip`（组装 + `submit_video`，忙则 409）、`GET /api/dh/lip/audio`（带音轨的资产 + 形象档参考音清单）。`app/main.py` 挂上
+- 前端第 3 步整块重写：形象档下拉 → 音频条（本地文件 / 资产库二选一，带 `<audio>` 试听）→ 画幅 / 像素档 / 种子 → 提示词 → 计划行 → 「检查参数」「开始口型合成」→ 成片卡。删掉帧率 25/30、背景、人像裁剪、输出命名这些假控件（引擎固定 24fps，输出名由 `launcher.prepare_video` 自动生成）。出片后自动 `done[3]` 并跳到第 4 步
+- 左栏步骤③副标题与产物链文案改为「拉一条音频 → 对口型出片」；右栏「接口进度」把配音一项写成 `配音（外部音频）→ 拉到音频即可`
+- 产物链与左栏步骤的状态改按「当前选中的形象档」反推：第 3 步能选到某个档就说明它在库里，①形象入档直接算完成、链上显示「档名 / N 帧 · 带参考音」，不会因为本轮没重新入档就一直挂「未入档」。换档下拉带 `onchange`，换完清掉上一次的检查结果
+- 顺手修掉一个通用坑：`#dhLipPlan` 这类脚本实时写的一行读数会被全局「长提示折叠成 ⓘ 说明」逻辑吃掉（检查完那行结果整行消失）。把 `dhLipPlan` 加进 `tidyLabels()` 的一行读数白名单，读数固定原样显示
+- 校验：`compileall` 三个 py 通过；8 块内联 JS 过 `node --check`；建临时形象档（3.28s 源片、0.5s 间隔、512px）→ 7 帧 + `ref.wav`，`/api/dh/lip/check` 回 `frames=90 / 3.75s / 736×736 / aspect 1:1 / audio_mode=custom_file`，冲突只有 4 条 info（底座默认、w4a8 推断、pika LoRA 自动挂、pika 6 步曲线）；UI 走真接口后计划行显示「帧数 90（3.75s）· 736×736 · 画幅 1:1 · 可提交」
+- 未覆盖：没跑真渲染（按规矩跑片前先问）。长音频（>21.5s）分窗对 `--audio` 的切片行为未实测
+- 回滚：`app\settings.py.bak-20261220-v01514`、`pyproject.toml.bak-20261220-v01514`、`CHANGELOG.md.bak-20261220-v01514`、`web\index.html.bak-20261220-v01514`、`app\main.py.bak-20261220-v01514`；新增文件直接删 `app\lipsync.py`、`app\api\lipsync_api.py`
+
+## 0.15.13 · 2026-12-20
+
+- **数字人第 1 步「形象入档」后端接通**：`app/avatar.py` + `app/api/avatar_api.py`，三条路由 —— `POST /api/avatar/train`（抽静帧 + 抽参考音 + 登记资产）、`POST /api/avatar/pick`（换主静帧）、`GET /api/avatar/list`（第 3 步下拉用）。全程只用工程已有的 ffmpeg 封装，没有引入新依赖、不加载任何模型
+- 抽帧口径：`-ss 起 -t 时长` 输入侧快进，`scale+crop` 按「画幅适配」出方图（默认居中裁成方，另有等比留黑边 / 只缩不裁），再走 `fps=1/间隔`，单次硬上限 240 帧。帧名 `frames/f_001.jpg`，按 1 秒一帧时 60 秒视频是 60 张、约 3 MB
+- 参考音：同区间抽 `ref.wav`（16k 单声道 pcm_s16le）。视频没音轨或勾了关就跳过，不报错
+- 落盘 `outputs/avatar/<档名>/`：`frames/` + `ref.wav` + `meta.json`（原视频、坐标区间、参数、逐帧时间点、主静帧）。重名重跑先删旧 `frames/` 再抽，避免残留旧帧
+- 资产库新增第三类 **`avatar`（形象档）**：帧序列复用 `images`（上限放宽到 240），参考音复用 `audio`，另有 `avatar:{video, dir, pick, params}`。`assets._pick()` 的 audio 分支支持 avatar，所以形象档的 `ref.wav` 能直接当音源喂给口型；`expand_slots` 出图出音都已验过
+- 前端第 1 步接真调用：「开始入档」不再 disabled；拖拽/点选都能上传视频（`/api/upload` → `dhOnVideo`），自动填档名与「止」时刻；跑完显示帧网格 + 参考音播放器 + 原视频信息，**点帧设主静帧**（双击放大），成功即 `done[1]` 并跳到第 2 步。原「人脸检测阈值」字段删掉了——工具不猜人脸框，那是后面口型模型的活
+- 资产库页支持形象档：清单卡片显示「形象档 · N 帧 · 带参考音」（缩略图取主静帧）、类型筛选多一个「形象档」、详情页是只读的原料视图（原视频/抽帧参数/参考音/帧序列＋逐帧时间点／设为主静帧）。取料弹层也认形象档：选图给主静帧，选音给参考音
+- 校验：8 块内联 JS 过 `node --check`；`pytest tests/unit` 全绿；真视频联调（3.28s 片、0.5s 间隔、512px）→ 6 帧 + ref.wav，`avatar:` 资产落库，主静帧切换写回成功；资产库详情渲染 6 帧、类型筛选 4 项、第 3 步下拉列出形象档
+- 未接：第 2 步配音（`/v1/invoke`）、第 3 步口型（`/easy/submit` + `/easy/query`）。第 4/5 步等成片出来再说
+- 回滚：`app\settings.py.bak-20261220-v01513`、`pyproject.toml.bak-*`、`CHANGELOG.md.bak-*`、`web\index.html.bak-*`、`app\assets.py.bak-*`、`app\main.py.bak-*`
+
+## 0.15.12 · 2026-12-20
+
+- 新增第 5 个页签**数字人**（排在资产库之前，资产库仍是最后一个）：左栏竖排五步「形象入档 → 配音合成 → 口型合成 → 超分增强 → 成片导出」，点任一步中栏切到对应面板；右栏是产物链（随 `DH.done` 推进）+ 服务日志 + 要接的四个接口清单
+- 页面排版按预览稿落地：`300px / 780px / 380px` 三栏（中栏封顶 780，避免输入框被拉成一整屏宽），步骤用 `.dh-step` 的「当前 / 完成 / 待开始」三态，产物链 `.dh-ci` 的 `ok / run / wait` 三态都由 `DH.stage` 与 `DH.done` 推出来，不另存状态
+- **本版只落界面与流程状态，四个后端口一个都没接**：`POST /avatar/train`（入档）、`POST /v1/invoke`（音色克隆）、`POST /easy/submit` + `GET /easy/query`（口型合成）。每个阶段的按钮都是 `disabled`，按钮下方一条黄框写明缺哪个口，避免看着像能用
+- 配音素材与两个音色下拉直接读资产库的 `voice` 资产（`AST.items` 过滤 `kind==='voice' && audio.path`）：现在库里没有音色，所以显示空态。以后接 TTS 时不用再造一套音色目录，资产库就是音色的唯一来源
+- 页签隔离沿用资产库那套：`setTask()` 的页签循环加 `dh`、该页加 `dh-mode`（把共用的 `.p-mid` / `.p-tail` 藏掉、`#vidProPane` 单列化）、不挂舞台不跑预览、`saveLastSession` / `snapshotNow` 跳过 dh、右下角「开始生成」在 dh 页隐藏
+- 校验：8 块内联 JS 过 `node --check`；CDP 真页 —— `?p=dh` 直进后 `nav-dh` 高亮、`pane-dh` 显示、`pane-assets` 隐藏、`vidRootBtn` 隐藏、三栏实算 `300px 780px 380px`、5 个步骤节点、默认只显示 stage 1、产物链 5 项；`dhSetStage(3)` 后可见面板只剩 stage 3、当前步骤 em 转「当前」、产物链 `run` 落在第 3 项；`setTask('assets')` → `setTask('video')` 往返后 `dh-mode` 摘掉、`pane-video` 正常
+- 未覆盖：四个后端口的任何真实调用（本版不接）；形象档 `avatar:` 资产类型尚未加入 `assets.KINDS`（决定接入方式后再加）
+- 回滚：`app\settings.py.bak-20261220-v01512`、`pyproject.toml.bak-20261220-v01512`、`CHANGELOG.md.bak-20261220-v01512`、`web\index.html.bak-20261220-v01512`
+
+## 0.15.11 · 2026-12-20
+
+- 新增第 4 个页签**资产库**：人物（`char:`）与音色（`voice:`）两类实体入档，一条资产可以挂多张参考图，每张图标一个视图（单视/双视/三视/多视），以及默认视图、提示词片段、标签、备注。左中右三栏（检索+筛选 / 卡片网格 / 详情），缩略图 92px、点一下看大图、双击开灯箱（Esc 关），`?p=assets&ast=char:xxx` 可直链到某条。页签顺序按用户要求排在最后
+- 资产库是**引用语义**，不是拷贝：槽位里只记 `{ref, index}` 加一份路径快照，提交/预览时按引用现查资产当前的图。资产换图后，已排好的镜头下次跑片自动跟上；资产被删则退回快照路径，老镜头不会凭空失效
+- 三个生成页签都能从资产库取料：角色替换页给「用资产库角色图」（直接设为 Picture 1）与「追加资产图」（Picture 2..9）；H3生视频多参页给「从资产库选图」「选音色」（落进 9 图 / 3 视 / 3 音槽位）；H3生图片页给「从资产库选图」（落进 9 个参考图槽）。选材弹层挂 `body` 上，任何页签都能唤起，空格子状态直接给「去资产库新建」入口
+- 后端新增 `app/assets.py`（读写/upsert/删除/引用展开/input 目录枚举）与 6 条路由：`GET|PUT /api/assets`、`POST /api/assets/item`、`POST /api/assets/item/delete`、`POST /api/assets/resolve`、`GET /api/assets/files`。数据落 `data/assets.json`，路径统一走 `paths` 的 token 口径（`<IN>/xxx.png`），搬家不坏
+- `app/api/jobs.py` 的 `_flatten()` 出口加一层 `_resolve_refs()`：`ref_image` / `role_image` / `first_frame` / `last_frame` / `audio_file` 与 `ref_items` / `ref_images` / `extra_ref_images` 里的 `{ref,...}` 一律换成真路径；**纯字符串原样保留**（包括空串），行为与以前逐字节一致。`assets.ref_file(ref, index)` 决定取图还是取音（音色取 `audio`，人物取 `images[index]`）
+- 视图（单/双/三/多）只是**图上的标签**，工具不裁不拆：一张图就是一个槽位，双视三视由用户自己准备成品图，页面上的视图下拉仍可覆盖标签
+- 停服前先查 `/api/task` 的 `running`，走 `tools\start-tela.ps1` / `stop-tela.ps1`，不裸 `Stop-Process`
+- 校验：8 块内联 JS 全过 `node --check`；`py_compile` 通过；`_flatten` 单测三态（有效引用→展开、纯字符串→原样、资产不存在→丢格）；CDP 真实点击三页签入口各一次 —— 生视频多参落 `slot 0 / ref char:dama / index 0`、缩略图进 DOM、弹层自动关；音色弹层无资产时给空态与建仓入口；角色替换落 Picture 1 与 Picture 2；生图片落 `ref char:dama`；换图联动实测：把 `char:dama` 的图改成另一张后 `phAssetsLoad(true)` → 槽位路径与 payload 同刻切到新图，改回后复原
+- 未覆盖：真片跑一轮带引用的渲染（只验到 CLI 与 payload 形状）；音色资产的实机落位（库里暂无音色样本）
+- 回滚：`app\settings.py.bak-20261220-v01511`、`pyproject.toml.bak-20261220-v01511`、`CHANGELOG.md.bak-20261220-v01511`、`web\index.html.bak-20261220-v01511`、`app\api\jobs.py.bak-20261220-v01511`、`app\assets.py.bak-20261220-v01511`
+
 ## 0.15.10 · 2026-12-20
 
 - 模型体检补回「全选 / 全不选」功能包按钮。`toggleAllPkgs()` / `syncPkgAllBtn()` 两个函数和对应的 `mgrPkgAllBtn` 读取从 0.14.90 初始提交起就在仓里，但按钮节点从来没进过 DOM，于是 `syncPkgAllBtn()` 靠 `if (!btn) return` 空转、`toggleAllPkgs()` 全仓零调用 —— 6 个功能包只能一个个点。现在在表格上方右侧补一个 `.mm3-pkbar` 行放按钮，`mmPaintPacks()` 末尾调 `syncPkgAllBtn()`，勾选一变文案就跟着翻（勾齐显示「全不选」，否则「全选」）；顺带去掉 `toggleAllPkgs()` 里 `['swap','image','video']` 那个假兜底（列表为空时不再凭空写进三个不存在的包），空列表时按钮置灰

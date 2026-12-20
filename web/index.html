@@ -521,6 +521,10 @@
     color: var(--ph-text);
     box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
   }
+  /* 视频页子模式条现在有 6 项（…故事板 / 说话镜头），只在一条里放宽：
+     缩内边距与字号，真放不下就换行兜底，别像默认 .seg 那样直接裁掉最后一项 */
+  #vidSubSeg { gap: 3px; padding: 2px; flex-wrap: wrap; }
+  #vidSubSeg .seg-item { flex: 1 1 auto; min-width: 0; padding: 5px 4px; font-size: 11.5px; }
 
   /* 药丸组：多选/标签，可带删除叉 */
   .pill-row {
@@ -2983,6 +2987,115 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 
 .sw-stack{display:flex;flex-direction:column;gap:12px}
 .sw-pick-note{font-size:12px;color:var(--ink-3);line-height:1.5}
+
+/* ===== 说话镜头弹层（H3 页「相关素材」里的入口之一）：一张图 + 一条音频 ===== */
+.shot-row{display:flex;gap:8px;align-items:center;margin-bottom:9px}
+.shot-lbl{flex:0 0 auto;min-width:46px;white-space:nowrap;font-size:12px;color:var(--ink-3)}
+.shot-in{flex:1;min-width:0;height:30px;padding:0 9px;border:1px solid var(--line-2,var(--line));border-radius:8px;background:var(--surface);color:var(--ink);font-size:12px}
+select.shot-in{padding:0 6px}
+.shot-note{font-size:12px;color:var(--ink-3)}
+.shot-plan{margin-top:4px;padding:9px 11px;border-radius:10px;background:var(--ph-panel-soft);border:1px solid var(--line);font-size:12px;line-height:1.7;white-space:pre-wrap;color:var(--ink-2)}
+.shot-out{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--ph-panel-soft);border:1px solid var(--line);font-size:12px;line-height:1.7}
+.shot-out video{width:100%;border-radius:8px;margin-top:6px}
+/* ===== 资产库里的 RefMod 区块 =====
+   左边一列编译表单（固定宽），右边已编译模块铺成多列，别让右半边空着 */
+#astRefmod .ast-rm-body{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+.ast-rm-form{display:flex;flex-direction:column;gap:8px}
+.ast-rm-form .ast-input{max-width:none!important;width:100%}
+.ast-rm-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ast-rm-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ast-rm-list{margin-top:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:8px;align-content:start}
+.ast-rm-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 11px;border-radius:9px;background:var(--ph-panel-soft);border:1px solid var(--ph-hairline)}
+.ast-rm-item .mono{font-size:12px}
+.ast-rm-nm{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ast-rm-sub{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;opacity:.66}
+.ast-rm-item .ast-rm-del{height:24px;padding:0 9px;font-size:11px}
+.ast-rm-empty{grid-column:1/-1;padding:26px 22px;text-align:center;font-size:12px;color:var(--ph-text-dim);border:1px dashed var(--ph-hairline-strong);border-radius:10px}
+.ast-rm-empty .t{font-size:13px;color:var(--ph-text);opacity:.8;margin-bottom:6px}
+.ast-rm-empty .s{opacity:.7;line-height:1.7}
+@media (max-width:1100px){#astRefmod .ast-rm-body{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== 资产库（第 4 个页签，全局一层，四个页签共用）=====
+   引用语义：资产里存的是 input/ 下的图/音，槽位里只存 {ref}，删资产不动文件。 */
+.ast-wrap{display:grid;grid-template-columns:300px minmax(0,1fr) 392px;gap:14px;align-items:stretch}
+@media (max-width:1560px){.ast-wrap{grid-template-columns:264px minmax(0,1fr) 356px}}
+@media (max-width:1280px){.ast-wrap{grid-template-columns:minmax(0,1fr);}}
+/* 三列等高：卡片自己撑满列高，底边对齐，中间不留断层 */
+.ast-card{background:var(--ph-panel);border:1px solid var(--ph-hairline);border-radius:var(--ph-radius);padding:14px;color:var(--ph-text);display:flex;flex-direction:column;min-width:0}
+.ast-card h4{margin:0 0 10px;font-size:13px;color:inherit;opacity:.72;font-weight:600}
+/* 左栏：筛选 / 新建 / 统计按组排，按钮等分撑满，别左齐右空 */
+.ast-side{display:flex;flex-direction:column;gap:10px;padding-bottom:2px}
+.ast-new-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ast-new-row .ast-btn{width:100%}
+/* 中栏：清单区吃掉剩余高度，缩略图网格自适应多列 */
+#astGrid{flex:1;align-content:start}
+.ast-grid-empty{align-content:center}
+/* 右栏：详情撑满，空态居中而不是贴顶一小块 */
+#astDetail{min-height:240px}
+#astDetail .ast-empty{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:180px;text-align:left}
+.ast-input{width:100%;height:32px;padding:0 10px;border:1px solid var(--ph-hairline-strong);border-radius:8px;background:var(--ph-panel);color:var(--ph-text);font-size:13px;outline:none}
+.ast-input:focus{border-color:var(--ph-accent);box-shadow:0 0 0 3px var(--ph-accent-wash)}
+.ast-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0}
+.ast-seg button{height:28px;padding:0;font-size:12px;border:1px solid var(--ph-hairline-strong);background:var(--ph-panel-soft);color:inherit;opacity:.8;cursor:pointer}
+.ast-seg button.on{background:var(--ph-accent-wash);border-color:var(--ph-accent-edge);color:var(--ph-accent)}
+.ast-btn{height:30px;padding:0 12px;font-size:12px;border:1px solid var(--ph-hairline-strong);background:var(--ph-panel);color:var(--ph-text);cursor:pointer}
+.ast-btn:hover{border-color:var(--ph-accent-edge);color:var(--ph-accent)}
+.ast-btn.primary{background:var(--ph-accent);border-color:var(--ph-accent);color:#fff}
+.ast-btn.primary:hover{background:var(--ph-accent-press);color:#fff}
+.ast-btn.danger{color:var(--ph-stop);border-color:var(--ph-stop-edge)}
+.ast-stat{display:flex;justify-content:space-between;font-size:12px;color:inherit;opacity:.66;padding:7px 0 0;border-top:1px dashed var(--ph-hairline)}
+.ast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px}
+.ast-item{border:1px solid var(--ph-hairline);background:var(--ph-panel);cursor:pointer;overflow:hidden;border-radius:10px}
+.ast-item:hover{border-color:var(--ph-accent-edge)}
+.ast-item.on{border-color:var(--ph-accent);box-shadow:0 0 0 2px var(--ph-accent-tint)}
+.ast-th{height:118px;background:var(--ph-panel-soft);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ast-th img{width:100%;height:100%;object-fit:cover;display:block}
+.ast-th .ph{font-size:12px;color:inherit;opacity:.55}
+.ast-meta{padding:7px 9px}
+.ast-name{font-size:13px;color:var(--ph-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ast-sub{font-size:11px;color:inherit;opacity:.72;margin-top:3px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.ast-chip{display:inline-block;padding:1px 6px;font-size:11px;border:1px solid var(--ph-hairline-strong);color:var(--ph-text-mid);border-radius:999px}
+.ast-chip.k-char{color:var(--ph-accent);border-color:var(--ph-accent-edge);background:var(--ph-accent-wash)}
+.ast-chip.k-voice{color:var(--ph-ok);border-color:var(--ph-ok-edge);background:var(--ph-ok-wash)}
+.ast-empty{padding:28px;text-align:center;color:inherit;opacity:.6;font-size:13px;border:1px dashed var(--ph-hairline-strong);border-radius:10px}
+#astDetail .ast-empty{text-align:left}
+#astDetail .ast-empty .t{font-size:14px;opacity:.9;margin-bottom:8px}
+#astDetail .ast-empty .s{font-size:12px;line-height:1.8;opacity:.8}
+.ast-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0 10px}
+.ast-img{border:1px solid var(--ph-hairline);border-radius:8px;overflow:hidden;background:var(--ph-panel-soft)}
+.ast-img .b{height:96px;display:flex;align-items:center;justify-content:center}
+.ast-img img{width:100%;height:100%;object-fit:cover;display:block}
+.ast-img .o{padding:5px;display:flex;flex-direction:column;gap:4px}
+.ast-img select{width:100%;height:24px;font-size:11px;border:1px solid var(--ph-hairline-strong);background:var(--ph-panel);color:var(--ph-text)}
+.ast-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.ast-row label{font-size:12px;color:inherit;opacity:.66;min-width:44px;flex:0 0 auto;white-space:nowrap}
+.ast-lb{position:fixed;inset:0;background:rgba(15,23,42,.82);display:none;align-items:center;justify-content:center;z-index:9999;padding:32px}
+.ast-lb.on{display:flex}
+.ast-lb img{max-width:92vw;max-height:78vh;object-fit:contain;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+.ast-lb .cap{position:absolute;bottom:24px;left:0;right:0;text-align:center;color:#E5E7EB;font-size:12px}
+/* 资产库整页模式：中间舞台与右侧尾部卡片是三个生成页签共用的，资产库这页要整幅铺开 */
+html.ast-mode #vidProPane { grid-template-columns: minmax(0, 1fr); }
+html.ast-mode #vidProPane > .p-mid,
+html.ast-mode #vidProPane > .p-tail { display: none; }
+/* 三个生成页签里的「从资产库选」入口 */
+.ast-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.ast-inline .btn{height:26px;padding:0 10px;font-size:12px}
+.ast-inline-tip{color:inherit;opacity:.55;font-size:11px;line-height:1.4}
+/* 选材弹层：挂在 body 上，任何页签都能唤起 */
+.ast-mask{position:fixed;inset:0;background:rgba(9,12,20,.76);backdrop-filter:blur(2px);z-index:9500;display:flex;align-items:center;justify-content:center;padding:36px}
+.ast-mask.hidden{display:none}
+.ast-pick{background:var(--ph-panel,#fff);border:1px solid var(--ph-hairline-strong,#404654);border-radius:14px;width:min(92vw,860px);max-height:78vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 28px 80px rgba(0,0,0,.55);color:var(--ph-text,inherit)}
+.ast-pick-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ph-hairline,#EEF0F3);font-size:13px;font-weight:600}
+.ast-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px;padding:14px;overflow:auto}
+.ast-pick-item{border:1px solid var(--ph-hairline,#E5E7EB);border-radius:10px;overflow:hidden;cursor:pointer;background:var(--ph-panel-soft,#F8FAFC);transition:border-color .12s,transform .12s}
+.ast-pick-item:hover{border-color:var(--ph-accent-edge,#2563EB);transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.ast-pick-item .ast-th{height:96px}
+.ast-pick-item .ast-th img{object-fit:contain;background:rgba(0,0,0,.25)}
+.ast-pick-item .ast-meta{padding:6px 8px;color:inherit;opacity:.9}
+.ast-pick-item .ast-name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ast-pick-item .ast-sub{display:flex;gap:6px;font-size:11px;opacity:.6;margin-top:2px}
+
+
 </style>
 
 </head>
@@ -2992,7 +3105,7 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.10</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.18</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3019,6 +3132,12 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
     class="task-tab"
     title="H3生图片"
     onclick="setTask('image')">H3生图片</button>
+    <button
+    type="button"
+    id="nav-assets"
+    class="task-tab"
+    title="资产库：人物与音色档案，四个页签共用"
+    onclick="setTask('assets')">资产库</button>
   </nav>
 
   <div class="top-r">
@@ -3328,6 +3447,11 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
     data-val="shots"
     onclick="setVidSubmode('shots')"
     title="故事板连拍：每镜独立提示词 / 时长 / 种子，可链式接下一镜">故事板</button>
+            <button
+    class="seg-item"
+    data-val="talk"
+    onclick="setVidSubmode('talk')"
+    title="说话镜头：一张图 + 一条音频 → 会说话的一条镜头；口型跟着你给的音频走，工具自己不产音频">说话镜头</button>
           </div>
 
           <!-- 文生 / 参考图：一个投放口就够 -->
@@ -3343,6 +3467,11 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
           <!-- 多参：九个图槽 + 一段可选的生效范围细调 -->
           <div id="vid-multi-box" class="hidden">
             <div class="mref-panel" id="pVidMultiSlots"></div>
+            <div class="ast-inline">
+              <button type="button" class="btn btn-sm" onclick="phPickTo('vidRef')">从资产库选图</button>
+              <button type="button" class="btn btn-sm" onclick="phPickTo('vidAud')">选音色</button>
+              <span class="ast-inline-tip">引用资产：资产换图后，已排好的镜头下次跑片自动跟上</span>
+            </div>
             <details id="vidAssetScopeBox" class="sv-scope">
               <summary class="sub sv-scope-sum">素材生效范围（可选）：某几张图只用于某几窗、音频只取一段</summary>
               <div class="g3 sv-mt7">
@@ -3511,6 +3640,41 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
             <div class="hint sv-mt6">每镜各有自己的提示词；秒数与帧数二选一（填了帧数就按帧数算，自动对齐到 17k+5）。整段按镜序渲染、自动接上一镜末帧，总帧数是各镜之和。若同时用了首尾帧，两套接续方式由引擎自行取舍。</div>
           </div>
 
+          <!-- 说话镜头：一张图 + 一条音频 → 会说话的镜头。只驱动口型，工具不产音频 -->
+          <div id="vid-talk-box" class="hidden">
+            <div class="shot-row">
+              <div class="shot-lbl">形象图</div>
+              <input id="shotImgName" class="shot-in mono" readonly placeholder="还没选图（png / jpg / webp）"/>
+              <button class="btn btn-sm" type="button" onclick="pickFile('shotImage')">本地文件</button>
+              <button class="btn btn-sm" type="button" onclick="phPickOpen('image', shotTakeImage)">资产库</button>
+            </div>
+            <div class="shot-row">
+              <div class="shot-lbl">音频</div>
+              <input id="shotAudName" class="shot-in mono" readonly placeholder="还没选音频（wav / mp3 / m4a / flac / ogg）"/>
+              <button class="btn btn-sm" type="button" onclick="pickFile('shotAudio')">本地文件</button>
+              <button class="btn btn-sm" type="button" onclick="phPickOpen('audio', shotTakeAudio)">资产库</button>
+            </div>
+            <div class="shot-row">
+              <div class="shot-lbl">画幅</div>
+              <select id="shotAspect" class="shot-in">
+                <option value="">跟图（按图的真实比例）</option>
+                <option value="1:1">1:1</option>
+                <option value="16:9">16:9</option>
+                <option value="9:16">9:16</option>
+                <option value="4:3">4:3</option>
+                <option value="3:4">3:4</option>
+              </select>
+              <div class="shot-lbl">对齐音频</div>
+              <div id="shotSecs" class="mono shot-note">—</div>
+            </div>
+            <div id="shotPlan" class="shot-plan mono">选了图与音频后点「检查」，先看帧数、尺寸、能不能提交。</div>
+            <div class="shot-row" style="margin-top:9px;margin-bottom:0">
+              <button class="btn btn-sm" id="shotChkBtn" type="button" onclick="shotCheck()" title="先算帧数、尺寸与冲突，不占任务槽">检查</button>
+              <button class="btn btn-sm btn-blue" id="shotRunBtn" type="button" onclick="shotSubmit()" title="音频多长就照多长开口，帧数向上吸到 17k+5，尾巴静音不切字">出片</button>
+            </div>
+            <div id="shotOut" class="shot-out hidden"></div>
+          </div>
+
           <!-- 正向提示词 -->
           <div>
             <div class="lbl">
@@ -3575,7 +3739,94 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 
     </div>
 
-    <!-- 角色替换页签 -->
+    <div id="pane-assets" class="stack hidden">
+      <div class="ast-wrap">
+        <div class="ast-card">
+          <h4>资产库 · 全局一层</h4>
+          <div class="ast-side">
+            <input id="astQ" class="ast-input" placeholder="搜名字 / 标签 / id" oninput="phAssetsFilter()">
+            <div class="ast-seg" id="astKindSeg">
+              <button type="button" class="on" data-k="" onclick="phAssetsKind('')">全部</button>
+              <button type="button" data-k="char" onclick="phAssetsKind('char')">人物</button>
+              <button type="button" data-k="voice" onclick="phAssetsKind('voice')">音色</button>
+              <button type="button" data-k="avatar" onclick="phAssetsKind('avatar')">形象档</button>
+            </div>
+            <div class="ast-new-row">
+              <button type="button" class="ast-btn primary" onclick="phAssetNew('char')">+ 新建人物</button>
+              <button type="button" class="ast-btn" onclick="phAssetNew('voice')">+ 新建音色</button>
+            </div>
+            <div>
+              <div class="ast-stat"><span>当前列出</span><span id="astCount">0 条</span></div>
+              <div class="ast-stat" style="border-top:0"><span>库内合计</span><span id="astTotal">0 条</span></div>
+            </div>
+          </div>
+          <p class="sw-pick-note" style="margin:12px 0 0">资产是引用，不是拷贝：删资产不动 input/ 里的文件。这里登记一次，四个页签都能引用。</p>
+        </div>
+
+        <div class="ast-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h4 style="margin:0">资产清单</h4>
+            <button type="button" class="ast-btn" onclick="phAssetsLoad(true)">刷新</button>
+          </div>
+          <div id="astGrid" class="ast-grid"></div>
+        </div>
+
+        <div class="ast-card" id="astDetail">
+          <div class="ast-empty"><div class="t">从左边挑一条资产</div><div class="s">选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走左侧两个按钮。</div></div>
+        </div>
+
+        <div class="ast-card" id="astRefmod" style="grid-column:1/-1">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <h4 style="margin:0">RefMod 潜空间模块</h4>
+            <button type="button" class="ast-btn" onclick="astRmLoad(true)">刷新</button>
+          </div>
+          <p class="sw-pick-note" style="margin:0 0 12px">把参考素材预编译成 .safetensors，用时装 --refmod。这里管三件事：编译、列表、删除；编译完在视频页/角色替换页/生图页的 RefMod 挂载里勾选使用。</p>
+          <div class="ast-rm-body">
+            <div class="ast-rm-form">
+              <input id="astRmName" class="ast-input" placeholder="模块名，例如 hero_v1">
+              <div class="ast-rm-pair">
+                <select id="astRmConcept" class="ast-input">
+                  <option value="character" selected>character 角色</option>
+                  <option value="object">object 物体</option>
+                  <option value="scene">scene 场景</option>
+                  <option value="motion">motion 动作</option>
+                  <option value="audio">audio 音频</option>
+                </select>
+                <select id="astRmDtype" class="ast-input">
+                  <option value="bf16" selected>bf16</option>
+                  <option value="f16">f16</option>
+                  <option value="f32">f32</option>
+                </select>
+              </div>
+              <input id="astRmDesc" class="ast-input" placeholder="描述，例如 红披风女将，短发">
+              <div class="ast-rm-acts">
+                <button type="button" class="ast-btn" onclick="pickFile('refmodItems')">挑选素材</button>
+                <button type="button" class="ast-btn" onclick="window.__refmodItems=[];renderRefModItems()">清空素材</button>
+              </div>
+              <span class="mono" id="astRmItems" style="font-size:12px;color:var(--ph-text-dim)">未选择</span>
+              <div class="ast-rm-acts">
+                <button type="button" class="ast-btn primary" onclick="astRmBuild()">编译 RefMod</button>
+                <span class="mono" id="astRmStatus" style="font-size:12px"></span>
+              </div>
+            </div>
+            <div>
+              <div class="ast-row" style="gap:10px;margin:0 0 8px">
+                <span style="font-size:12px;opacity:.66">已编译模块</span>
+                <span class="mono" id="astRmCount" style="font-size:12px;opacity:.6"></span>
+              </div>
+              <div id="astRmList" class="ast-rm-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <input type="file" id="astFilePick" class="hidden" multiple onchange="phAssetAddFiles(this)">
+      <div id="astLb" class="ast-lb" onclick="phAssetLbClose()">
+        <img id="astLbImg" src="" alt="">
+        <div class="cap" id="astLbCap"></div>
+      </div>
+    </div>
+
     <div id="pane-swap" class="stack">
 <section class="card" id="swpCol1">
         <div class="pipe-hd">
@@ -3694,9 +3945,16 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
               <div class="sw-drop-title">原动作视频 &lt;Video 1&gt;</div>
             </div>
           </div>
+          <div class="ast-inline">
+            <button type="button" class="btn btn-sm" onclick="phPickTo('swapRole')">用资产库角色图</button>
+            <span class="ast-inline-tip">直接把资产里的人物图设为 Picture 1</span>
+          </div>
           <div class="sw-field">
             <div class="lbl">追加服装 / 道具 / 场景参考图（可选 &lt;Picture 2..9&gt;，点格上传或拖入）</div>
             <div class="mref-panel" id="pSwapExtraSlots"></div>
+            <div class="ast-inline">
+              <button type="button" class="btn btn-sm" onclick="phPickTo('swapExtra')">追加资产图</button>
+            </div>
           </div>
           <div id="swpPinsWrapBox" class="sw-pair hidden">
             <div class="sw-field">
@@ -3849,6 +4107,9 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
         </div>
         <div class="sw-body">
           <div class="mref-panel" id="pImgRefSlots"></div>
+          <div class="ast-inline">
+            <button type="button" class="btn btn-sm" onclick="phPickTo('imgRef')">从资产库选图</button>
+          </div>
           <div class="lbl im-lbl-tight">画面描述 / 提示词（可用 &lt;Picture 1..9&gt; 指代上面各格）</div>
           <textarea
     id="imgPromptInp"
@@ -6495,6 +6756,8 @@ window.__refmodItems = [];
 function renderRefModItems(){
   const hint = document.getElementById('rmItemsHint');
   if(hint) hint.textContent = window.__refmodItems.length ? (window.__refmodItems.length + ' 个素材已选') : '未选择';
+  const ast = document.getElementById('astRmItems');
+  if(ast) ast.textContent = window.__refmodItems.length ? (window.__refmodItems.length + ' 个素材已选') : '未选择';
 }
 window.__refmodCache = [];
 window.__refmodSel = { video: {}, swap: {}, image: {} };
@@ -6571,6 +6834,109 @@ async function deleteRefmod(name){
   }catch(e){ appToast(e.message); }
 }
 
+/* ===== 说话镜头：一张图 + 一条音频（原数字人第 3 步，收进 H3 页「相关素材」）=====
+   口径没变：图就是你给的这一张，音频拉什么就照什么开口，工具自己不产音频。 */
+const SHOT = { imgPath:'', imgName:'', imgUrl:'', audPath:'', audName:'', audUrl:'', plan:null };
+
+function shotOpen(){
+  /* 入口就是「相关素材」子模式条上的「说话镜头」标签 */
+  if (typeof setVidSubmode === 'function') setVidSubmode('talk');
+}
+
+function shotRenderNames(){
+  const i = document.getElementById('shotImgName');
+  const a = document.getElementById('shotAudName');
+  if(i) i.value = SHOT.imgPath ? (SHOT.imgName || SHOT.imgPath) : '';
+  if(a) a.value = SHOT.audPath ? (SHOT.audName || SHOT.audPath) : '';
+}
+
+function shotTakeImage(row){
+  if(!row || !row.path) return;
+  SHOT.imgPath = row.path; SHOT.imgName = row.name || row.path; SHOT.imgUrl = row.url || '';
+  shotRenderNames(); shotCheck();
+}
+function shotTakeAudio(row){
+  if(!row || !row.path) return;
+  SHOT.audPath = row.path; SHOT.audName = row.name || row.path; SHOT.audUrl = row.url || '';
+  shotRenderNames(); shotCheck();
+}
+function shotTakeUpload(target, d){
+  if(target === 'shotImage'){
+    SHOT.imgPath = d.path; SHOT.imgName = d.orig_name || d.path; SHOT.imgUrl = d.url || '';
+  }else{
+    SHOT.audPath = d.path; SHOT.audName = d.orig_name || d.path; SHOT.audUrl = d.url || '';
+  }
+  shotRenderNames(); shotCheck();
+}
+
+function shotPayload(){
+  const p = { image: SHOT.imgPath, audio: SHOT.audPath };
+  const asp = (document.getElementById('shotAspect') || {}).value || '';
+  if(asp) p.aspect = asp;
+  return p;
+}
+
+function shotPlanText(plan, head){
+  const eff = plan.effective || {};
+  const w = eff.width || '—', h = eff.height || '—';
+  const secs = Number((plan.audio || {}).seconds || 0);
+  const lines = [head || '可以提交'];
+  lines.push('帧数 ' + plan.frames + ' 帧（' + (plan.frames / 24).toFixed(2) + 's）· ' + w + '×' + h + ' · 画幅 ' + plan.aspect);
+  lines.push('音频 ' + ((plan.audio || {}).name || '—') + '（' + secs + 's）');
+  (plan.warns || []).forEach(t => lines.push('提示：' + t));
+  (plan.conflicts || []).forEach(c => lines.push((c.level === 'error' ? '冲突：' : '建议：') + c.message));
+  return lines.join('\n');
+}
+
+/* 把上一次的检查结果重新画到面板上（切回「说话镜头」标签时不重跑接口） */
+function shotPlanPaint(){
+  const box = document.getElementById('shotPlan');
+  if(!box || !SHOT.plan) return;
+  box.textContent = shotPlanText(SHOT.plan);
+  const secs = document.getElementById('shotSecs');
+  if(secs) secs.textContent = (Number((SHOT.plan.audio || {}).seconds || 0)) + 's → ' + SHOT.plan.frames + ' 帧';
+}
+
+async function shotCheck(){
+  const box = document.getElementById('shotPlan');
+  if(!box) return false;
+  if(!SHOT.imgPath){ box.textContent = '先选一张图（本地文件或资产库）。'; return false; }
+  if(!SHOT.audPath){ box.textContent = '先拉一条音频进来（本地文件或资产库）。'; return false; }
+  box.textContent = '正在算帧数与尺寸…';
+  try{
+    const r = await apiJson('/api/dh/lip/check', { method:'POST', body: JSON.stringify(shotPayload()) });
+    SHOT.plan = r;
+    shotPlanPaint();
+    return !(r.conflicts || []).some(c => c.level === 'error');
+  }catch(e){
+    box.textContent = '检查没过：' + e.message;
+    return false;
+  }
+}
+
+async function shotSubmit(){
+  const ok = await shotCheck();
+  if(!ok) return;
+  const btn = document.getElementById('shotRunBtn');
+  if(btn) btn.disabled = true;
+  try{
+    const r = await apiJson('/api/dh/lip', { method:'POST', body: JSON.stringify(shotPayload()) });
+    appToast('已提交：' + (r.title || r.out_name || ''));
+    const out = document.getElementById('shotOut');
+    if(out){
+      out.classList.remove('hidden');
+      out.innerHTML = '<div>已进队列：<span class="mono">' + esc(r.out_name || r.title || '') + '</span></div>'
+        + '<div style="color:var(--ink-3);margin-top:4px">跑完在队列/历史里看这条片子，文件落在 outputs/videos/</div>';
+    }
+  }catch(e){
+    const box = document.getElementById('shotPlan');
+    if(box) box.textContent = '提交失败：' + e.message;
+    appToast(e.message);
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+
 async function loadRefMods(manual){
   try{
     const r = await apiJson('/api/refmods');
@@ -6583,35 +6949,93 @@ async function loadRefMods(manual){
         ? items.map(it => '<div style="display:flex;gap:10px;padding:3px 0;flex-wrap:wrap;"><span class="mono">' + esc(it.filename) + '</span><span>' + esc(it.concept || '-') + '</span><span>' + esc(it.size_mb) + ' MB</span><span style="color:var(--ink-3)">' + esc(it.mtime) + '</span><span class="mono" style="color:var(--ink-3)">' + esc(it.dtype || '') + '</span></div>').join('')
         : '<span style="color:var(--ink-3)">还没有编译过 RefMod 模块</span>';
     }
+    astRmRender(items);
     if(manual) appToast('已刷新 RefMod 列表');
   }catch(e){ if(manual) appToast(e.message); }
 }
-async function buildRefMod(){
-  const name = (document.getElementById('mdlRmName')?.value || '').trim();
-  if(!name) return appToast('先填模块名');
+
+/* RefMod 表单在模型体检与资产库各有一份：按前缀取控件，别把两处写死成两套逻辑 */
+const REFMOD_FORMS = {
+  mdl: { name:'mdlRmName', concept:'mdlRmConcept', desc:'mdlRmDesc', dtype:'mdlRmDtype', status:'rmStatus' },
+  ast: { name:'astRmName', concept:'astRmConcept', desc:'astRmDesc', dtype:'astRmDtype', status:'astRmStatus' },
+};
+function refmodForm(key){
+  const f = REFMOD_FORMS[key || 'mdl'] || REFMOD_FORMS.mdl;
+  const val = id => (document.getElementById(id)?.value || '').trim();
+  return { key: key || 'mdl', status: document.getElementById(f.status),
+           name: val(f.name), concept: val(f.concept) || 'character',
+           desc: val(f.desc), dtype: val(f.dtype) || 'bf16' };
+}
+
+/* 资产库里的 RefMod 列表：编译、列表、删除就在这一块里闭环 */
+function astRmRender(items){
+  const box = document.getElementById('astRmList');
+  if(!box) return;
+          const rows = items || window.__refmodCache || [];
+  const cnt = document.getElementById('astRmCount');
+  if(cnt) cnt.textContent = rows.length ? rows.length + ' 个' : '';
+  if(!rows.length){
+    box.innerHTML = '<div class="ast-rm-empty"><div class="t">还没有编译过模块</div>'
+      + '<div class="s">左边填名字 → 挑选素材 → 点「编译 RefMod」；编译完的模块会列在这里，可随时删除。</div></div>';
+    return;
+  }
+  window.__refmodCache = rows;
+  box.innerHTML = rows.map(it => {
+    const fn = it.filename || it.name || '';
+    const nm = (it.name || fn).replace(/\.safetensors$/i, '');
+    return '<div class="ast-rm-item">'
+      + '<div class="ast-rm-nm" title="' + esc(fn) + '">' + esc(nm) + '</div>'
+      + '<button type="button" class="ast-btn danger ast-rm-del" onclick="deleteRefmod(\'' + esc(it.name || fn) + '\')">删除</button>'
+      + '<div class="ast-rm-sub">'
+      + '<span>' + esc(it.concept || '-') + '</span>'
+      + '<span>' + esc(it.size_mb != null ? it.size_mb + ' MB' : '') + '</span>'
+      + '<span class="mono">' + esc(it.dtype || '') + '</span>'
+      + '<span>' + esc(it.mtime || '') + '</span>'
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+async function astRmLoad(manual){
+  try{
+    const r = await apiJson('/api/refmods');
+    window.__refmodCache = (r && r.items) || [];
+    astRmRender(window.__refmodCache);
+    renderRefmodPickers();
+    if(manual) appToast('已刷新 RefMod 列表');
+  }catch(e){ if(manual) appToast(e.message); }
+}
+
+async function astRmBuild(){
+  return buildRefMod('ast');
+}
+
+async function buildRefMod(form){
+  const f = refmodForm(form);
+  if(!f.name) return appToast('先填模块名');
   if(!window.__refmodItems.length) return appToast('先选择参考素材');
-  const status = document.getElementById('rmStatus');
+  const status = f.status;
   if(status) status.textContent = '正在提交...';
   try{
     await apiJson('/api/refmod', { method:'POST', body: JSON.stringify({
-      name,
+      name: f.name,
       images: window.__refmodItems.slice(),
-      label: document.getElementById('mdlRmConcept')?.value || 'character',
-      concept: document.getElementById('mdlRmConcept')?.value || 'character',
-      description: (document.getElementById('mdlRmDesc')?.value || '').trim(),
-      dtype: document.getElementById('mdlRmDtype')?.value || 'bf16',
+      label: f.concept,
+      concept: f.concept,
+      description: f.desc,
+      dtype: f.dtype,
     })});
     if(status) status.textContent = '已提交，正在编译…';
     appToast('已提交 RefMod 编译任务');
-    watchRefmodBuild();
+    watchRefmodBuild(f.key);
   }catch(e){ if(status) status.textContent = '提交失败：' + e.message; appToast(e.message); }
 }
 
 /* RefMod 编译走的是它自己那条线程，不在渲染任务里：
    这里直接盯 /api/refmod/status，编完自动刷列表，别让人干等。 */
 let refmodWatchTimer = null;
-function watchRefmodBuild() {
-  const status = document.getElementById('rmStatus');
+function watchRefmodBuild(form) {
+  const status = document.getElementById((REFMOD_FORMS[form || 'mdl'] || REFMOD_FORMS.mdl).status);
   let polls = 0;
   let fails = 0;
   if (refmodWatchTimer) clearInterval(refmodWatchTimer);
@@ -6745,7 +7169,7 @@ async function loadStatus() {
       mgrPrec = appStatus.env?.doctor?.recommended_precision || 'int4';
       try {
         const _t = localStorage.getItem('pighoush_tela_task');
-        if (_t && ['swap', 'video', 'image'].indexOf(_t) >= 0) task = _t;
+        if (_t && ['swap', 'video', 'image', 'assets'].indexOf(_t) >= 0) task = _t;
       } catch (e) {}
       window._booted = true;
     }
@@ -7337,17 +7761,30 @@ function setTask(t) {
   /* 页签（角色替换 / H3生视频 / H3生图片）独立记忆：不依赖整份参数快照，
      刷新后 loadStatus 里读回，避免每次都要重新点 */
   try { localStorage.setItem('pighoush_tela_task', t); } catch (e) {}
-  ['swap', 'video', 'image'].forEach(k => {
-    document.getElementById('nav-' + k).classList.toggle('active', k === t);
-    document.getElementById('pane-' + k).classList.toggle('hidden', k !== t);
+  ['swap', 'video', 'image', 'assets'].forEach(k => {
+    const navEl = document.getElementById('nav-' + k);
+    if (navEl) navEl.classList.toggle('active', k === t);
+    const paneEl = document.getElementById('pane-' + k);
+    if (paneEl) paneEl.classList.toggle('hidden', k !== t);
     /* 尾部「视频参数」等卡片挂在 proTail 下，id 是 p-<页签>-tail；
        旧代码拼成 pane-<页签>-tail 永远取不到元素，结果角色替换那份一直露在别的页签上 */
     const tailEl = document.getElementById('p-' + k + '-tail');
     if (tailEl) tailEl.classList.toggle('hidden', k !== t);
   });
-  const ctas = { swap: '开始生成', video: '开始生成', image: '开始生成' };
+  const ctas = { swap: '开始生成', video: '开始生成', image: '开始生成', assets: '开始生成' };
   const rootBtn = document.getElementById('vidRootBtn');
-  if (rootBtn) rootBtn.textContent = ctas[t];
+  if (rootBtn) {
+    rootBtn.textContent = ctas[t];
+    // 资产库不是这三条生成线：右下角生成按钮在这页没有意义，藏起来免得误点
+    rootBtn.style.display = (t === 'assets') ? 'none' : '';
+  }
+  if (t === 'assets') {
+    // 资产库不挂舞台、不跑预览、不联动生成参数，只把清单拉一遍
+    document.documentElement.classList.add('ast-mode');
+    try { if (typeof window.__phAssetsOnShow === 'function') window.__phAssetsOnShow(); } catch (e) {}
+    return;
+  }
+  document.documentElement.classList.remove('ast-mode');
   mountStage();
   renderProRail();
   schedulePreview(true);
@@ -7511,9 +7948,9 @@ function resetSwapCustomPrompt() {
   appToast('指令拼接已恢复自动');
 }
 
-// 子模式分段条选中态 + 五个投放盒只留当前那个
+// 子模式分段条选中态 + 各投放盒只留当前那个
 function paintVideoSubmodeBoxes(sub) {
-  const boxes = { std: 'standard', multi: 'multiref', fl: 'fl2va', inp: 'inpaint', shots: 'shots' };
+  const boxes = { std: 'standard', multi: 'multiref', fl: 'fl2va', inp: 'inpaint', shots: 'shots', talk: 'talk' };
   document.querySelectorAll('#vidSubSeg .seg-item').forEach(b => b.classList.toggle('active', b.dataset.val === sub));
   for (const k of Object.keys(boxes)) {
     const el = document.getElementById('vid-' + k + '-box');
@@ -7551,6 +7988,12 @@ function setVidSubmode(sub) {
   state.video.submode = sub;
   paintVideoSubmodeBoxes(sub);
   if (sub === 'shots') renderShotsEditor();
+  /* 说话镜头不吃这条表单链路（它自己走 /api/dh/lip）：不排预览、不调底座，切过来只把上次的图音与读数补上 */
+  if (sub === 'talk') {
+    shotRenderNames();
+    if (SHOT.imgPath && SHOT.audPath && SHOT.plan) shotPlanPaint();
+    return;
+  }
   if (expertOverride) {
     refreshCompatibilitySelects();
     schedulePreview();
@@ -8934,6 +9377,8 @@ function clearImgMask(){
 
 /* 每个投放口收什么：口名 → accept。没登记的按图片收。 */
 const PICK_ACCEPTS = {
+  shotImage: 'image/*,.png,.jpg,.jpeg,.webp',
+  shotAudio: '.wav,.mp3,.m4a,.flac,.ogg,audio/*',
   pupSrc: 'video/*,image/*,.mp4,.mov,.mkv,.webm,.png,.jpg,.jpeg,.webp',
   swapVid: 'video/*',
   vidAudio: '.wav,.mp3,.m4a,.flac,.ogg,audio/*',
@@ -8995,6 +9440,8 @@ async function onFileInputChange(e) {
       } else if (filePickTarget === 'refmodItems') {
         window.__refmodItems.push(d.path);
         renderRefModItems();
+      } else if (filePickTarget === 'shotImage' || filePickTarget === 'shotAudio') {
+        shotTakeUpload(filePickTarget, d);
       } else {
         applyUploadedFile(filePickTarget, data);
       }
@@ -10473,7 +10920,7 @@ function swapPayload(forSubmit) {
     keyframe_until: keyframed ? Number(el('pSwapKeyframeUntil')?.value || 0.9) : 0.9,
     ref_mask: state.swap.maskPath,
     role_image: state.swap.rolePath || (forSubmit ? '' : '<role_image>'),
-    extra_ref_images: swapExtraSorted().map(x => x.path),
+    extra_ref_images: swapExtraSorted().map(astRefPath),
     refmods: refmodSpecs('swap'),
     guide_video: state.swap.vidPath || (forSubmit ? '' : '<guide_video>'),
     role_desc: state.swap.roleDesc,
@@ -10538,10 +10985,10 @@ function videoPayload() {
     prompt: state.video.prompt,
     prompt_neg: el('vidNegInp')?.value || '',
     keep_raw_prompt: el('vidKeepRawInp').checked,
-    video_submode: state.video.submode,
+    video_submode: state.video.submode === 'talk' ? 'standard' : state.video.submode,
     ref_image: state.video.singlePath,
     /* 参考槽全部随 --ref 下发（图 → 视频 → 音频），音频按槽位顺序成为 <Audio 1..3> */
-    ref_items: (state.video.multiItems || []).map(x => x.path),
+    ref_items: (state.video.multiItems || []).map(astRefPath),
     refmods: refmodSpecs('video'),
     first_frame: state.video.firstPath,
     last_frame: state.video.lastPath,
@@ -10616,7 +11063,7 @@ function imagePayload() {
     keep_raw_prompt: el('imgKeepRawInp').checked,
     aspect: state.image.aspect,
     megapixels: state.image.mp,
-    ref_images: imgRefSorted().map(x => x.path),
+    ref_images: imgRefSorted().map(astRefPath),
     refmods: refmodSpecs('image'),
     canvas: state.image.canvasPath || '',
     mask: maskSpecOf('img', state.image.maskPath),
@@ -13752,6 +14199,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (!window.__lastRestored || window.__lastSuppressed || window.__bpRestoring) return;
     try {
       const t = (typeof task !== 'undefined' ? task : 'video');
+      if (t === 'assets') return;   // 资产库没有生成参数，不参与页签快照
       localStorage.setItem(TAB_KEY(t), JSON.stringify(collectLastSession(t)));
       localStorage.setItem(TAB_PTR, t);
     } catch (e) {}
@@ -13782,6 +14230,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (!snapReady()) return false;
     try {
       const t = (typeof task !== 'undefined' ? task : 'video');
+      if (t === 'assets') return false; // 同上：资产库不写页签快照，也不能污染 TAB_PTR
       const snap = collectLastSession(t);
       // 内容没变就不写：savedAt 每次都不同，比对只用 fields + state
       const sig = JSON.stringify([snap.fields, snap.state || null]);
@@ -15587,6 +16036,540 @@ qcRefresh();
   setTimeout(boot, 1200);
   setInterval(function(){ ensureStage(); polishLogBar(); tidyLabels(); dropFillBtns(); reorderImgModelCard(); syncGroupsEntry(); syncBottomPad(); formatWinLongHint(); shortenImgNote(); ensureGalBatch(); }, 900);
 })();
+</script>
+
+<script>
+/* ===== 资产库（第 4 个页签）=====
+   档案在 data/assets.json，接口 /api/assets。槽位里存的是 {"ref":"char:大马"}，
+   提交前由后端 expand_slots() 展开成真路径 —— 所以删资产不动 input/ 里的文件，
+   换图也不影响已经排好的镜头。一张图一个槽：工具不裁图、不拆图，
+   双视/三视/多视是使用者自己出好的图，这里只给每张图挂一个视图标签。 */
+var AST = { items: [], kind: '', q: '', sel: '', draft: null, loaded: false };
+var AST_VIEWS = [['single', '单视图'], ['dual', '双视图'], ['triple', '三视图'], ['multi', '多视图']];
+
+function astViewsLabel(v) {
+  const hit = AST_VIEWS.find(x => x[0] === v);
+  return hit ? hit[1] : '未标视图';
+}
+
+/* 三类资产的叫法统一在这里改：人物 / 音色 / 形象档（数字人入档产物） */
+var AST_KIND_LABEL = { char: '人物', voice: '音色', avatar: '形象档' };
+function astKindLabel(k) { return AST_KIND_LABEL[k] || k || ''; }
+
+function phAssetsKind(k) {
+  AST.kind = k || '';
+  document.querySelectorAll('#astKindSeg button').forEach(b => {
+    b.classList.toggle('on', (b.dataset.k || '') === AST.kind);
+  });
+  phAssetsRender();
+}
+
+function phAssetsFilter() {
+  const el = document.getElementById('astQ');
+  AST.q = (el ? el.value : '').trim().toLowerCase();
+  phAssetsRender();
+}
+
+async function phAssetsLoad(force) {
+  if (AST.loaded && !force) return;
+  try {
+    const r = await fetch('/api/assets', { cache: 'no-store' });
+    const d = await r.json();
+    AST.items = d.items || [];
+    AST.loaded = true;
+    phAssetsRender();
+    try { astRefreshSlots(); } catch (e) {}
+    if (AST.sel) {
+      const one = AST.items.find(x => x.id === AST.sel);
+      if (one) phAssetDetail(one);
+    } else {
+      /* 直链：?p=assets&ast=char:dama 直接选中这条，方便分享与截图 */
+      let want = "";
+      try { want = new URLSearchParams(location.search).get("ast") || ""; } catch (e) {}
+      const hit = want ? AST.items.find(x => x.id === want) : null;
+      if (hit) { AST.sel = hit.id; phAssetsRender(); phAssetDetail(hit); }
+      else phAssetDetailEmpty();
+    }
+  } catch (e) {
+    appToast('资产库读取失败：' + e.message);
+  }
+}
+
+function astFiltered() {
+  const q = AST.q;
+  return AST.items.filter(it => {
+    if (AST.kind && it.kind !== AST.kind) return false;
+    if (!q) return true;
+    const hay = [it.name, it.id, it.snippet, (it.tags || []).join(' ')].join(' ').toLowerCase();
+    return hay.indexOf(q) >= 0;
+  });
+}
+
+function phAssetsRender() {
+  const grid = document.getElementById('astGrid');
+  if (!grid) return;
+  const list = astFiltered();
+  const c1 = document.getElementById('astCount');
+  const c2 = document.getElementById('astTotal');
+  if (c1) c1.textContent = list.length + ' 条';
+  if (c2) c2.textContent = AST.items.length + ' 条';
+  if (!list.length) {
+    grid.innerHTML = `<div class="ast-empty" style="grid-column:1/-1">${AST.items.length ? '没有匹配的资产' : '库还是空的：点左边「新建人物」开始登记'}</div>`;
+    return;
+  }
+  grid.innerHTML = list.map(it => {
+    const isAv = it.kind === 'avatar';
+    const pickAt = isAv ? Math.min((it.avatar && it.avatar.pick) || 0, (it.images || []).length - 1) : 0;
+    const first = (it.images || [])[pickAt >= 0 ? pickAt : 0] || null;
+    const thumb = first && first.url
+      ? `<img src="${esc(first.url)}" alt="" loading="lazy">`
+      : `<span class="ph">${it.kind === 'voice' ? '音色样本' : '还没有图'}</span>`;
+    const parts = [];
+    parts.push(`<span class="ast-chip k-${it.kind}">${astKindLabel(it.kind)}</span>`);
+    if (it.kind === 'char') parts.push(`<span>${(it.images || []).length} 图</span>`);
+    if (it.kind === 'avatar') parts.push(`<span>${(it.images || []).length} 帧</span>`);
+    if (first && first.views && !isAv) parts.push(`<span>${astViewsLabel(first.views)}</span>`);
+    if (it.kind === 'char' && it.voice) parts.push(`<span>带音色</span>`);
+    if (isAv && it.audio && it.audio.path) parts.push(`<span>带参考音</span>`);
+    return `<div class="ast-item${it.id === AST.sel ? ' on' : ''}" data-id="${esc(it.id)}" onclick="phAssetPick('${esc(it.id)}')">
+      <div class="ast-th">${thumb}</div>
+      <div class="ast-meta">
+        <div class="ast-name">${esc(it.name)}</div>
+        <div class="ast-sub">${parts.join('')}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function phAssetPick(id) {
+  AST.sel = id;
+  const one = AST.items.find(x => x.id === id);
+  phAssetsRender();
+  if (one) phAssetDetail(one);
+}
+
+function phAssetDetailEmpty() {
+  const box = document.getElementById('astDetail');
+  if (box) box.innerHTML = '<div class="ast-empty"><div class="t">从左边挑一条资产</div><div class="s">选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走左侧两个按钮。</div></div>';
+}
+
+function phAssetNew(kind) {
+  AST.sel = '';
+  AST.draft = {
+    id: '', kind: kind, name: '', images: [], snippet: '', tags: [],
+    default_views: kind === 'char' ? 'single' : '', voice: '',
+    audio: kind === 'voice' ? { path: '', name: '', url: '' } : null,
+    note: ''
+  };
+  phAssetsRender();
+  phAssetDetail(AST.draft, true);
+}
+
+function astDraftFrom(it) {
+  return {
+    id: it.id, kind: it.kind, name: it.name || '',
+    images: (it.images || []).map(x => ({ path: x.path, url: x.url, views: x.views || '', note: x.note || '' })),
+    snippet: it.snippet || '', tags: (it.tags || []).slice(),
+    default_views: it.default_views || '', voice: it.voice || '',
+    audio: it.audio ? { path: it.audio.path, name: it.audio.name, url: it.audio.url } : null,
+    avatar: it.avatar ? JSON.parse(JSON.stringify(it.avatar)) : null,
+    note: it.note || ''
+  };
+}
+function phAssetDetail(it, isDraft) {
+  if (!isDraft) AST.draft = astDraftFrom(it);
+  const d = AST.draft;
+  const box = document.getElementById('astDetail');
+  if (!box || !d) return;
+  const viewOpts = (cur) => AST_VIEWS.map(v =>
+    `<option value="${v[0]}"${v[0] === cur ? ' selected' : ''}>${v[1]}</option>`).join('');
+
+  const head = `<div class="ast-row" style="justify-content:space-between">
+      <h4 style="margin:0">${d.id ? esc(d.id) : (d.kind === 'char' ? '新建人物' : '新建音色')}</h4>
+      <span class="ast-chip k-${d.kind}">${astKindLabel(d.kind)}</span>
+    </div>
+    <div class="ast-row"><label>名字</label><input id="astName" class="ast-input" value="${esc(d.name)}" placeholder="例如 大马" oninput="AST.draft.name=this.value"></div>`;
+
+  const charBody = `
+    <div class="ast-row" style="align-items:flex-start"><label style="padding-top:6px">提示词片段</label>
+      <textarea class="ast-input" style="height:64px;padding:7px 10px;resize:vertical" placeholder="固定描述，引用时带进提示词" oninput="AST.draft.snippet=this.value">${esc(d.snippet)}</textarea>
+    </div>
+    <div class="ast-row"><label>默认视图</label>
+      <select class="ast-input" style="height:30px" onchange="AST.draft.default_views=this.value">
+        <option value=""${d.default_views ? '' : ' selected'}>不设（按图上的标签）</option>${viewOpts(d.default_views)}
+      </select>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 2px">
+      <span style="font-size:12px;opacity:.66">参考图 · 一张图一个槽（${(d.images || []).length}）</span>
+      <button type="button" class="ast-btn" onclick="phAssetPickFiles()">+ 加入图片</button>
+    </div>
+    ${(d.images || []).length ? `<div class="ast-imgs">${d.images.map((im, i) => `
+      <div class="ast-img">
+        <div class="b">${im.url ? `<img src="${esc(im.url)}" alt="" ondblclick="phAssetPreview('${esc(im.url)}','${esc(d.name || '')} · ${astViewsLabel(im.views)}')">` : ''}</div>
+        <div class="o">
+          <select onchange="AST.draft.images[${i}].views=this.value">${viewOpts(im.views)}</select>
+          <button type="button" class="ast-btn danger" style="height:22px;font-size:11px" onclick="phAssetDropImg(${i})">移除</button>
+        </div>
+      </div>`).join('')}</div>` : `<div class="ast-empty" style="padding:14px;font-size:12px">还没有图。双击缩略图可以放大看。</div>`}`;
+
+  const voiceBody = `
+    <div class="ast-row" style="align-items:flex-start"><label style="padding-top:6px">样本音频</label>
+      <div style="flex:1">
+        <div style="font-size:12px;opacity:.66;margin-bottom:6px">${d.audio && d.audio.name ? esc(d.audio.name) : '还没有样本'}</div>
+        ${d.audio && d.audio.url ? `<audio controls src="${esc(d.audio.url)}" style="width:100%;height:32px"></audio>` : ''}
+        <div style="margin-top:6px"><button type="button" class="ast-btn" onclick="phAssetPickFiles()">选样本音频</button></div>
+      </div>
+    </div>
+    <div class="ast-row" style="align-items:flex-start"><label style="padding-top:6px">备注</label>
+      <textarea class="ast-input" style="height:52px;padding:7px 10px;resize:vertical" oninput="AST.draft.note=this.value">${esc(d.note || '')}</textarea>
+    </div>`;
+
+  /* 形象档：只读原料信息 + 点帧换主静帧。帧序列就是数字人第 3 步的输入，
+     这里不提供裁图/重抽，抽帧参数要改就回数字人第 1 步重入档（同名覆盖）。 */
+  const av = d.avatar || {};
+  const avVid = av.video || {};
+  const avP = av.params || {};
+  const avFrames = d.images || [];
+  const avPick = Math.min(av.pick || 0, Math.max(0, avFrames.length - 1));
+  const avatarBody = `
+    <div class="ast-row" style="align-items:flex-start"><label style="padding-top:6px">原视频</label>
+      <div style="flex:1;font-size:12px;line-height:1.7">
+        <div class="mono" style="word-break:break-all">${esc(avVid.name || '—')}</div>
+        <div style="opacity:.62">${avVid.duration || 0} 秒 · ${avVid.width || 0}×${avVid.height || 0} ·${avVid.has_audio ? ' 有音轨' : ' 无音轨'}</div>
+      </div>
+    </div>
+    <div class="ast-row"><label>抽帧参数</label>
+      <div style="flex:1;font-size:12px;opacity:.72">${(avP.start ?? 0)}–${(avP.end ?? 0)} 秒 · 每 ${(avP.interval ?? 1)} 秒一帧 · ${(avP.size ?? 768)}px · ${(avP.fit === 'contain' ? '等比留黑边' : avP.fit === 'keep' ? '只缩不裁' : '居中裁成方')}</div>
+    </div>
+    <div class="ast-row" style="align-items:flex-start"><label style="padding-top:6px">参考音</label>
+      <div style="flex:1">
+        <div style="font-size:12px;opacity:.66;margin-bottom:6px">${d.audio && d.audio.name ? esc(d.audio.name) : '没有参考音（无音轨或入档时关了）'}</div>
+        ${d.audio && d.audio.url ? `<audio controls src="${esc(d.audio.url)}" style="width:100%;height:32px"></audio>` : ''}
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 2px">
+      <span style="font-size:12px;opacity:.66">静帧序列 · 点一张设为主静帧（${avFrames.length}）</span>
+      <span style="font-size:11.5px;opacity:.6">主静帧：第 ${avPick + 1} 帧</span>
+    </div>
+    ${avFrames.length ? `<div class="ast-imgs">${avFrames.map((im, i) => `
+      <div class="ast-img">
+        <div class="b"${i === avPick ? ' style="outline:1px solid var(--ph-accent,#2563EB);outline-offset:-1px"' : ''}>
+          ${im.url ? `<img src="${esc(im.url)}" alt="" onclick="astAvatarPick(${i})" ondblclick="phAssetPreview('${esc(im.url)}','${esc(d.name || '')} · 第 ${i + 1} 帧')">` : ''}
+        </div>
+        <div class="o"><button type="button" class="ast-btn" style="height:22px;font-size:11px" onclick="astAvatarPick(${i})">${i === avPick ? '主静帧' : '设为主'}</button></div>
+        <div style="font-size:10.5px;opacity:.55;text-align:center;padding:2px 0">第 ${i + 1} 帧 · ${esc((avP.interval || 1) * i + (avP.start || 0))}s</div>
+      </div>`).join('')}</div>` : `<div class="ast-empty" style="padding:14px;font-size:12px">这条形象档没有帧</div>`}`;
+
+  const foot = `<div style="display:flex;gap:8px;margin-top:14px">
+      <button type="button" class="ast-btn primary" onclick="phAssetSave()">保存</button>
+      ${d.id ? `<button type="button" class="ast-btn danger" onclick="phAssetDelete('${esc(d.id)}')">删除</button>` : ''}
+    </div>
+    <p class="sw-pick-note" style="margin:10px 0 0">${d.kind === 'char'
+      ? '视图标签跟着图走。同一角色既有单视图写真又有三视图 sheet，就放两条各标各的；引用时按标签预填，页面里还能改。'
+      : d.kind === 'avatar'
+        ? '形象档是「数字人 → ① 形象入档」的产物：帧序列 + 参考音都由视频拆出来，这里只读（可点选主静帧）。要改抽帧参数就回那一步同名重入档。'
+        : '音色资产只存样本路径；人物资产可以把这条音色设为自己的默认音色。'}</p>`;
+
+  box.innerHTML = head + (d.kind === 'char' ? charBody : (d.kind === 'avatar' ? avatarBody : voiceBody)) + foot;
+}
+
+function phAssetPickFiles() {
+  const pick = document.getElementById('astFilePick');
+  if (!pick || !AST.draft) return;
+  pick.accept = AST.draft.kind === 'char' ? 'image/*' : 'audio/*';
+  pick.value = '';
+  pick.click();
+}
+
+async function phAssetAddFiles(input) {
+  if (!AST.draft || !input.files || !input.files.length) return;
+  const files = Array.from(input.files);
+  for (const f of files) {
+    try {
+      const d = await uploadOneFile(f);
+      if (AST.draft.kind === 'char') {
+        AST.draft.images.push({ path: d.path, url: d.url, views: AST.draft.default_views || 'single', note: '' });
+      } else {
+        AST.draft.audio = { path: d.path, name: d.orig_name || d.name, url: d.url };
+      }
+    } catch (e) { appToast('上传失败：' + e.message); }
+  }
+  phAssetDetail(null, true);
+}
+
+function phAssetDropImg(i) {
+  if (!AST.draft) return;
+  AST.draft.images.splice(i, 1);
+  phAssetDetail(null, true);
+}
+
+async function phAssetSave() {
+  const d = AST.draft;
+  if (!d) return;
+  if (!d.name || !d.name.trim()) { appToast('先给这条资产起个名字'); return; }
+  if (d.kind === 'char' && !d.images.length) { appToast('人物至少放一张参考图'); return; }
+  if (d.kind === 'voice' && !(d.audio && d.audio.path)) { appToast('音色至少选一段样本'); return; }
+  const payload = {
+    id: d.id || '', kind: d.kind, name: d.name.trim(), snippet: d.snippet,
+    tags: d.tags, default_views: d.default_views, voice: d.voice,
+    images: d.images.map(x => ({ path: x.path, views: x.views, note: x.note })),
+    note: d.note
+  };
+  if (d.kind === 'voice') payload.audio = d.audio ? { path: d.audio.path, name: d.audio.name } : null;
+  /* 形象档的原料（原视频 / 抽帧参数 / 主静帧）整块回传，否则会被当成空档案丢掉 */
+  if (d.kind === 'avatar') {
+    payload.images = d.images.map(x => ({ path: x.path, views: x.views || 'single', note: x.note }));
+    payload.avatar = d.avatar || {};
+    payload.audio = d.audio ? { path: d.audio.path, name: d.audio.name } : null;
+  }
+  try {
+    const r = await fetch('/api/assets/item', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    const out = await r.json();
+    if (!r.ok) throw new Error(out.detail || '保存失败');
+    AST.loaded = false;
+    AST.sel = out.item.id;
+    await phAssetsLoad(true);
+    appToast('已保存：' + out.item.name);
+  } catch (e) { appToast('保存失败：' + e.message); }
+}
+
+async function phAssetDelete(id) {
+  if (!id) return;
+  if (!confirm('删除这条资产？\n只删档案，input/ 里的文件不动。')) return;
+  try {
+    const r = await fetch('/api/assets/item/delete', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id })
+    });
+    const out = await r.json();
+    if (!r.ok) throw new Error(out.detail || '删除失败');
+    if (AST.sel === id) { AST.sel = ''; AST.draft = null; }
+    AST.loaded = false;
+    await phAssetsLoad(true);
+    appToast('已删除');
+  } catch (e) { appToast('删除失败：' + e.message); }
+}
+
+/* 形象档换主静帧：只动 avatar.pick，帧序列不动（第 3 步口型默认用主静帧） */
+async function astAvatarPick(i) {
+  const d = AST.draft;
+  if (!d || d.kind !== 'avatar') return;
+  const n = (d.images || []).length;
+  if (!n) return;
+  const pos = Math.max(0, Math.min(n - 1, i | 0));
+  d.avatar = d.avatar || {};
+  d.avatar.pick = pos;
+  if (!d.id) { phAssetDetail(null, true); return; }
+  try {
+    const r = await fetch('/api/avatar/pick', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: d.id, index: pos })
+    });
+    const out = await r.json();
+    if (!r.ok) throw new Error(out.detail || '设主静帧失败');
+    AST.loaded = false;
+    await phAssetsLoad(true);
+    appToast('主静帧 → 第 ' + (pos + 1) + ' 帧');
+  } catch (e) { appToast(e.message); }
+}
+
+function phAssetPreview(url, cap) {  const box = document.getElementById('astLb');
+  const img = document.getElementById('astLbImg');
+  const c = document.getElementById('astLbCap');
+  if (!box || !img || !url) return;
+  img.src = url;
+  if (c) c.textContent = (cap || '') + ' · 双击缩略图打开 · 点任意处关闭';
+  box.classList.add('on');
+}
+
+function phAssetLbClose() {
+  const box = document.getElementById('astLb');
+  if (box) box.classList.remove('on');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') phAssetLbClose(); });
+
+/* 网格缩略图双击放大：缩略图小、真要看细节就双击，不用把卡片做大 */
+document.addEventListener('dblclick', e => {
+  const img = e.target && e.target.tagName === 'IMG' ? e.target : null;
+  if (!img || !img.closest) return;
+  if (!img.closest('#astGrid')) return;
+  const card = img.closest('.ast-item');
+  const id = card ? card.getAttribute('data-id') : '';
+  const one = AST.items.find(x => x.id === id);
+  phAssetPreview(img.src, one ? one.name : '');
+});
+
+/* 槽位里存的是资产引用时，提交/预览一律取资产当前的图；
+   资产被删或图槽被清空就退回快照路径，保证老镜头还能跑。 */
+function astRefPath(x) {
+  if (!x) return '';
+  if (!x.ref) return x.path || '';
+  const it = (AST.items || []).find(a => a.id === x.ref);
+  if (!it) return x.path || '';
+  if (it.kind === 'voice') return (it.audio && it.audio.path) || x.path || '';
+  const im = (it.images || [])[x.index | 0] || (it.images || [])[0];
+  return (im && im.path) || x.path || '';
+}
+
+/* 资产换了图/换了名，已排在槽位里的引用跟着刷新一次（缩略图与名字） */
+function astRefreshSlots() {
+  let dirty = { video: false, image: false, swap: false };
+  (state.video.multiItems || []).forEach(x => {
+    if (!x.ref) return;
+    const p = astRefPath(x), it = (AST.items || []).find(a => a.id === x.ref);
+    if (p && p !== x.path) { x.path = p; dirty.video = true; }
+    if (it && it.name && x.assetName !== it.name) { x.assetName = it.name; dirty.video = true; }
+  });
+  (state.image.refs || []).forEach(x => {
+    if (!x.ref) return;
+    const p = astRefPath(x);
+    if (p && p !== x.path) { x.path = p; dirty.image = true; }
+  });
+  (state.swap.extraRefs || []).forEach(x => {
+    if (!x.ref) return;
+    const p = astRefPath(x);
+    if (p && p !== x.path) { x.path = p; dirty.swap = true; }
+  });
+  if (dirty.video) { try { renderVidMultiList(); } catch (e) {} }
+  if (dirty.image) { try { renderImgRefSlots(); } catch (e) {} }
+  if (dirty.swap) { try { renderSwapExtraSlots(); } catch (e) {} }
+}
+
+window.__phAssetsOnShow = function () { phAssetsLoad(); astRmLoad(); };
+/* 首屏就把清单拉好：点进资产库不用等，也免得切页签时才看到空白 */
+setTimeout(function () { try { phAssetsLoad(); } catch (e) {} }, 400);
+
+/* ===== 从资产库选材（三个生成页签共用）=====
+   选中后写进页面自己的槽位（走原有 place* 函数，缩略图/名字照旧），
+   另外把 {ref,index} 一并挂在槽位对象上：提交前由后端 expand 成真路径。
+   这样资产换图，已排好的镜头下次跑片自动跟上。 */
+var ASTPICK = { rows: [], media: 'image', cb: null };
+
+function astPickMask() {
+  let m = document.getElementById('astPickMask');
+  if (m) return m;
+  m = document.createElement('div');
+  m.id = 'astPickMask';
+  m.className = 'ast-mask hidden';
+  m.innerHTML = '<div class="ast-pick">'
+    + '<div class="ast-pick-hd"><b id="astPickTitle">从资产库选</b>'
+    + '<button type="button" class="ast-btn" onclick="phPickClose()">关闭</button></div>'
+    + '<div id="astPickGrid" class="ast-pick-grid"></div></div>';
+  m.addEventListener('click', e => { if (e.target === m) phPickClose(); });
+  document.body.appendChild(m);
+  return m;
+}
+
+function phPickClose() {
+  const m = document.getElementById('astPickMask');
+  if (m) m.classList.add('hidden');
+  ASTPICK.cb = null;
+}
+
+function astPickRows(media) {
+  const rows = [];
+  AST.items.forEach(it => {
+    if (media === 'audio') {
+      if (it.kind === 'voice' && it.audio && it.audio.path) {
+        rows.push({ ref: it.id, index: 0, path: it.audio.path, url: it.audio.url,
+                    name: it.audio.name || it.name, asset: it.name, views: '', kind: 'voice' });
+      } else if (it.kind === 'avatar' && it.audio && it.audio.path) {
+        /* 形象档自带的参考音也能直接当音源：口型这一段本来就用它 */
+        rows.push({ ref: it.id, index: 0, path: it.audio.path, url: it.audio.url,
+                    name: it.audio.name || it.name, asset: it.name, views: '', kind: 'avatar' });
+      }
+      return;
+    }
+    if (it.kind === 'avatar') {
+      /* 形象档只出「主静帧」一张：帧序列在数字人页里点选，选材弹层不铺一地 */
+      const frames = it.images || [];
+      const pos = Math.min((it.avatar && it.avatar.pick) || 0, frames.length - 1);
+      const im = frames[pos >= 0 ? pos : 0];
+      if (im && im.path) {
+        rows.push({ ref: it.id, index: pos >= 0 ? pos : 0, path: im.path, url: im.url,
+                    name: it.name, asset: it.name, views: im.views || '', kind: 'avatar' });
+      }
+      return;
+    }
+    if (it.kind !== 'char') return;
+    (it.images || []).forEach((im, i) => {
+      if (!im.path) return;
+      rows.push({ ref: it.id, index: i, path: im.path, url: im.url,
+                  name: it.name, asset: it.name, views: im.views || it.default_views || '', kind: 'char' });
+    });
+  });
+  return rows;
+}
+
+async function phPickOpen(media, cb) {
+  ASTPICK.media = media;
+  ASTPICK.cb = cb;
+  await phAssetsLoad();
+  const mask = astPickMask();
+  const grid = document.getElementById('astPickGrid');
+  const title = document.getElementById('astPickTitle');
+  if (title) title.textContent = media === 'audio' ? '从资产库选音色' : '从资产库选图';
+  ASTPICK.rows = astPickRows(media);
+  if (!ASTPICK.rows.length) {
+    grid.innerHTML = '<div class="ast-empty" style="grid-column:1/-1">资产库里还没有可用的'
+      + (media === 'audio' ? '音色' : '人物参考图或形象档')
+      + '。<br><button type="button" class="ast-btn" style="margin-top:8px" onclick="phPickClose();setTask(\'assets\')">去资产库新建</button></div>';
+  } else {
+    grid.innerHTML = ASTPICK.rows.map((r, i) => '<div class="ast-pick-item" onclick="phPickChoose(' + i + ')">'
+      + '<div class="ast-th">' + (r.url ? '<img src="' + esc(r.url) + '" alt="" loading="lazy">' : '<span class="ph">音频</span>') + '</div>'
+      + '<div class="ast-meta"><div class="ast-name">' + esc(r.asset) + '</div>'
+      + '<div class="ast-sub"><span>' + (r.kind === 'voice' ? '音色' : r.kind === 'avatar' ? '形象档' : astViewsLabel(r.views)) + '</span>'
+      + (r.kind !== 'voice' && r.index > 0 ? '<span>第 ' + (r.index + 1) + ' 张</span>' : '') + '</div></div>'
+      + '</div>').join('');
+  }
+  mask.classList.remove('hidden');
+}
+
+function phPickChoose(i) {
+  const row = ASTPICK.rows[i];
+  const cb = ASTPICK.cb;
+  phPickClose();
+  if (row && typeof cb === 'function') { try { cb(row); } catch (e) { appToast('放不进去：' + e.message); } }
+}
+
+/* 五个入口：视频多参（图/音）、生图参考图、角色替换角色图、角色替换追加图 */
+function phPickTo(target) {
+  if (target === 'vidAud') {
+    return phPickOpen('audio', r => phPlaceFromAsset(target, r));
+  }
+  return phPickOpen('image', r => phPlaceFromAsset(target, r));
+}
+
+function phPlaceFromAsset(target, ent) {
+  if (target === 'vidRef' || target === 'vidAud') {
+    const media = target === 'vidAud' ? 'audio' : 'image';
+    placeMultiItem({ path: ent.path, url: ent.url, orig_name: ent.name, media_type: media }, media, null);
+    const hit = state.video.multiItems.find(x => x.path === ent.path && multiKindOf(x) === media);
+    if (hit) { hit.ref = ent.ref; hit.index = ent.index; hit.views = ent.views || ''; }
+    return;
+  }
+  if (target === 'imgRef') {
+    placeImgRef({ path: ent.path, url: ent.url, orig_name: ent.name }, null);
+    const hit = state.image.refs.find(x => x.path === ent.path);
+    if (hit) { hit.ref = ent.ref; hit.index = ent.index; hit.views = ent.views || ''; }
+    return;
+  }
+  if (target === 'swapRole') {
+    /* 角色图在后端是单个字符串字段（role_image），这里只放路径快照；
+       要跟着资产换图，用「追加资产图」走 extra_ref_images（那条支持 ref） */
+    Object.assign(state.swap, { rolePath: ent.path, roleUrl: ent.url, roleName: ent.name });
+    renderSwapDrops();
+    updateCli();
+    return;
+  }
+  if (target === 'swapExtra') {
+    placeSwapExtra({ path: ent.path, url: ent.url, orig_name: ent.name }, null);
+    const hit = state.swap.extraRefs.find(x => x.path === ent.path);
+    if (hit) { hit.ref = ent.ref; hit.index = ent.index; hit.views = ent.views || ''; }
+  }
+}
 </script>
 
 </body>
