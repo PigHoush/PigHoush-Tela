@@ -15,7 +15,7 @@ $dst = Join-Path $root '.git/hooks'
 if (-not (Test-Path -LiteralPath $src)) { throw "找不到钩子模板目录：$src" }
 if (-not (Test-Path -LiteralPath $dst)) { throw "找不到钩子目录：$dst" }
 
-$hookNames = @('pre-commit', 'pre-push')
+$hookNames = @('pre-commit', 'pre-push', 'commit-msg')
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 foreach ($name in $hookNames) {
@@ -39,3 +39,5 @@ if (-not $email) {
 } else {
     Write-Output "身份看起来正常，可以提交。"
 }
+Write-Output ""
+Write-Output "提交签名（DCO）：commit-msg 钩子要求每条提交带 Signed-off-by，提交时用 git commit -s。"

@@ -14,6 +14,48 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 仓库治理 · 2026-12-20（不升版本）
+
+这一节不动 `app/`、不动版本号，只处理仓库对外协作的一道闸。
+
+### 现象
+
+给 @peng9725 发出 write 邀请之后，用户问「邀请进来要不要签那个东西（忘了叫什么）」。查下来：本仓**没有任何签署环节**——`.github/workflows/` 只有 `ci.yml`，`LICENSE` 是 MIT，全仓搜 `CLA` / `Licence Agreement` / `Signed-off-by` / `DCO` 零命中；他那个 PR #4 从提交到合并也没有任何签名提示。也就是说，谁进来、交了什么代码，历史上没有一句话能证明他授权了。
+
+### 根因
+
+不是代码问题，是流程缺一步。可选的两个做法：
+
+- **CLA**（Contributor License Agreement）：要维护一份协议正文、装 CLA Assistant GitHub App，贡献者还得在 PR 里回一句签名。适合版权归公司、以后要换许可证或做商业授权的项目。
+- **DCO**（Developer Certificate of Origin）：不签协议文本，只在提交末尾一行 `Signed-off-by: 名字 <邮箱>`，声明「这份代码是我写的，或我有权按本仓库许可证提交」。`git commit -s` 自动生成。
+
+本仓是个人 MIT 项目，按改动成本选 DCO。
+
+### 改法
+
+- 新增 `tools/git-hooks/commit-msg`：缺 `Signed-off-by` 拒绝提交；签名邮箱与**提交作者邮箱**不符也拒绝（大小写不敏感，多作者各签一行、其中含本人即算过）。逃生阀 `TELA_SKIP_DCO=1`，只给导入历史 / 批量重放用。
+- `tools/install-git-hooks.ps1`：`$hookNames` 加 `commit-msg`，末尾多输出一行 DCO 提示。
+- `.github/workflows/ci.yml`：新增 `dco` job，只在 `pull_request` 上跑（这道闸之前的主线提交没有签名，回溯会让老提交一直红），`checkout` 用 `fetch-depth: 0` + `ref: head.sha`，逐条 `git rev-list base..head`，缺签名或签名与作者不符都打 `::error` 注解并失败，失败时直接给出补签命令。
+- `CONTRIBUTING.md`：新增「## 提交签名（DCO）」一节——为什么签、`git commit -s`、怎么补签、本地钩子与 CI 各拦什么。
+
+### 验证
+
+- 临时仓库 `D:\tmp\dco-test`（`git init` + 装钩子）5 个用例：无签名 exit=1；`-s` exit=0；签名换成别人邮箱 exit=1；多签名含本人 exit=0；`TELA_SKIP_DCO=1` exit=0
+- 同仓库用 Git Bash 跑 CI 那段 shell：全签名区间 exit=0（「1 条提交签名齐全」）；区间里混一条无签名 exit=1 并输出 `::error title=缺少 DCO 签名`；空区间 exit=0（「跳过」）
+- 真实仓库手动喂消息测已装钩子（`sh .git/hooks/commit-msg <消息文件>`）4 例：无签名拒 / 本人签名过 / 大写邮箱过（大小写不敏感）/ 冒名拒
+- `yaml.safe_load` 解析 `ci.yml` 通过，`jobs = ['unit', 'dco']`；文件 CR=0 / LF=98
+- 安装脚本用 `powershell`（5.1）实跑：`已安装：pre-commit / pre-push / commit-msg`
+- **未验证**：GitHub 上 `dco` job 的真跑——要等下一个外部 PR 才会第一次执行
+
+### 回滚
+
+备份在 `_backup/2026-12-20-dco/`（`ci.yml.bak`、`CONTRIBUTING.md.bak`、`install-git-hooks.ps1.bak`）。恢复旧行为：删 `tools/git-hooks/commit-msg` 与 `.git/hooks/commit-msg`、还原 `ci.yml`、删 `CONTRIBUTING.md` 那一节。
+
+### 踩到的坑
+
+- `tools/install-git-hooks.ps1` 原本是**带 BOM 的 UTF-8**。用 `UTF8Encoding($false)` 写回会丢 BOM，`powershell`（5.1）按 GBK 解码 → 中文全成乱码 → 语法直接崩（报 `Unexpected token 'tools/git-hooks'`）。**含中文的 `.ps1` 必须用 `UTF8Encoding($true)` 写。**
+- `commit-msg` 钩子由 Git 自带的 sh 执行，必须 LF、无 BOM，否则首行 shebang 失效；`.gitattributes` 里 `* text=auto eol=lf` 已覆盖 `tools/git-hooks/*`。
+
 ## 0.15.23 · 2026-12-20
 
 这一版是社区贡献者 @peng9725 报上来的两条：一条是他自己提交的 PR（快速超分找 ffmpeg 找不对），一条是 issue（盘符枚举写死到 J）。两处都属于「同一件事在两处代码里各有一套口径」，与他报的 #1 属同一类。

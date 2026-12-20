@@ -50,3 +50,49 @@ jobs:
             echo "::error::发现本机盘符路径，请改成仓库相对的写法"
             exit 1
           fi
+
+  dco:
+    name: 提交签名（DCO）
+    # 只查 PR 里的提交：这道闸之前主线上的历史提交没有签名，回溯会让老提交一直红。
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: 每条提交都要有 Signed-off-by
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          fail=0
+          commits=$(git rev-list "$BASE..$HEAD")
+          if [ -z "$commits" ]; then
+            echo "没有可比较的提交（PR 里还没有新提交），跳过。"
+            exit 0
+          fi
+          for sha in $commits; do
+            short=$(git log -1 --format='%h' "$sha")
+            author=$(git log -1 --format='%ae' "$sha" | tr 'A-Z' 'a-z')
+            sigs=$(git log -1 --format='%B' "$sha" | sed -n 's/^[Ss]igned-off-by:.*<\([^>]*\)>.*$/\1/p' | tr 'A-Z' 'a-z')
+            if [ -z "$sigs" ]; then
+              echo "::error title=缺少 DCO 签名::提交 $short 没有 Signed-off-by 行。请用 git commit -s 提交。"
+              fail=1
+              continue
+            fi
+            if ! printf '%s\n' "$sigs" | grep -qx "$author"; then
+              echo "::error title=DCO 签名不匹配::提交 $short 的 Signed-off-by（$(printf '%s' "$sigs" | tr '\n' ' ')）与作者邮箱 $author 不一致。"
+              fail=1
+            fi
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo ""
+            echo "DCO（Developer Certificate of Origin）：每条提交声明代码来源合法，不签协议文本，只加一行。"
+            echo "  补签单条：git commit --amend -s --no-edit"
+            echo "  补签整串：git rebase --exec 'git commit --amend -s --no-edit' $BASE"
+            exit 1
+          fi
+          echo "DCO 通过：$(echo "$commits" | wc -l) 条提交签名齐全。"

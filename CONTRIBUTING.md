@@ -29,6 +29,19 @@ python -m venv .venv
 - PR 描述里带上验证方式：跑了哪些测试、点了哪些路径、有没有真机跑片（跑片请贴出关键参数与日志行，不要贴大文件）。
 - CI 会跑单元测试（3.11 / 3.12 / 3.13）、`compileall`，外加一道闸：**仓库里出现本机盘符路径（`D:\` 之类）直接失败**。本地先自查一遍再推。
 
+## 提交签名（DCO）
+
+每条提交都要带一行 `Signed-off-by`，这行就是 [DCO](https://developercertificate.org/)：不签协议文本，只在提交信息里声明「这份代码是我写的，或我有权按本仓库的 MIT 许可证提交」。MIT 之下 PR 合并本身已授权使用权，DCO 是把这件事固定进提交历史——以后要换许可证或做商业授权，凭这行就能追溯到每个贡献者的授权。
+
+```pwsh
+git commit -s                       # -s 自动在信息末尾加一行 Signed-off-by: 名字 <邮箱>
+git commit --amend -s --no-edit     # 已经提交了、只是忘了签名
+```
+
+- 签名邮箱必须是**提交作者本人**的邮箱（大小写不敏感）；替别人签、签别人的身份都不合法。一条提交有多个作者时，各签一行、逐一对应即可。
+- 本地 `commit-msg` 钩子会拦下缺签名的提交；安装用 `powershell -File tools/install-git-hooks.ps1`。只有导入历史或批量重放才用 `TELA_SKIP_DCO=1` 跳过。
+- CI 的 `dco` job 会对 PR 里每条提交再查一遍：缺签名，或签名邮箱与作者不符，都会红。按提示 `--amend -s` 补单条，或 `git rebase --exec 'git commit --amend -s --no-edit' <基线>` 补一串，再推。
+
 ## 文档
 
 改行为请同步文档，按这个对应关系：

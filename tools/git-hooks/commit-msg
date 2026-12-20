@@ -1,0 +1,42 @@
+#!/bin/sh
+# 贡献者原产地声明闸门（commit-msg / DCO）
+# 目的：让每条提交都带一句 Signed-off-by，声明「这份代码是我写的，或我有权按本仓库的许可证提交」。
+# 只做两件事：找得到签名行；签名邮箱等于提交作者邮箱（大小写不敏感，多作者各签一行也算过）。
+# 用法：git commit -s （-s 自动在信息末尾加 Signed-off-by: 名字 <邮箱>）
+# 安装：powershell -File tools/install-git-hooks.ps1
+# 逃生阀：TELA_SKIP_DCO=1 （只在导入历史 / 批量重放时用，正常提交不要用）
+
+if [ "${TELA_SKIP_DCO:-0}" = "1" ]; then
+  echo "commit-msg: TELA_SKIP_DCO=1，跳过 Signed-off-by 校验。" >&2
+  exit 0
+fi
+
+msg="$1"
+[ -z "$msg" ] && exit 0
+[ -f "$msg" ] || exit 0
+
+author="${GIT_AUTHOR_EMAIL:-$(git config --get user.email)}"
+sigs="$(sed -n 's/^[Ss]igned-off-by:.*<\([^>]*\)>.*$/\1/p' "$msg" | tr 'A-Z' 'a-z')"
+
+if [ -z "$sigs" ]; then
+  echo "" >&2
+  echo "提交被拒绝：缺少 Signed-off-by 行（DCO）。" >&2
+  echo "  DCO（Developer Certificate of Origin）要求每条提交声明来源合法，不签协议文本、只签一行。" >&2
+  echo "  修法：git commit -s        （-s 会自动在信息末尾加 Signed-off-by: 你的名字 <邮箱>）" >&2
+  echo "        已写好信息时：git commit --amend -s --no-edit" >&2
+  echo "" >&2
+  exit 1
+fi
+
+low_author="$(printf '%s' "$author" | tr 'A-Z' 'a-z')"
+if [ -z "$low_author" ] || ! printf '%s\n' "$sigs" | grep -qx "$low_author"; then
+  echo "" >&2
+  echo "提交被拒绝：Signed-off-by 的邮箱与提交作者不一致。" >&2
+  echo "  签名邮箱：$(printf '%s' "$sigs" | tr '\n' ' ')" >&2
+  echo "  作者邮箱：$author" >&2
+  echo "  DCO 要求签名的是提交者本人：不能替别人签，也不能签别人的身份。" >&2
+  echo "" >&2
+  exit 1
+fi
+
+exit 0
