@@ -5,6 +5,7 @@
 """
 
 import base64
+import http.client
 import io
 import json
 import pathlib
@@ -266,4 +267,71 @@ def test_install_local_refuses_older_without_force(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         updater.install_local(pkg)
     assert updater.status()["running"] is False
+
+
+class _BrokenResponse:
+    """Context manager whose read() fails like a dropped download."""
+
+    def __init__(self, failures, body=b"payload"):
+        self.failures = failures
+        self.body = body
+        self.calls = 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+    def read(self, _limit=-1):
+        self.calls += 1
+        if self.calls <= self.failures:
+            raise http.client.IncompleteRead(partial=b"part")
+        return self.body
+
+
+def test_http_get_retries_after_incomplete_read(monkeypatch):
+    responses = []
+
+    def fake_urlopen(_req, timeout=0):
+        responses.append(_BrokenResponse(failures=1 if len(responses) == 0 else 0))
+        return responses[-1]
+
+    sleeps = []
+    monkeypatch.setattr(updater.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(updater.time, "sleep", lambda s: sleeps.append(s))
+
+    assert updater._http_get("https://example.invalid/x", attempts=3, retry_delay=0.5) == b"payload"
+    assert len(responses) == 2
+    assert sleeps == [0.5]
+
+
+def test_http_get_stops_after_last_attempt(monkeypatch):
+    calls = []
+
+    def fake_urlopen(_req, timeout=0):
+        calls.append(1)
+        return _BrokenResponse(failures=99)
+
+    monkeypatch.setattr(updater.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(updater.time, "sleep", lambda _s: None)
+
+    with pytest.raises(http.client.IncompleteRead):
+        updater._http_get("https://example.invalid/x", attempts=3, retry_delay=0)
+    assert len(calls) == 3
+
+
+def test_http_get_does_not_retry_client_http_error(monkeypatch):
+    calls = []
+
+    def fake_urlopen(req, timeout=0):
+        calls.append(1)
+        raise updater.urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+
+    monkeypatch.setattr(updater.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(updater.time, "sleep", lambda _s: None)
+
+    with pytest.raises(updater.urllib.error.HTTPError):
+        updater._http_get("https://example.invalid/x", attempts=3, retry_delay=0)
+    assert len(calls) == 1
 
