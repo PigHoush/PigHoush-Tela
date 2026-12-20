@@ -427,7 +427,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     # 素材生效范围（参考图用在哪几窗 / 音频取哪一段）写错时，这里给出中文诊断
     for note in req.get("_asset_notes") or []:
         diags.append(Diagnosis("error", "E_ASSET_SCOPE", str(note)))
-    # 说明性提示（「只配音会锁画面」这类）只当提醒，不能拦提交
+    # 说明性提示（「续接与首帧互斥」这类）只当提醒，不能拦提交
     for note in req.get("_asset_infos") or []:
         diags.append(Diagnosis("info", "I_ASSET_NOTE", str(note)))
 
@@ -753,7 +753,6 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
                                {"window_mode": "auto"}))
 
     # 输出编码器（引擎 0.5.24 起）：默认 libx264；h264_nvenc 走显卡编码，auto 交给引擎挑。
-    # 只配音是 `-c:v copy` 重封装，编码器不参与，下发时一律跳过
     codec_raw = str(req.get("video_codec") or "").strip().lower()
     video_codec = codec_raw if codec_raw in ("", "auto", "libx264", "h264_nvenc") else "libx264"
     if codec_raw and video_codec != codec_raw:

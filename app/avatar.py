@@ -1,8 +1,8 @@
 """形象档：一段正面视频 → 静帧序列 + 参考音，登记成 avatar 资产。
 
-数字人链路的第一步，也是最不依赖模型的一步：只做拆解，不做识别。
+资产库里的一类资产，也是最不依赖模型的一步：只做拆解，不做识别。
 按固定间隔抽帧给使用者挑一张当主静帧（人脸挑帧留给页面，工具不猜框、
-不裁人物），参考音按同一段区间抽成 16k 单声道 wav，供后面的音色克隆与口型用。
+不裁人物），参考音按同一段区间抽成 16k 单声道 wav，作为这类资产的附带音源。
 
 落盘：outputs/avatar/<slug>/ 下 frames/f_001.jpg … + ref.wav + meta.json。
 资产里存 token 写法（<OUT>/avatar/…），整个工程搬走还能找到。
@@ -182,7 +182,7 @@ def pick(asset_id: str, index: int) -> dict[str, typing.Any]:
 
 
 def listing() -> dict[str, typing.Any]:
-    """形象档清单，给第 3 步的下拉用。"""
+    """形象档清单（资产库与选材弹层用）。"""
     doc = assets.assets_get()
     rows = []
     for one in doc.get("items", []):

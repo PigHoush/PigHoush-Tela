@@ -2,7 +2,7 @@
 
 POST /api/avatar/train  抽帧 + 抽参考音（同步，几秒级；长视频会慢一点）
 POST /api/avatar/pick   换主静帧（只动 avatar.pick）
-GET  /api/avatar/list   形象档清单，第 3 步的下拉用它
+GET  /api/avatar/list   形象档清单，资产库与选材弹层用它
 """
 
 import typing

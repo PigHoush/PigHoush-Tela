@@ -272,8 +272,8 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
     cfg = payload.get("_cfg") or {}
     # 素材生效范围先解析：写错不在这里抛，作为诊断带下去，预览里能看见
     wins, span, ref_size, asset_notes = refwin.scan_assets(payload)
-    # 说明性提示（「只配音会锁画面」「续接与首帧互斥」这类）走单独一列：
-    # 它们不是写错，不能当 E_ASSET_SCOPE 拦提交，否则点了只配音永远提交不上去
+    # 说明性提示（「续接与首帧互斥」这类）走单独一列：
+    # 它们不是写错，不能当 E_ASSET_SCOPE 拦提交
     asset_infos: list[str] = []
     # 「只进提示词编码器」的槽位：写错同样只当诊断带下去，不在预览阶段炸 500
     prompt_only: set[int] = set()

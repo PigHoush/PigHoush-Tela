@@ -263,7 +263,7 @@ def _pick(ref: str, media: str, index: int = 0) -> dict[str, typing.Any] | None:
         return None
     if media == "audio":
         if item["kind"] in ("voice", "avatar"):
-            # 形象档自带的参考音也是音源：第 3 步口型直接把档里的 ref.wav 喂进去
+            # 形象档自带的参考音也是音源：出图 / 出音时把档里的 ref.wav 当素材
             audio = item.get("audio") or {}
             if not audio.get("path"):
                 return None

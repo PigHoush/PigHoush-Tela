@@ -2178,7 +2178,7 @@
   .vp-detail-mt { margin-top: 10px; }
   .vp-lead { margin-top: 8px; }
 
-  /* 整片级输出模式条：三态互斥（整段生成 / 续接上一段 / 只配音）。
+  /* 整片级输出模式条：两态互斥（整段生成 / 续接上一段）。
      原来的做法是两个方块平铺在参数流里，读不出互斥；改成模式条后各模式独占字段才展开 */
   .vp-mode {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
@@ -3171,7 +3171,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.23</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.24</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -16096,7 +16096,7 @@ function astViewsLabel(v) {
   return hit ? hit[1] : '未标视图';
 }
 
-/* 三类资产的叫法统一在这里改：人物 / 音色 / 形象档（数字人入档产物） */
+/* 三类资产的叫法统一在这里改：人物 / 音色 / 形象档（视频入档产物） */
 var AST_KIND_LABEL = { char: '人物', voice: '音色', avatar: '形象档' };
 function astKindLabel(k) { return AST_KIND_LABEL[k] || k || ''; }
 
@@ -16238,7 +16238,7 @@ function astStageSync() {
   if (note) {
     if (isAv) {
       const pick = Math.min((d.avatar && d.avatar.pick) || 0, Math.max(0, imgs.length - 1));
-      note.textContent = `形象档：${imgs.length} 帧，主静帧是第 ${pick + 1} 帧（第 3 步口型默认用它）。点缩略条只换大窗，主静帧在右边改。`;
+      note.textContent = `形象档：${imgs.length} 帧，主静帧是第 ${pick + 1} 帧。点缩略条只换大窗，主静帧在右边改。`;
     } else {
       note.textContent = `人物：${imgs.length} 张参考图，一张图一个槽；点缩略条换大窗，双击大图进全屏。`;
     }
@@ -16354,8 +16354,8 @@ function phAssetDetail(it, isDraft) {
       <textarea class="ast-input" style="height:52px;padding:7px 10px;resize:vertical" oninput="AST.draft.note=this.value">${esc(d.note || '')}</textarea>
     </div>`;
 
-  /* 形象档：只读原料信息 + 点帧换主静帧。帧序列就是数字人第 3 步的输入，
-     这里不提供裁图/重抽，抽帧参数要改就回数字人第 1 步重入档（同名覆盖）。 */
+  /* 形象档：只读原料信息 + 点帧换主静帧。帧序列是这类资产的原料，
+     这里不提供裁图/重抽，抽帧参数要改就重新上传同名视频覆盖。 */
   const av = d.avatar || {};
   const avVid = av.video || {};
   const avP = av.params || {};
@@ -16397,7 +16397,7 @@ function phAssetDetail(it, isDraft) {
     <p class="sw-pick-note" style="margin:10px 0 0">${d.kind === 'char'
       ? '视图标签跟着图走。同一角色既有单视图写真又有三视图 sheet，就放两条各标各的；引用时按标签预填，页面里还能改。'
       : d.kind === 'avatar'
-        ? '形象档是「数字人 → ① 形象入档」的产物：帧序列 + 参考音都由视频拆出来，这里只读（可点选主静帧）。要改抽帧参数就回那一步同名重入档。'
+        ? '形象档是一类资产：帧序列 + 参考音都由视频拆出来，这里只读（可点选主静帧）。要改抽帧参数就重新上传同名视频覆盖。'
         : '音色资产只存样本路径；人物资产可以把这条音色设为自己的默认音色。'}</p>`;
 
   box.innerHTML = head + (d.kind === 'char' ? charBody : (d.kind === 'avatar' ? avatarBody : voiceBody)) + foot;
@@ -16481,7 +16481,7 @@ async function phAssetDelete(id) {
   } catch (e) { appToast('删除失败：' + e.message); }
 }
 
-/* 形象档换主静帧：只动 avatar.pick，帧序列不动（第 3 步口型默认用主静帧） */
+/* 形象档换主静帧：只动 avatar.pick，帧序列不动 */
 async function astAvatarPick(i) {
   const d = AST.draft;
   if (!d || d.kind !== 'avatar') return;
@@ -16606,14 +16606,14 @@ function astPickRows(media) {
         rows.push({ ref: it.id, index: 0, path: it.audio.path, url: it.audio.url,
                     name: it.audio.name || it.name, asset: it.name, views: '', kind: 'voice' });
       } else if (it.kind === 'avatar' && it.audio && it.audio.path) {
-        /* 形象档自带的参考音也能直接当音源：口型这一段本来就用它 */
+        /* 形象档自带的参考音也能直接当音源 */
         rows.push({ ref: it.id, index: 0, path: it.audio.path, url: it.audio.url,
                     name: it.audio.name || it.name, asset: it.name, views: '', kind: 'avatar' });
       }
       return;
     }
     if (it.kind === 'avatar') {
-      /* 形象档只出「主静帧」一张：帧序列在数字人页里点选，选材弹层不铺一地 */
+      /* 形象档只出「主静帧」一张：帧序列在资产库详情里点选，选材弹层不铺一地 */
       const frames = it.images || [];
       const pos = Math.min((it.avatar && it.avatar.pick) || 0, frames.length - 1);
       const im = frames[pos >= 0 ? pos : 0];
