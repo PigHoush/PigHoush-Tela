@@ -1,6 +1,6 @@
 # PigHoush Tela 使用说明书
 
-> 适用版本：0.14.98（引擎 0.5.24）。这份说明书按“从没装过 → 出第一条片 → 出长片 → 出问题怎么办”的顺序写，遇到具体参数可以直接当查询手册用。
+> 适用版本：0.15.23（引擎 0.5.25）。这份说明书按“从没装过 → 出第一条片 → 出长片 → 出问题怎么办”的顺序写，遇到具体参数可以直接当查询手册用。
 >
 > 读法建议：第一章到第三章照着做一次能出片；第五章是每个控件的含义；第七章是长片分窗的几何算法；第十五章是故障速查。
 
@@ -49,7 +49,7 @@ PigHoush Tela 是 Windows 上的**本地视频生成工作台**。真正干活�
 | 系统 | Windows 10/11，64 位 |
 | Python | 3.11 / 3.12 / 3.13（开发实测 3.13.16） |
 | 显卡 | NVIDIA，装好对应驱动；显存按画幅、帧数、窗数吃，不是一个定值 |
-| 引擎 | `engine/tela.exe` + `tela.dll` + CUDA 运行库（0.5.24 还多带 `avcodec-59/avformat-59/avutil-57`） |
+| 引擎 | `engine/tela.exe` + `tela.dll` + CUDA 运行库（0.5.25 还多带 `avcodec-59/avformat-59/avutil-57`） |
 | ffmpeg | `engine/ffmpeg.exe`，或系统 PATH 里能找到 |
 | 模型 | 见「模型体检」页列出的清单 |
 
@@ -156,8 +156,15 @@ python -m venv .venv
 | 步间缓存 | 见下表 |
 | 分窗 | `auto` 由引擎按显存决定 / `manual` 手动给窗长与重叠 / `off` |
 | Spark | 注意力加速；关掉或 warmup 过大时前几步回退 Dense，耗时与显存上升 |
-| 合成引导 / 跳层引导 | `--guidance` / `--slg`，CFG ≤ 1.0 时自动清空不发 |
-| steering 向量 | `--dial`，可多条，写法 `名字:强度[:hold]` |
+| 合成引导 / 跳层引导 | `--guidance` / `--slg`；0.15.22 起只在 CFG > 1 时显示（CFG = 1 时收起并提示），下发时 CFG ≤ 1 仍跳过 |
+| steering 向量 | `--dial`，可多条，写法 `名字:强度[:hold]`；0.15.22 起在「进阶实验室」折条里，见下 |
+
+**进阶实验室（0.15.22 起）：** ControlNet 结构控制补丁与 steering 向量从「可选扩展」独立成一条折叠栏「进阶实验室：结构控制补丁、steering 向量（需自备权重）」。标题下显示「补丁 N 个 · 向量 N 个」；两类权重都扫不到时整块变淡，并提示「model_patches 与 dials 都是空的：填文件名不生效，放好文件后刷新页面」。两个输入框的下拉只列本机实际扫到的可用权重：
+
+- **ControlNet 结构控制补丁**：`--controlnet 补丁名:强度:起:止` 要和控制媒体（深度图 / 姿态 / 边缘，`--control`）成对使用；补丁放 `models/model_patches/`，没挂补丁时控制媒体不生效，会直接丢弃。
+- **steering 向量**：`--dial 名字:强度[:hold]`，可多条；裸名只在 `models/dials` 或 `models/loras/dials` 里找，都没有就填绝对路径。
+
+**合成引导 / 跳层引导（0.15.22 起）：** 默认 CFG = 1.0 时这两项**收起不显示**，CFG 字段下方会提示「CFG > 1 才出现『合成引导 / 跳层引导』」；把 CFG 调到 > 1 才展开。`--guidance`（`apg/zero-star/tcfg/norm=<f>`）还要填负向提示词，裸写 `norm` 会被拒；`--slg` 只认整数 0..49，步数太少先不生效。CFG ≤ 1 下发时仍会跳过。
 
 **步间缓存六档 + 新增 liteca：**
 
@@ -363,7 +370,9 @@ frames = (窗数 − 1) × (window − overlap) + window
 |---|---|---|
 | RelayVSR ×2 快档 | ffmpeg 侧快速放大 | 只要更大，不重绘细节 |
 | SeedVR2 3B 重绘 | 引擎重绘 | 要纹理与细节真的长出来 |
-| latent 超分（实验档） | `--latent-upscaler` 原样透传 | 只给会写规格串的人；不进主渲染链 |
+| latent 超分（实验档） | 超分页输入框直填 `--latent-upscaler` 规格串 | 只给会写规格串的人；不进主渲染链 |
+
+latent 超分的输入框带下拉（0.15.22 起），只列 `models/latent_upscale_models/` 里真实扫到的权重，占位符示例是 `minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors:6+2:size=1920x1088`；一个权重都没有时提示「这一栏填了也加载不到」。留空就走上面选的像素域引擎；填了会多驻留一份模型，显存更吃紧，先小段试。
 
 超分可以从生成历史里直接挑成片，不用重新上传。
 
@@ -436,10 +445,10 @@ frames = (窗数 − 1) × (window − overlap) + window
 | 元数据 | `--metadata` | `auto` 跟随设置 |
 | 从成片读回 | `--from` | 回填完整参数 |
 | 续接 | `--extend` | `path:frames:at=-N:no-audio:soft` |
-| 结构控制 | `--controlnet` + `--control` | 补丁没挂时媒体自动丢弃 |
-| 引导 | `--guidance` / `--slg` | CFG ≤ 1 不发 |
-| steering | `--dial` | 可多条 |
-| 超分 | `--latent-upscaler` | 实验档，原样透传 |
+| 结构控制 | `--controlnet` + `--control` | 补丁放 `model_patches/`；没挂补丁时媒体自动丢弃 |
+| 引导 | `--guidance` / `--slg` | CFG ≤ 1 不发；界面仅 CFG > 1 时显示 |
+| steering | `--dial` | 可多条；在「进阶实验室」折条里 |
+| 超分 | `--latent-upscaler` | 实验档，原样透传；输入框下拉只列扫到的权重 |
 
 ## 17. 版本、许可、边界
 
