@@ -7,7 +7,7 @@
 两条路都走 RUNTIME，所以跑的时候页面上的进度、取消、日志和普通跑片一致。
 """
 
-import shutil, subprocess, time
+import subprocess, time
 import pathlib, typing
 
 from . import library, media, settings
@@ -66,8 +66,8 @@ def plan(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
         mode = "fast"
 
     if mode == "fast":
-        ffmpeg = shutil.which("ffmpeg")
-        if ffmpeg == "":
+        ffmpeg = media.tool("ffmpeg")
+        if not ffmpeg:
             raise ValueError("本机没有 ffmpeg，快速超分用不了")
         out = _out_path(src, scale, _stamp(), payload.get("out_name", ""))
         vf = f"scale={out_w}:{out_h}:flags=lanczos"
