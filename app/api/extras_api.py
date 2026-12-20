@@ -11,7 +11,7 @@ from fastapi import APIRouter, Body, HTTPException
 from .. import doctorinfo, envfix, llmapi, modelcat
 from .. import modelcatalog
 from .. import settings
-from ..envprobe import scan_models
+from ..envprobe import WEIGHT_EXT, scan_models
 
 router = APIRouter()
 
@@ -27,6 +27,50 @@ def api_models_catalog() -> dict[str, typing.Any]:
 def api_models_catalog_roots() -> dict[str, typing.Any]:
     view = modelcatalog.catalog_view(str(settings.load().models_dir or ""))
     return {"ok": True, "roots": view["roots"], "models_dir": view["models_dir"]}
+
+
+# ---------- 进阶权重：补丁 / steering 向量 / latent 超分 ----------
+# 这三类不在 scan_models 的标准槽位里，但界面上要让人「选得到、选不到也知道为什么」。
+# 只读目录：不建目录、不猜文件，占位文件（put_*_here）一律不算。
+
+ADVANCED_SLOTS = {
+    "patches": ("model_patches",),          # ControlNet 结构控制补丁
+    "dials": ("dials", "loras/dials"),      # steering 向量：两个目录引擎都认
+    "latent_upscalers": ("latent_upscale_models",),
+}
+
+
+def _list_weights(base: pathlib.Path, subs: tuple[str, ...]) -> list[dict[str, typing.Any]]:
+    out: list[dict[str, typing.Any]] = []
+    seen: set[str] = set()
+    for sub in subs:
+        folder = base / sub
+        if not folder.is_dir():
+            continue
+        for p in folder.iterdir():
+            if not p.is_file() or p.suffix.lower() not in WEIGHT_EXT:
+                continue
+            low = p.name.lower()
+            if low.startswith("put_") or low.endswith("_here"):
+                continue  # ComfyUI 的占位文件，不是权重
+            if p.name in seen:
+                continue
+            seen.add(p.name)
+            out.append({"filename": p.name, "dir": sub,
+                        "size_gb": round(p.stat().st_size / (1024 ** 3), 2)})
+    return out
+
+
+@router.get("/api/models/advanced")
+def api_models_advanced() -> dict[str, typing.Any]:
+    root = pathlib.Path(str(settings.load().models_dir or "").strip() or ".")
+    if not root.is_dir():
+        return {"ok": True, "models_dir": str(root), "exists": False,
+                "patches": [], "dials": [], "latent_upscalers": []}
+    body: dict[str, typing.Any] = {"ok": True, "models_dir": str(root), "exists": True}
+    for key, subs in ADVANCED_SLOTS.items():
+        body[key] = _list_weights(root, subs)
+    return body
 
 
 @router.post("/api/models/catalog/roots")

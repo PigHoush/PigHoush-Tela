@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles as Mounted
 
 from .api import (assets_api, avatar_api, content, envfix_api, extras_api, groups_api, jobs,
-                 library_api, lipsync_api, mcp_api, portability_api, refmod_api, system,
+                 library_api, mcp_api, portability_api, refmod_api, system,
                  update_api, upscale_api)
 from .paths import INPUT, OUTPUTS, WEB, ensure_dirs
 from .runner import record_interrupted, start_queue_worker
@@ -20,7 +20,6 @@ app.include_router(content.router)
 app.include_router(groups_api.router)
 app.include_router(assets_api.router)
 app.include_router(avatar_api.router)
-app.include_router(lipsync_api.router)
 app.include_router(portability_api.router)
 app.include_router(library_api.router)
 app.include_router(refmod_api.router)

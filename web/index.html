@@ -521,7 +521,7 @@
     color: var(--ph-text);
     box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
   }
-  /* 视频页子模式条现在有 6 项（…故事板 / 说话镜头），只在一条里放宽：
+  /* 视频页子模式条现在有 5 项（文生 / 多参 / 首尾帧 / 局部重绘 / 故事板），只在一条里放宽：
      缩内边距与字号，真放不下就换行兜底，别像默认 .seg 那样直接裁掉最后一项 */
   #vidSubSeg { gap: 3px; padding: 2px; flex-wrap: wrap; }
   #vidSubSeg .seg-item { flex: 1 1 auto; min-width: 0; padding: 5px 4px; font-size: 11.5px; }
@@ -2111,6 +2111,9 @@
   .mv-dup input.mv-num-sm { flex: 0 0 58px; width: 58px; }
   .mv-adv { margin-top: 9px; }
   .mv-adv-grid { margin-top: 9px; }
+  /* 进阶实验室：提示在上，两个块并排；窄了就自动落成一列，不留大片空白 */
+  #vidLabBody { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 12px; }
+  #vidLabEmptyHint { margin: 0 0 8px; }
   .mv-lora-more {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2174,6 +2177,23 @@
   .vp-mt9 { margin-top: 9px; }
   .vp-detail-mt { margin-top: 10px; }
   .vp-lead { margin-top: 8px; }
+
+  /* 整片级输出模式条：三态互斥（整段生成 / 续接上一段 / 只配音）。
+     原来的做法是两个方块平铺在参数流里，读不出互斥；改成模式条后各模式独占字段才展开 */
+  .vp-mode {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 8px 10px; border: 1px solid var(--ph-hairline);
+    border-radius: 10px; background: var(--ph-panel-soft);
+  }
+  .vp-mode-lab { color: var(--ph-text-mid); font-size: 12px; font-weight: 600; }
+  .vp-mode-btns { display: flex; gap: 6px; }
+  .vp-mode-sum { margin-left: auto; font-size: 11.5px; }
+  /* 选了模式却没给必需素材时的橙色提醒（后端此时会按普通生成走） */
+  .vp-mode-hint {
+    margin-top: -4px; padding: 6px 10px; border-radius: 8px;
+    background: var(--ph-warn-wash); border: 1px solid var(--ph-warn-edge);
+    color: var(--ph-warn-ink); font-size: 11.5px; line-height: 1.6;
+  }
 
   /* ═══ 角色替换页 01 模型参数卡：sw-* 类族 ═══ */
   .sw-body { display: flex; flex-direction: column; gap: 10px; }
@@ -2988,15 +3008,6 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 .sw-stack{display:flex;flex-direction:column;gap:12px}
 .sw-pick-note{font-size:12px;color:var(--ink-3);line-height:1.5}
 
-/* ===== 说话镜头弹层（H3 页「相关素材」里的入口之一）：一张图 + 一条音频 ===== */
-.shot-row{display:flex;gap:8px;align-items:center;margin-bottom:9px}
-.shot-lbl{flex:0 0 auto;min-width:46px;white-space:nowrap;font-size:12px;color:var(--ink-3)}
-.shot-in{flex:1;min-width:0;height:30px;padding:0 9px;border:1px solid var(--line-2,var(--line));border-radius:8px;background:var(--surface);color:var(--ink);font-size:12px}
-select.shot-in{padding:0 6px}
-.shot-note{font-size:12px;color:var(--ink-3)}
-.shot-plan{margin-top:4px;padding:9px 11px;border-radius:10px;background:var(--ph-panel-soft);border:1px solid var(--line);font-size:12px;line-height:1.7;white-space:pre-wrap;color:var(--ink-2)}
-.shot-out{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--ph-panel-soft);border:1px solid var(--line);font-size:12px;line-height:1.7}
-.shot-out video{width:100%;border-radius:8px;margin-top:6px}
 /* ===== 资产库里的 RefMod 区块 =====
    左边一列编译表单（固定宽），右边已编译模块铺成多列，别让右半边空着 */
 #astRefmod .ast-rm-body{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
@@ -3160,7 +3171,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.20</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.22</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3431,27 +3442,43 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                   <option value="int4">int4（仅 30 系省显存）</option>
                 </select>
               </div>
-              <div class="mv-field">
-                <div class="mv-lab">ControlNet 结构控制补丁</div>
-                <input
+            </div>
+          </details>
+
+          <!-- 进阶实验室：结构控制补丁与 steering 向量都要「自备权重」才有意义，
+               和主线的画幅/时长/采样不是一层，从「可选扩展」里单独摘出来。
+               一条都没有时整块降透明度并在顶上写清原因，而不是让人填了没反应。 -->
+          <details class="fold" id="vidLabBox">
+            <summary>进阶实验室：结构控制补丁、steering 向量（需自备权重）</summary>
+            <div class="mv-adv">
+              <div class="sub mono vp-note-flat" id="vidLabMeta">补丁 0 个 · 向量 0 个</div>
+              <div class="field-hint hidden" id="vidLabEmptyHint"></div>
+              <div id="vidLabBody">
+                <div class="mv-field">
+                  <div class="mv-lab">ControlNet 结构控制补丁</div>
+                  <input
     class="in sm mono"
     id="vidControlnetSel"
+    list="cnPatchList"
     placeholder="补丁名:0.8:0:1"
     oninput="syncControlOpts()"/>
-                <div class="mv-dup">
-                  <button class="btn btn-sm" type="button" onclick="pickFile('vidControl')">控制媒体</button>
-                  <button class="btn btn-sm hidden" type="button" id="vidControlClrBtn" onclick="clearControlMedia()">清除</button>
+                  <datalist id="cnPatchList"></datalist>
+                  <div class="mv-dup">
+                    <button class="btn btn-sm" type="button" onclick="pickFile('vidControl')">控制媒体</button>
+                    <button class="btn btn-sm hidden" type="button" id="vidControlClrBtn" onclick="clearControlMedia()">清除</button>
+                  </div>
+                  <div class="sub mono vp-note-flat" id="vidControlHint">没挂补丁时控制媒体不生效。补丁放 model_patches/，写法 补丁名:强度:起:止</div>
                 </div>
-                <div class="sub mono vp-note-flat" id="vidControlHint">没挂补丁时控制媒体不生效。补丁放 model_patches/，写法 补丁名:强度:起:止</div>
-              </div>
-              <div class="mv-field">
-                <div class="mv-lab">steering 向量（--dial，可多条）</div>
-                <div class="mv-dup">
-                  <input class="in sm mono mv-grow" id="vidDialInp" placeholder="名字:强度[:hold]" aria-label="steering 向量"/>
-                  <button class="btn btn-sm" type="button" onclick="addDial()">加一条</button>
+                <div class="mv-field">
+                  <div class="mv-lab">steering 向量（--dial，可多条）</div>
+                  <div class="mv-dup">
+                    <input class="in sm mono mv-grow" id="vidDialInp" list="dialNameList" placeholder="名字:强度[:hold]" aria-label="steering 向量"/>
+                    <datalist id="dialNameList"></datalist>
+                    <button class="btn btn-sm" type="button" onclick="addDial()">加一条</button>
+                  </div>
+                  <div id="vidDialList"></div>
+                  <div class="sub mono vp-note-flat" id="vidDialNote">裸名只在 models/dials 或 models/loras/dials 里找；都没有就填绝对路径</div>
                 </div>
-                <div id="vidDialList"></div>
-                <div class="sub mono vp-note-flat" id="vidDialNote">裸名只在 models/dials 或 models/loras/dials 里找；都没有就填绝对路径</div>
               </div>
             </div>
           </details>
@@ -3502,11 +3529,6 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     data-val="shots"
     onclick="setVidSubmode('shots')"
     title="故事板连拍：每镜独立提示词 / 时长 / 种子，可链式接下一镜">故事板</button>
-            <button
-    class="seg-item"
-    data-val="talk"
-    onclick="setVidSubmode('talk')"
-    title="说话镜头：一张图 + 一条音频 → 会说话的一条镜头；口型跟着你给的音频走，工具自己不产音频">说话镜头</button>
           </div>
 
           <!-- 文生 / 参考图：一个投放口就够 -->
@@ -3693,42 +3715,6 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="stack"
     style="gap:8px;"></div>
             <div class="hint sv-mt6">每镜各有自己的提示词；秒数与帧数二选一（填了帧数就按帧数算，自动对齐到 17k+5）。整段按镜序渲染、自动接上一镜末帧，总帧数是各镜之和。若同时用了首尾帧，两套接续方式由引擎自行取舍。</div>
-          </div>
-
-          <!-- 说话镜头：一张图 + 一条音频 → 会说话的镜头。只驱动口型，工具不产音频 -->
-          <div id="vid-talk-box" class="hidden">
-            <div class="shot-row">
-              <div class="shot-lbl">形象图</div>
-              <input id="shotImgName" class="shot-in mono" readonly placeholder="还没选图（png / jpg / webp）"/>
-              <button class="btn btn-sm" type="button" onclick="pickFile('shotImage')">本地文件</button>
-              <button class="btn btn-sm" type="button" onclick="phPickOpen('image', shotTakeImage)">资产库</button>
-            </div>
-            <div class="shot-row">
-              <div class="shot-lbl">音频</div>
-              <input id="shotAudName" class="shot-in mono" readonly placeholder="还没选音频（wav / mp3 / m4a / flac / ogg）"/>
-              <button class="btn btn-sm" type="button" onclick="pickFile('shotAudio')">本地文件</button>
-              <button class="btn btn-sm" type="button" onclick="phPickOpen('audio', shotTakeAudio)">资产库</button>
-            </div>
-            <div class="shot-row">
-              <div class="shot-lbl">画幅</div>
-              <select id="shotAspect" class="shot-in">
-                <option value="">跟图（就近取档）</option>
-                <option value="native">贴合原图（像素级，32 对齐）</option>
-                <option value="1:1">1:1</option>
-                <option value="16:9">16:9</option>
-                <option value="9:16">9:16</option>
-                <option value="4:3">4:3</option>
-                <option value="3:4">3:4</option>
-              </select>
-              <div class="shot-lbl">对齐音频</div>
-              <div id="shotSecs" class="mono shot-note">—</div>
-            </div>
-            <div id="shotPlan" class="shot-plan mono">选了图与音频后点「检查」，先看帧数、尺寸、能不能提交。</div>
-            <div class="shot-row" style="margin-top:9px;margin-bottom:0">
-              <button class="btn btn-sm" id="shotChkBtn" type="button" onclick="shotCheck()" title="先算帧数、尺寸与冲突，不占任务槽">检查</button>
-              <button class="btn btn-sm btn-blue" id="shotRunBtn" type="button" onclick="shotSubmit()" title="音频多长就照多长开口，帧数向上吸到 17k+5，尾巴静音不切字">出片</button>
-            </div>
-            <div id="shotOut" class="shot-out hidden"></div>
           </div>
 
           <!-- 正向提示词 -->
@@ -4263,14 +4249,21 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <span class="sub mono" id="vidGeoInfoTxt">1312×736 · 0.98MP · 124f</span>
         </div>
         <div class="vp-body">
-          <!-- 整片级：只配音 / 续接上一段。两者互斥，勾了配音续接自动让位 -->
-          <div class="vp-row2">
-            <div class="vp-field">
-              <label class="ck"><input type="checkbox" id="vidDubChk" onchange="onDubModeChange()">只配音（画面不动，只换这条音轨）</label>
-              <div class="vp-notes">
-                <div class="sub mono vp-note-flat">锁住源片画面，只重算音频；视频流原样拷贝，秒级出片</div>
-              </div>
+          <!-- 整片级输出模式：两态互斥。这两个是「这条片子怎么出」，不是抽样参数，
+               所以提到参数流最前面做成一排模式，选中后只展开该模式独有的字段 -->
+          <div class="vp-mode">
+            <span class="vp-mode-lab">这条片子怎么做</span>
+            <div class="vp-mode-btns" id="vidModeBtns">
+              <button type="button" class="btn btn-sm btn-blue" data-vout="gen"
+                      title="照参数重新出画面（默认）" onclick="setVidOutMode('gen')">整段生成</button>
+              <button type="button" class="btn btn-sm" data-vout="ext"
+                      title="拿上一段成片的画面与音轨当锚点，接着往下生成" onclick="setVidOutMode('ext')">续接上一段</button>
             </div>
+            <span class="sub mono vp-mode-sum" id="vidModeSum"></span>
+          </div>
+          <div class="vp-mode-hint hidden" id="vidModeHint"></div>
+
+          <div class="vp-row2 hidden" id="vidExtSrcRow">
             <div class="vp-field">
               <div class="lbl">续接上一段（整段视频 + 音轨当锚点）</div>
               <div class="vp-sec-row">
@@ -4281,22 +4274,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 <div class="sub mono vp-note-flat">不用抽末帧：引擎自己锁画面与音轨，几何沿用上一段</div>
               </div>
             </div>
-          </div>
-
-          <div class="vp-row2 hidden" id="vidDubSrcRow">
             <div class="vp-field">
-              <div class="lbl">源片（要配音的成片）</div>
-              <div class="vp-sec-row">
-                <button class="btn btn-sm" type="button" id="vidDubBtn" onclick="pickFile('vidDub')">选择源片</button>
-                <button class="btn btn-sm hidden" type="button" id="vidDubClrBtn" onclick="clearDubSrc()">清除</button>
-              </div>
-              <div class="vp-notes">
-                <div class="sub mono vp-note-flat">提示词在这里写台词；参考音频槽沿用为音色</div>
-              </div>
-            </div>
-            <div class="vp-field">
-              <div class="lbl">台词写法</div>
-              <div class="sub mono vp-note-flat">&lt;Audio 1&gt; 男声：「这句台词」；&lt;Audio 2&gt; 女声：「接话」</div>
+              <div class="lbl">这次不参与</div>
+              <div class="sub mono vp-note-flat" data-pv-fold="1">首帧 / 末帧 / 画面比例 / 时长 都沿用上一段，引擎自己接</div>
             </div>
           </div>
 
@@ -4319,7 +4299,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="sub mono vp-note-flat" id="vidExtendCalc"></div>
           </div>
 
-          <div class="vp-row2">
+          <div class="vp-row2" id="vidGeoRow">
             <div class="vp-field">
               <div class="lbl">画面比例</div>
               <!-- 画幅比例：默认横屏 16:9 -->
@@ -4332,7 +4312,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
           </div>
 
-          <div class="vp-field">
+          <div class="vp-field" id="vidSecField">
             <div class="lbl" title="时长（可填小数，长片也走这里）">时长（秒，直接填数字）</div>
             <div class="vp-sec-row">
               <input
@@ -4357,7 +4337,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
           </div>
 
-          <div class="vp-preset-row">
+          <div class="vp-preset-row" id="vidPresetRow">
             <span class="vp-preset-lab">这条片子</span>
             <button
     type="button"
@@ -4669,10 +4649,11 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     max="7.0"
     oninput="onCfgInput()"/>
               <div class="field-hint hidden" id="vidCfgHintBox"></div>
+              <!-- CFG 停在 1.0 时，合成引导与跳层引导在引擎里是空操作（CFG 分支根本不跑）。
+                   所以这两块只在 CFG>1 时展开，1.0 时收起来，别让人对着无反应的东西调参 -->
+              <div class="sub mono vp-note-flat" id="vidCfgGateNote">CFG &gt; 1 才出现「合成引导 / 跳层引导」</div>
             </div>
-            <!-- 合成引导与跳层引导：都要 CFG > 1.0 才生效，空着就是引擎默认。
-                 这两项提示行较长，独占整行，避免被三列挤成窄条 -->
-            <div class="sm-field" style="grid-column:1 / -1">
+            <div class="sm-field" style="grid-column:1 / -1" data-cfg-gate="1">
               <div class="lbl">合成引导 (--guidance)</div>
               <input
     class="mono"
@@ -4682,7 +4663,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     oninput="state.video.guidance=this.value;syncGuideHints();schedulePreview()"/>
               <div class="field-hint" id="vidGuidanceHint">apg/zero-star/tcfg/norm=&lt;f&gt; 需 CFG&gt;1 且填负向，否则 CFG 被忽略；裸写 norm 被拒</div>
             </div>
-            <div class="sm-field" style="grid-column:1 / -1">
+            <div class="sm-field" style="grid-column:1 / -1" data-cfg-gate="1">
               <div class="lbl">跳层引导 (--slg)</div>
               <input
     class="mono"
@@ -5451,9 +5432,10 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <!-- latent 域超分：引擎内部先把 latent 放大再解码，跟上面的像素域引擎是两条路，留作实验入口 -->
           <div>
             <div class="lbl">latent 超分（实验）</div>
-            <input class="in mono" id="pupLatent"
-                   placeholder="权重名:修正项，例 tela_latent_upscaler_3d_conv_v1_bf16.safetensors:6+2:size=1920x1088"/>
-            <div class="sub" style="font-size:11px;">留空就走上面选的像素域引擎；填了会多驻留一份模型，显存更吃紧，先小段试</div>
+            <input class="in mono" id="pupLatent" list="pupLatentList"
+                   placeholder="minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors:6+2:size=1920x1088"/>
+            <datalist id="pupLatentList"></datalist>
+            <div class="sub" style="font-size:11px;" id="pupLatentHint">留空就走上面选的像素域引擎；填了会多驻留一份模型，显存更吃紧，先小段试</div>
           </div>
 
           <div class="g2 hidden" id="pupSeedRow">
@@ -6747,8 +6729,8 @@ function initialStateVideo() {
     lastPath: '', lastUrl: '', lastName: '',
     audioPath: '', audioName: '',
     canvasPath: '', canvasName: '', maskPath: '', maskName: '',
-    /* 整片级：只配音的源片、续接锚点、结构控制、采样引导、steering、输出元数据 */
-    dubOn: false, dubPath: '', dubName: '',
+    /* 整片级：续接锚点、结构控制、采样引导、steering、输出元数据 */
+    outMode: 'gen',
     extendPath: '', extendName: '', extendFrames: 39, extendAt: 0, extendNoAudio: false, extendSoft: false,
     controlnetPath: '', controlPath: '', controlName: '',
     dials: [], guidance: '', slg: '', metadata: 'auto', renderFromPath: '', renderFromName: '',
@@ -6898,109 +6880,9 @@ async function deleteRefmod(name){
   }catch(e){ appToast(e.message); }
 }
 
-/* ===== 说话镜头：一张图 + 一条音频（原数字人第 3 步，收进 H3 页「相关素材」）=====
-   口径没变：图就是你给的这一张，音频拉什么就照什么开口，工具自己不产音频。 */
-const SHOT = { imgPath:'', imgName:'', imgUrl:'', audPath:'', audName:'', audUrl:'', plan:null };
+/* ===== 说话镜头（图 + 音频的口型出片）已于 2026-12-20 连同后端 /api/dh/lip 一并下线：
+   它与工具主线（文生 / 参考 / 故事板 / 续接）是两条路线，社区反馈分不清入口 ===== */
 
-function shotOpen(){
-  /* 入口就是「相关素材」子模式条上的「说话镜头」标签 */
-  if (typeof setVidSubmode === 'function') setVidSubmode('talk');
-}
-
-function shotRenderNames(){
-  const i = document.getElementById('shotImgName');
-  const a = document.getElementById('shotAudName');
-  if(i) i.value = SHOT.imgPath ? (SHOT.imgName || SHOT.imgPath) : '';
-  if(a) a.value = SHOT.audPath ? (SHOT.audName || SHOT.audPath) : '';
-}
-
-function shotTakeImage(row){
-  if(!row || !row.path) return;
-  SHOT.imgPath = row.path; SHOT.imgName = row.name || row.path; SHOT.imgUrl = row.url || '';
-  shotRenderNames(); shotCheck();
-}
-function shotTakeAudio(row){
-  if(!row || !row.path) return;
-  SHOT.audPath = row.path; SHOT.audName = row.name || row.path; SHOT.audUrl = row.url || '';
-  shotRenderNames(); shotCheck();
-}
-function shotTakeUpload(target, d){
-  if(target === 'shotImage'){
-    SHOT.imgPath = d.path; SHOT.imgName = d.orig_name || d.path; SHOT.imgUrl = d.url || '';
-  }else{
-    SHOT.audPath = d.path; SHOT.audName = d.orig_name || d.path; SHOT.audUrl = d.url || '';
-  }
-  shotRenderNames(); shotCheck();
-}
-
-function shotPayload(){
-  const p = { image: SHOT.imgPath, audio: SHOT.audPath };
-  const asp = (document.getElementById('shotAspect') || {}).value || '';
-  if(asp === 'native') p.size = 'native';   /* 像素级贴原图，走后端 explicit 通道 */
-  else if(asp) p.aspect = asp;
-  return p;
-}
-
-function shotPlanText(plan, head){
-  const eff = plan.effective || {};
-  const w = eff.width || '—', h = eff.height || '—';
-  const secs = Number((plan.audio || {}).seconds || 0);
-  const lines = [head || '可以提交'];
-  lines.push('帧数 ' + plan.frames + ' 帧（' + (plan.frames / 24).toFixed(2) + 's）· ' + w + '×' + h + ' · 画幅 ' + plan.aspect + (plan.size ? ' · 贴原图 ' + plan.size : ''));
-  lines.push('音频 ' + ((plan.audio || {}).name || '—') + '（' + secs + 's）');
-  (plan.warns || []).forEach(t => lines.push('提示：' + t));
-  (plan.conflicts || []).forEach(c => lines.push((c.level === 'error' ? '冲突：' : '建议：') + c.message));
-  return lines.join('\n');
-}
-
-/* 把上一次的检查结果重新画到面板上（切回「说话镜头」标签时不重跑接口） */
-function shotPlanPaint(){
-  const box = document.getElementById('shotPlan');
-  if(!box || !SHOT.plan) return;
-  box.textContent = shotPlanText(SHOT.plan);
-  const secs = document.getElementById('shotSecs');
-  if(secs) secs.textContent = (Number((SHOT.plan.audio || {}).seconds || 0)) + 's → ' + SHOT.plan.frames + ' 帧';
-}
-
-async function shotCheck(){
-  const box = document.getElementById('shotPlan');
-  if(!box) return false;
-  if(!SHOT.imgPath){ box.textContent = '先选一张图（本地文件或资产库）。'; return false; }
-  if(!SHOT.audPath){ box.textContent = '先拉一条音频进来（本地文件或资产库）。'; return false; }
-  box.textContent = '正在算帧数与尺寸…';
-  try{
-    const r = await apiJson('/api/dh/lip/check', { method:'POST', body: JSON.stringify(shotPayload()) });
-    SHOT.plan = r;
-    shotPlanPaint();
-    return !(r.conflicts || []).some(c => c.level === 'error');
-  }catch(e){
-    box.textContent = '检查没过：' + e.message;
-    return false;
-  }
-}
-
-async function shotSubmit(){
-  const ok = await shotCheck();
-  if(!ok) return;
-  const btn = document.getElementById('shotRunBtn');
-  if(btn) btn.disabled = true;
-  try{
-    const r = await apiJson('/api/dh/lip', { method:'POST', body: JSON.stringify(shotPayload()) });
-    appToast('已提交：' + (r.title || r.out_name || ''));
-    const out = document.getElementById('shotOut');
-    if(out){
-      out.classList.remove('hidden');
-      out.innerHTML = '<div>已进队列：<span class="mono">' + esc(r.out_name || r.title || '') + '</span></div>'
-        + '<div style="color:var(--ink-3);margin-top:4px">跑完在队列/历史里看这条片子，文件落在 outputs/videos/</div>';
-    }
-  }catch(e){
-    const box = document.getElementById('shotPlan');
-    if(box) box.textContent = '提交失败：' + e.message;
-    appToast(e.message);
-  }finally{
-    if(btn) btn.disabled = false;
-  }
-}
 
 async function loadRefMods(manual){
   try{
@@ -8015,7 +7897,7 @@ function resetSwapCustomPrompt() {
 
 // 子模式分段条选中态 + 各投放盒只留当前那个
 function paintVideoSubmodeBoxes(sub) {
-  const boxes = { std: 'standard', multi: 'multiref', fl: 'fl2va', inp: 'inpaint', shots: 'shots', talk: 'talk' };
+  const boxes = { std: 'standard', multi: 'multiref', fl: 'fl2va', inp: 'inpaint', shots: 'shots' };
   document.querySelectorAll('#vidSubSeg .seg-item').forEach(b => b.classList.toggle('active', b.dataset.val === sub));
   for (const k of Object.keys(boxes)) {
     const el = document.getElementById('vid-' + k + '-box');
@@ -8053,12 +7935,6 @@ function setVidSubmode(sub) {
   state.video.submode = sub;
   paintVideoSubmodeBoxes(sub);
   if (sub === 'shots') renderShotsEditor();
-  /* 说话镜头不吃这条表单链路（它自己走 /api/dh/lip）：不排预览、不调底座，切过来只把上次的图音与读数补上 */
-  if (sub === 'talk') {
-    shotRenderNames();
-    if (SHOT.imgPath && SHOT.audPath && SHOT.plan) shotPlanPaint();
-    return;
-  }
   if (expertOverride) {
     refreshCompatibilitySelects();
     schedulePreview();
@@ -8474,6 +8350,63 @@ const GUIDE_HINT_BASE = {
   slg: '只认整数 0..49；需 CFG>1；默认窗口 σ0.85–0.99，步数少就不生效',
 };
 
+/* 进阶权重（补丁 / steering 向量 / latent 超分）：只列不建，ComfyUI 的占位文件不算。
+   扫不到时整块降透明度并写明缺什么——让人一眼看出是缺文件，不是功能坏了 */
+window.__advanced = { patches: [], dials: [], latent_upscalers: [] };
+async function loadAdvancedModels(){
+  try {
+    const d = await apiJson('/api/models/advanced');
+    window.__advanced = d || {};
+    const fill = (id, arr) => {
+      const dl = document.getElementById(id);
+      if (dl) dl.innerHTML = (arr || []).map(x => '<option value="' + esc(x.filename) + '"></option>').join('');
+    };
+    fill('cnPatchList', (d || {}).patches);
+    fill('dialNameList', (d || {}).dials);
+    fill('pupLatentList', (d || {}).latent_upscalers);
+  } catch (e) { }
+  applyLabEmpty();
+  applyLatentHint();
+  applyGuideGate();
+}
+
+function applyLabEmpty(){
+  const a = window.__advanced || {};
+  const np = (a.patches || []).length, nd = (a.dials || []).length;
+  const empty = (!np && !nd);
+  const meta = document.getElementById('vidLabMeta');
+  if (meta) meta.textContent = '补丁 ' + np + ' 个 · 向量 ' + nd + ' 个';
+  const body = document.getElementById('vidLabBody');
+  if (body) body.style.opacity = empty ? '0.55' : '';
+  const hint = document.getElementById('vidLabEmptyHint');
+  if (hint) {
+    hint.textContent = empty
+      ? 'model_patches 与 dials 都是空的：填文件名不生效，放好文件后刷新页面'
+      : '';
+    hint.classList.toggle('hidden', !empty);
+  }
+}
+
+function applyLatentHint(){
+  const n = ((window.__advanced || {}).latent_upscalers || []).length;
+  const box = document.getElementById('pupLatentHint');
+  if (!box) return;
+  box.textContent = n
+    ? ('留空走像素域引擎；本机扫到 ' + n + ' 个 latent 权重，点框可选（多驻留一份模型）')
+    : '留空走像素域引擎；本机 latent_upscale_models 里没有权重，这一栏填了也加载不到';
+}
+
+/* CFG 停在 1.0 时引擎不跑 CFG 分支，合成引导 / 跳层引导都是空操作：1.0 收起，>1 才展开 */
+function applyGuideGate(){
+  const el = document.getElementById('vidCfgInp');
+  const on = el ? (Number(el.value || 1) > 1.0 + 1e-6) : false;
+  document.querySelectorAll('[data-cfg-gate]').forEach(function (f) {
+    f.classList.toggle('hidden', !on);
+  });
+  const note = document.getElementById('vidCfgGateNote');
+  if (note) note.classList.toggle('hidden', on);
+}
+
 function syncGuideHints() {
   const cfgEl = document.getElementById('vidCfgInp');
   const cfg = Number((cfgEl && cfgEl.value) || 1.0);
@@ -8496,6 +8429,8 @@ function syncGuideHints() {
     if (tail) box.style.setProperty('color', 'var(--ph-warn)', 'important');
     else box.style.removeProperty('color');
   }
+  /* 恢复草稿 / 切任务也会走到这里，顺手把 CFG 门控校正一次 */
+  applyGuideGate();
 }
 
 function onSamplerChange() {
@@ -9260,23 +9195,48 @@ function clearImgCanvas(){
   document.getElementById('imgCanvasClrBtn')?.classList.add('hidden');
   updateCli();
 }
-/* 只配音 / 续接：勾了配音就把续接那一路收起来，两者互斥 */
-function onDubModeChange(){
-  const chk = document.getElementById('vidDubChk');
-  state.video.dubOn = !!(chk && chk.checked);
-  if (state.video.dubOn) {
-    state.video.extendPath = ''; state.video.extendName = '';
-    const ext = document.getElementById('vidExtendBtn'); if (ext) ext.textContent = '选择上一段成片';
-    const extClr = document.getElementById('vidExtendClrBtn'); if (extClr) extClr.classList.add('hidden');
-  }
+/* 整片级输出模式：两态互斥（gen=整段生成 / ext=续接上一段）。
+   原来靠一个按钮表达续接、看不出它是「另一条出片路线」；现在模式条是唯一入口 */
+function setVidOutMode(mode){
+  const v = state.video;
+  const m = (mode === 'ext') ? 'ext' : 'gen';
+  v.outMode = m;
+  /* 只有「续接」才保留锚点；切回整段生成要清干净，否则计划里仍会按续接下发 */
+  if (m !== 'ext') { v.extendPath = ''; v.extendName = ''; }
+  const ext = document.getElementById('vidExtendBtn'); if (ext) ext.textContent = '选择上一段成片';
+  const extClr = document.getElementById('vidExtendClrBtn'); if (extClr) extClr.classList.add('hidden');
   renderCapsRows();
-  updateCli();
+  schedulePreview();
 }
 
-function clearDubSrc(){
-  state.video.dubPath = ''; state.video.dubName = '';
-  renderCapsRows();
-  updateCli();
+/* 模式条的高亮、独占行显隐、缺锚点的橙色提醒，全部收在这一处 */
+function applyVidOutModeUI(){
+  const v = state.video;
+  /* 以实际状态校正模式：恢复草稿时 outMode 可能是默认值，但 extendPath 已经在真开着 */
+  let m = (v.outMode === 'ext') ? 'ext' : 'gen';
+  if (v.extendPath) m = 'ext';
+  if (m !== v.outMode) v.outMode = m;
+  const btns = document.getElementById('vidModeBtns');
+  if (btns) {
+    btns.querySelectorAll('button[data-vout]').forEach(function(b){
+      b.classList.toggle('btn-blue', b.getAttribute('data-vout') === m);
+    });
+  }
+  const extSrc = document.getElementById('vidExtSrcRow');
+  if (extSrc) extSrc.classList.toggle('hidden', m !== 'ext');
+  const sum = document.getElementById('vidModeSum');
+  if (sum) {
+    sum.textContent = (m === 'ext')
+      ? (v.extendPath ? ('锚点：' + (v.extendName || v.extendPath.split(/[\\/]/).pop())) : '还没选上一段成片')
+      : '';
+  }
+  /* 选了续接却没给上一段成片时，后端会退回整段生成——在界面上先说清楚，别只写进资产卡 */
+  const hint = document.getElementById('vidModeHint');
+  if (hint) {
+    const msg = (m === 'ext' && !v.extendPath) ? '还没选上一段成片：这一单按整段生成走，锚点不参与。' : '';
+    hint.textContent = msg;
+    hint.classList.toggle('hidden', !msg);
+  }
 }
 
 function clearExtendSrc(){
@@ -9306,7 +9266,7 @@ function syncExtendCalc(){
   const box = document.getElementById('vidExtendCalc');
   if (!row || !box) return;
   const v = state.video;
-  const on = !!(v.extendPath && !v.dubOn);
+  const on = !!v.extendPath;
   row.classList.toggle('hidden', !on);
   if (!on) { box.textContent = ''; return; }
   const anchors = Math.max(0, Math.round(Number(v.extendFrames) || 0));
@@ -9339,15 +9299,9 @@ function syncExtendCalc(){
   box.textContent = '锚帧 ' + anchors + ' + 生成 ' + gen + ' 帧 = 整段 ' + total + ' 帧（' + secs(total) + ' 秒）';
 }
 
-/* 三个行的显隐与按钮文案都收在这一处，切模式只调它 */
+/* 续接的显隐与按钮文案都收在这一处，切模式只调它 */
 function renderCapsRows(){
   const v = state.video;
-  const dubRow = document.getElementById('vidDubSrcRow');
-  if (dubRow) dubRow.classList.toggle('hidden', !v.dubOn);
-  const dubBtn = document.getElementById('vidDubBtn');
-  if (dubBtn) dubBtn.textContent = v.dubPath ? ('源片：' + (v.dubName || v.dubPath.split(/[\\/]/).pop())) : '选择源片';
-  const dubClr = document.getElementById('vidDubClrBtn');
-  if (dubClr) dubClr.classList.toggle('hidden', !v.dubPath);
   const extBtn = document.getElementById('vidExtendBtn');
   if (extBtn) {
     extBtn.textContent = v.extendName
@@ -9357,16 +9311,16 @@ function renderCapsRows(){
   const extClr = document.getElementById('vidExtendClrBtn');
   if (extClr) extClr.classList.toggle('hidden', !v.extendPath);
   const extOpt = document.getElementById('vidExtendOptRow');
-  if (extOpt) extOpt.classList.toggle('hidden', !v.extendPath || v.dubOn);
+  if (extOpt) extOpt.classList.toggle('hidden', !v.extendPath);
   const f = document.getElementById('vidExtendFrames'); if (f && document.activeElement !== f) f.value = String(v.extendFrames ?? 39);
   const a = document.getElementById('vidExtendAt'); if (a && document.activeElement !== a) a.value = String(v.extendAt ?? 0);
   const na = document.getElementById('vidExtendNoAudio'); if (na) na.checked = !!v.extendNoAudio;
   const sf = document.getElementById('vidExtendSoft'); if (sf) sf.checked = !!v.extendSoft;
-  const chk = document.getElementById('vidDubChk'); if (chk) chk.checked = !!v.dubOn;
   const cn = document.getElementById('vidControlnetSel');
   if (cn && document.activeElement !== cn) cn.value = v.controlnetPath || '';
   renderCapsLists();
   syncExtendCalc();
+  applyVidOutModeUI();
 }
 
 /* steering 向量列表：一行一条，空行不收 */
@@ -9442,13 +9396,10 @@ function clearImgMask(){
 
 /* 每个投放口收什么：口名 → accept。没登记的按图片收。 */
 const PICK_ACCEPTS = {
-  shotImage: 'image/*,.png,.jpg,.jpeg,.webp',
-  shotAudio: '.wav,.mp3,.m4a,.flac,.ogg,audio/*',
   pupSrc: 'video/*,image/*,.mp4,.mov,.mkv,.webm,.png,.jpg,.jpeg,.webp',
   swapVid: 'video/*',
   vidAudio: '.wav,.mp3,.m4a,.flac,.ogg,audio/*',
   vidCanvas: 'video/*,image/*,.mp4,.mov,.mkv,.webm,.safetensors',
-  vidDub: 'video/*,.mp4,.mov,.mkv,.webm',
   vidExtend: 'video/*,.mp4,.mov,.mkv,.webm',
   vidControl: 'video/*,image/*,.mp4,.mov,.mkv,.webm,.png,.jpg,.jpeg,.webp',
   vidRenderFrom: 'video/*,image/*,.mp4,.mov,.mkv,.png,.jpg,.jpeg,.webp,.json',
@@ -9505,8 +9456,6 @@ async function onFileInputChange(e) {
       } else if (filePickTarget === 'refmodItems') {
         window.__refmodItems.push(d.path);
         renderRefModItems();
-      } else if (filePickTarget === 'shotImage' || filePickTarget === 'shotAudio') {
-        shotTakeUpload(filePickTarget, d);
       } else {
         applyUploadedFile(filePickTarget, data);
       }
@@ -9574,10 +9523,6 @@ const UPLOAD_HANDLERS = {
   vidCanvas: d => {
     fillSlot('video', 'canvas', d, { url: false });
     setTextById('pVidCanvasHint', '底片：' + d.orig_name);
-  },
-  vidDub: d => {
-    state.video.dubPath = d.path; state.video.dubName = d.orig_name;
-    renderCapsRows();
   },
   vidExtend: d => {
     state.video.extendPath = d.path; state.video.extendName = d.orig_name;
@@ -11050,7 +10995,7 @@ function videoPayload() {
     prompt: state.video.prompt,
     prompt_neg: el('vidNegInp')?.value || '',
     keep_raw_prompt: el('vidKeepRawInp').checked,
-    video_submode: state.video.submode === 'talk' ? 'standard' : state.video.submode,
+    video_submode: state.video.submode,
     ref_image: state.video.singlePath,
     /* 参考槽全部随 --ref 下发（图 → 视频 → 音频），音频按槽位顺序成为 <Audio 1..3> */
     ref_items: (state.video.multiItems || []).map(astRefPath),
@@ -11064,9 +11009,7 @@ function videoPayload() {
     facefix: (el('vidFacefixSel')?.value || 'off') === 'on',
     shots: state.video.submode === 'shots' ? shotsPayload(state.video.shots) : [],
     shots_follow_first: !!state.video.shotsFollowFirst,
-    /* 整片级能力：只配音 / 续接 / 结构控制 / 引导 / steering / 元数据 */
-    dub_mode: state.video.dubOn ? 'on' : '',
-    dub_source: state.video.dubPath || '',
+    /* 整片级能力：续接 / 结构控制 / 引导 / steering / 元数据 */
     extend_items: state.video.extendPath
       ? [{
           path: state.video.extendPath,
@@ -15837,7 +15780,11 @@ qcRefresh();
       var rid = el.id || '';
       if (/GeoInfo$|SecGrid$|SecInfo$|SizePill$/.test(rid) ||
           ['vidWinSummaryTxt', 'swpWinSummaryTxt', 'vidSeedInp', 'vidExtendCalc',
-           'vidGuidanceHint', 'vidSlgHint', 'vidFromHint', 'vidControlHint', 'vidDialNote'].indexOf(rid) >= 0) {
+           'vidGuidanceHint', 'vidSlgHint', 'vidFromHint', 'vidControlHint', 'vidDialNote',
+           /* 模式条下面的缺素材提醒是脚本实时写的，折成 ⓘ 就把「还没选源片」这句关键话藏了 */
+           'vidModeHint', 'vidModeSum',
+           /* 进阶实验室 / latent 超分 / CFG 门控：这三句是「为什么填了没反应」的唯一解释，必须直给 */
+           'vidLabMeta', 'vidLabEmptyHint', 'pupLatentHint', 'vidCfgGateNote'].indexOf(rid) >= 0) {
         el.dataset.pvFold = '1';
         el.classList.add('pv-hint');
         if (!el.title) el.title = t;
@@ -16122,6 +16069,9 @@ qcRefresh();
 
   function boot(){
     ensureStage(); stripFlash(); buildNoteToggle(); buildLogBarLayout(); polishLogBar(); tidyLabels(); dropFillBtns(); reorderImgModelCard(); syncGroupsEntry(); syncBottomPad(); formatWinLongHint(); shortenImgNote(); ensureGalBatch();
+    /* 进阶权重的清单只拉一次；后续扫描完目录按用户操作手动刷新页面即可 */
+    if (!window.__advLoaded) { window.__advLoaded = true; loadAdvancedModels(); }
+    applyGuideGate();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

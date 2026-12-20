@@ -14,6 +14,92 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.22 · 2026-12-20
+
+这一版不加功能，只把五处「填了也不会有反应」的参数位置收拾明白：ControlNet 补丁、steering 向量、合成引导 `--guidance`、跳层引导 `--slg`、latent 超分。全部只在界面上加口径与门控，主线参数逻辑一行没动。
+
+### 现象
+
+- 用户贴三张截图，原话：「这些位置大家都反馈没什么用，具体是用来做什么的？」
+- 三张分别指向：`ControlNet 结构控制补丁` + `steering 向量 --dial`（并排在「可选扩展」折条里）、`合成引导 --guidance` + `跳层引导 --slg`（在采样卡里）、`latent 超分`（超分页，标着「实验」）
+- 社群的实际遭遇是三种沉默失败：填了补丁名 → 引擎不报错也不生效；填了 dial 名 → 同上；CFG 保持默认 1.0 时 guidance / slg 压根不下发；latent 栏照占位符示例填 → 加载不到权重
+
+### 根因
+
+五处控件全是「有前置条件才生效」的参数，但界面上没有任何一处写出前置条件：
+
+- `--controlnet <file>[:强度:起:止]` 要 `--control <图|视>` 配对，且补丁得是 **H3 版**、放在 `models/model_patches/`。本机该目录只有一个 `put_model_patches_here` 占位文件 → 填任何名字都加载不到
+- `--dial 名字:强度[:hold]` 裸名只去 `models/dials` 或 `models/loras/dials` 里找。本机 `dials/` 不存在、`loras/dials/` 空 → 零可用向量
+- `--guidance` / `--slg` 由 `flags.py` 的 `Switch("guidance", "--guidance", skip=("", "off", "linear"))` 与 slg 同款判定下发，而 `plan.py` 里 `cfg_scale = float(req.get("cfg", 1.0) or 1.0)`、CFG 输入框默认 `1.0`（label 就写着「1.0=关」）→ 负向提示词为空，两项在默认状态下永远空操作，`plan.py:949` 还专门有一条 `W_CFG_NO_NEG` 警告
+- `--latent-upscaler <name|path>[:S1+S2:size=WxH:steps=]` 要 `models/latent_upscale_models/` 里有权重。本机确实有 `minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors`（0.64GB），但界面占位符示例写的是 `tela_latent_upscaler_3d_conv_v1_bf16.safetensors`（名字对不上，照抄必失败）
+
+### 改法
+
+三处，全程只动前端与一个只读接口：
+
+- **ControlNet + steering 摘成独立折条**：从「可选扩展：副 LoRA、pi-H3 DWD 适配器、视频编解码 VAE 精度」里剪出两个 `.mv-field`，新建 `<details id="vidLabBox">`「进阶实验室：结构控制补丁、steering 向量（需自备权重）」。标题行挂 `#vidLabMeta`（「补丁 N 个 · 向量 N 个」）；本机两者皆空时 `#vidLabEmptyHint` 出橙字说明并把 `#vidLabBody` 置 `opacity .55`；两个输入框各挂 `list`，下拉直接列可用权重
+- **新增只读接口 `GET /api/models/advanced`**（`app/api/extras_api.py`）：按 `ADVANCED_SLOTS` 扫 `model_patches`、`dials`+`loras/dials`、`latent_upscale_models`，滤掉占位文件，回 `{patches, dials, latent_upscalers}`，每项带 `filename / dir / size_gb`。前端 `loadAdvancedModels()` 一次拉取填三个 `datalist`
+- **guidance / slg 按 CFG 门控**：两处 `.sm-field` 打 `data-cfg-gate="1"`，CFG 字段下加一句 `#vidCfgGateNote`「CFG &gt; 1 才出现「合成引导 / 跳层引导」」；`applyGuideGate()` 按 `#vidCfgInp` 的值切 `hidden`，CFG=1 时两块收起、提示亮，>1 时反过来
+- **latent 超分改下拉 + 修错名占位符**：`pupLatent` 挂 `list="pupLatentList"`，placeholder 换成真实存在的 `minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors:6+2:size=1920x1088`；静态说明改成 `#pupLatentHint`，由 `applyLatentHint()` 按扫描数改写（有 N 个 / 一个都没有）
+- **排版**：`#vidLabBody` 用 `grid repeat(auto-fit, minmax(260px, 1fr))`（够宽两列、窄了自动一列），`#vidLabEmptyHint` 加 `margin-bottom: 8px`；四处新提示加进「长说明折叠」白名单，避免被 `.pv-hint` 的 `line-clamp: 2` 截成「…」（文案相应压到两行以内）
+
+### 验证
+
+- 单测：416 项全绿（本版没动后端逻辑，只加只读接口）
+- 内联脚本：`node --check` 8 段 `errors=0`；`compileall app` 无错
+- 接口实测：`/api/models/advanced` → `patches=0 dials=0 latent=1`（0.64GB `minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors`）
+- 重启后 `/healthz` `{"ok":true,"version":"0.15.22"}`，`/api/status` version 0.15.22
+- CDP 真点 1600×1000（`cdp_v22_final.js`）：页面版本 `v0.15.22`；折条 meta「补丁 0 个 · 向量 0 个」、橙字提示文案正确、body opacity 0.55、`cnPatchList` 0 项 / `dialNameList` 0 项 / `pupLatentList` 1 项；latentHint「留空走像素域引擎；本机扫到 1 个 latent 权重，点框可选（多驻留一份模型）」；CFG=1 → 两块全隐 `2/2` 且提示亮，CFG=2 → `0/2` 全展开且提示隐，回 1.0 恢复
+- 未验证：真正加载 ControlNet 补丁 / dial 权重出片（本机两类素材都没有，只能验「空目录时界面怎么说话」）
+
+### 回滚
+
+- 前端：`web\index.html.bak-20261220-lab`
+- 后端：`app\api\extras_api.py.bak-20261220-lab`（回滚后 `/api/models/advanced` 一并消失，前端 `loadAdvancedModels()` 会拿到 404，需与前端一起回滚）
+
+## 0.15.21 · 2026-12-20
+
+这一版只做减法：把「只配音」和「说话镜头」两个入口整体取消，工具回到一条主线（文生 / 参考图 / 多参 / 首尾帧 / 局部重绘 / 故事板 / 续接）。主线参数一行没动。
+
+### 现象
+
+- 社群反馈原话：「配音跟说话镜头太混乱，不建议加在 Tela，应该好好深耕现在的功能」；作者自己也测过，结论是「确实不明所以」
+- 界面上是两处：视频参数卡的模式条冒出第三个按钮「只配音」，三视频参数区的子模式条多出第五项「说话镜头」
+- 「只配音」的互斥关系要读复选框后面那句小字才知道，而且选上之后画幅 / 时长 / 预设 / 编码器 8 个字段照样亮着（值其实一个都不下发）
+- 「说话镜头」要另备一张形象图 + 一条音频，出片链路与主线的提示词 / 故事板完全不同，用户看不出它属于哪条路线
+
+### 根因
+
+两条都不是主线能力的延伸，而是并进来的第二套出片路线：
+
+- 只配音：整片级锁源片画面、只重算音轨。`uiadapter` 会清掉首尾帧 / canvas / mask / shots 并把 `audio_mode` 钉成 `generate`；`plan` 刻意不发 `--size` / `--frames` / `--crf` / `--pix-fmt` / `--video-codec`；`flags` 只补一个 `--dub`
+- 说话镜头：独立一套 `app/lipsync.py` + `/api/dh/lip`，按形象图比例推断尺寸、按音频时长定帧
+- 两者都占用主线的字段位置（前者占模式、后者占子模式），但语义与「文生 / 参考 / 故事板 / 续接」不在同一层，界面上无法自解释
+
+### 改法
+
+全部是减法，没有改主线任何参数逻辑。
+
+- 前端 `web/index.html`：删说话镜头样式块、子模式条按钮、`#vid-talk-box` 面板、`SHOT` 常量与 `shotOpen`/`shotPayload`/`shotCheck`/`shotSubmit` 等 7 个函数、`boxes` / `PICK_ACCEPTS` / 上传分派里的 `shot*` 键；删「只配音」按钮、`#vidDubChk`、`#vidDubSrcRow`、`onDubModeChange` / `clearDubSrc`、`state.video.dub*`、payload 的 `dub_mode` / `dub_source`、`fillSlot.vidDub`；模式条由三态降为两态（整段生成 / 续接上一段），`applyVidOutModeUI` 去掉 `[data-dub-off]` 灰化与 dub 摘要，`data-dub-off` 8 处标记与 `.vp-off` CSS 一并清掉；`video_submode` 的 `talk → standard` 兼容分支删除
+- 后端：删 `app/lipsync.py`、`app/api/lipsync_api.py`、`tests/unit/test_lipsync_aspect.py`；`main.py` 摘掉 `lipsync_api` 的 import 与 `include_router`；`uiadapter` 删 dub 取值、清画面、与 `extends` 互斥三段，`shots` 恢复直取；`plan` 删 `effective["dub"]` 透传与 4 处 dub 分支（尺寸 / CRF 编码器 / 提示词 / 锚帧核算）；`flags` 删 `_dub()`
+- 文档：`docs/user-guide.md` 第 8 节「三种衔接」改为「两种衔接」，参数表里 3 处「只配音不发」说明与 `--dub` 行删掉
+- 保留：`size` 显式尺寸通道（`plan.resolve_size` 的 explicit）留着当通用「贴合原图」入口，只去掉注释里的「说话镜头」字样
+
+### 验证
+
+- 单测：0.15.20 的 461 项 → 416 项全绿。减掉的 45 项正是说话镜头 43 项 + 只配音 2 项用例
+- 内联脚本：8 段 `node --check` errors=0
+- 服务重启后 `version=0.15.21`，`/healthz` ok
+- `/api/dh/lip`、`/api/dh/lipsync` 均 404；`openapi.json` 111 条路由里 `lip|dub|talk` 零命中
+- 干跑两单：整段生成 `--size 1056x608 --frames 124 --crf ...` 齐全；续接 `--extend` 下发且 `--size` / `--frames` 仍在，无 error 项
+- CDP 真点 1600×1000：子模式条 5 项（文生 / 多参 / 首尾帧 / 局部重绘 / 故事板）、模式条 2 个按钮；`vid-talk-box` / `vidDubChk` / `vidDubSrcRow` / `shotRunBtn` 等 6 个 id 与 7 个函数全部取不到；`.vp-off` 规则与 `[data-dub-off]` 计数为 0；切「续接」出橙字「还没选上一段成片」，切回「整段生成」橙字消失、锚点行收起
+
+### 回滚
+
+- 前端：`web\index.html.bak-20261220-dhremove`
+- 后端与测试：`app\lipsync.py.bak-*`、`app\api\lipsync_api.py.bak-*`、`app\main.py.bak-*`、`app\jobkit\uiadapter.py.bak-*`、`plan.py.bak-*`、`flags.py.bak-*`、`tests\unit\test_lipsync_aspect.py.bak-*`、`test_caps_pass_through.py.bak-*`
+- 被删的三个文件同时送进了回收站（`app/lipsync.py`、`app/api/lipsync_api.py`、`tests/unit/test_lipsync_aspect.py`）
+
 ## 0.15.20 · 2026-12-20
 
 这一版四件事：资产库改成「中间一扇大窗」的三栏满高版面（0.15.19 之后的候选），以及三条别人装完 Tela 撞上的链路断裂——扫描完模型下拉是空的、体检说缺 ffmpeg 而点补齐说已经齐了、点「立即更新」没反应没进度。三条都不是「功能没做」，是**两处代码各用各的口径**，界面上就成了自相矛盾的死循环。

@@ -333,13 +333,12 @@ frames = (窗数 − 1) × (window − overlap) + window
 - 拍数与窗数必须相等；自检脚本会直接报 `beats=8 but planned windows=23`。
 - 想硬切（不是滑窗融合）用故事板 `--shots @storyboard.json` 或分段跑再拼；只靠滑窗，同人同机位连拍会读成一镜到底。
 
-## 8. 三种衔接：首尾帧 / 续接 / 只配音
+## 8. 两种衔接：首尾帧 / 续接
 
 | 方式 | 面板位置 | 行为 | 注意 |
 |---|---|---|---|
 | 首尾帧 | 视频参数区 | 给首帧和/或末帧，模型在中段插值生成 | 与续接互斥，续接优先 |
 | 续接（`--extend`） | 视频参数区 / 素材组「接力方式」 | 拿上一段成片整段锁画面与音轨继续往下写，可带 `:帧数`、`:at=-N`、`:no-audio`、`:soft` | 走续接不再抽末帧，整段成片即锚点 |
-| 只配音（`--dub`） | 三视频参数区勾选 + 源片行 | 画面锁源片，只重算音轨，尺寸 / 帧数 / CRF / 编码器一律不发，音轨模式固定 generate | 输出是 `-c:v copy` 重封装，不会重编码画面 |
 
 素材组的「接力方式」两档：**首帧条件**（抽上一段末帧当参考，稳定）/ **续接原片**（整段接管，更接得上但更吃显存）。
 
@@ -430,13 +429,12 @@ frames = (窗数 − 1) × (window − overlap) + window
 | 步间缓存 | `--step-cache` | `off` 不发 |
 | 参考缓存 | `--ref-cache` | `off` 不发；分窗时引擎自关 |
 | 分窗 | `--window-frames` / `--window-overlap` / `--window-blend` | `auto` 不发 |
-| CRF | `--crf` | 只配音不发 |
-| 色彩格式 | `--pix-fmt` | 只配音不发 |
-| 编码器 | `--video-codec` | `auto` / `libx264` / `h264_nvenc`；只配音不发 |
+| CRF | `--crf` | 编码画质 |
+| 色彩格式 | `--pix-fmt` | 编码色彩 |
+| 编码器 | `--video-codec` | `auto` / `libx264` / `h264_nvenc` |
 | NVENC 预设 | `--video-preset` | 只在 `h264_nvenc` 下发 |
 | 元数据 | `--metadata` | `auto` 跟随设置 |
 | 从成片读回 | `--from` | 回填完整参数 |
-| 只配音 | `--dub` | 画面锁源片 |
 | 续接 | `--extend` | `path:frames:at=-N:no-audio:soft` |
 | 结构控制 | `--controlnet` + `--control` | 补丁没挂时媒体自动丢弃 |
 | 引导 | `--guidance` / `--slg` | CFG ≤ 1 不发 |

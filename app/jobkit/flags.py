@@ -288,12 +288,6 @@ def _dials(eff: dict) -> list[str]:
     return out
 
 
-def _dub(eff: dict) -> list[str]:
-    """只配音：值就是源片路径，引擎会锁住它的画面并只重算音轨。"""
-    path = str(eff.get("dub") or "").strip()
-    return ["--dub", path] if path else []
-
-
 def emit(effective: dict[str, typing.Any]) -> list[str]:
     """条件参数按固定顺序拼出来，预览和提交看到的是同一份。"""
     out: list[str] = []
@@ -309,7 +303,6 @@ def emit(effective: dict[str, typing.Any]) -> list[str]:
     out += _extend(effective)
     out += _control(effective)
     out += _dials(effective)
-    out += _dub(effective)
     for extra in effective.get("extra_args") or []:
         if isinstance(extra, str) and extra.strip():
             out.append(extra.strip())

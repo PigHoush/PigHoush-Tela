@@ -26,15 +26,6 @@ def test_extends_and_latent_upscaler_reach_argv():
     assert "--latent-upscaler" in argv
 
 
-def test_dub_reaches_argv_and_drops_geometry():
-    argv = _argv({"dub": "D:/src.mp4"})
-    assert "--dub" in argv
-    assert argv[argv.index("--dub") + 1] == "D:/src.mp4"
-    # 只配音输出走 -c:v copy 重封装：几何与编码参数都不该出现
-    for gone in ("--size", "--frames", "--crf", "--pix-fmt"):
-        assert gone not in argv
-
-
 def test_control_guidance_slg_dial_metadata_from_reach_argv():
     argv = _argv({
         "controlnet": "controlnet_h3.safetensors",
@@ -51,13 +42,3 @@ def test_control_guidance_slg_dial_metadata_from_reach_argv():
     assert argv.count("--dial") == 2
     assert "--metadata" in argv
     assert "--from" in argv
-
-def test_dub_notes_are_info_not_error():
-    """只配音的说明话术只能是 info：当成 error 会让 dub 永远提交不上去。"""
-    from app.jobkit.uiadapter import to_request
-    req = to_request("video", {"mode": "video", "prompt": "a person walks", "seconds": 5,
-                               "dub_mode": "on", "dub_source": "D:/src.mp4"})
-    body = normalize_video(req, CFG, [])
-    levels = {c["code"]: c["level"] for c in body["conflicts"]}
-    assert levels.get("I_ASSET_NOTE") == "info"
-    assert "E_ASSET_SCOPE" not in levels

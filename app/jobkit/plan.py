@@ -905,10 +905,9 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         # 批量与种子策略：真正展开在 runner，但预览里能先看到要跑几条
         "repeat": int(req.get("repeat") or 1),
         "seed_mode": str(req.get("seed_mode") or "increment"),
-        # —— 整片级七项 ——
+        # —— 整片级六项 ——
         # uiadapter 已经把值放进 req，这里必须逐项透传：flags 读的是 effective，
         # 漏一个就等于那项开关在页面上能点、命令里永远不出现（静默不生效）。
-        "dub": str(req.get("dub") or ""),
         "extends": list(req.get("extends") or []),
         "latent_upscaler": str(req.get("latent_upscaler") or ""),
         "controlnet": str(req.get("controlnet") or ""),
@@ -970,7 +969,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
 
     # 续接锚帧吃的是「目标总帧数」而不是另算：锚帧 ≥ 整段帧数时引擎一个可生成帧都没有，
     # 真片上以 "tela: pack: --extend clips cover 100% of target video leaving zero generated frames" 退出（码 1）
-    if mode == "video" and not str(effective.get("dub") or "").strip():
+    if mode == "video":
         anchors = 0
         for spec in effective.get("extends") or []:
             for part in str(spec or "").split(":")[1:]:
@@ -1086,11 +1085,8 @@ def build_argv(effective: dict[str, typing.Any], cfg: dict[str, typing.Any], pro
         argv += ["--lora", "none"]
     argv += [
         "--cfg", str(effective["cfg"]),
+        "--size", f"{effective['width']}x{effective['height']}",
     ]
-    # 只配音锁的是源片自己的几何，尺寸由源片决定；再发一个 --size 只会和它打架
-    dub = str(effective.get("dub") or "").strip()
-    if not dub:
-        argv += ["--size", f"{effective['width']}x{effective['height']}"]
     argv += [
         "--seed", str(effective["seed"]),
         "--preview", str(effective.get("preview") or cfg.get("preview") or "on"),
@@ -1104,15 +1100,13 @@ def build_argv(effective: dict[str, typing.Any], cfg: dict[str, typing.Any], pro
         # 曲线与步数二选一：knots 已经把每个步点定死，再叠 --steps 只会让引擎两套口径打架
         if not str(effective.get("knots") or "").strip():
             argv += ["--steps", str(effective["steps"])]
-        # 只配音输出是 `-c:v copy` 重封装，CRF、像素格式与编码器都不参与编码
-        if not dub:
-            argv += ["--crf", str(effective["crf"]), "--pix-fmt", effective["pix_fmt"]]
-            # 面板给了编码器就显式下发（含 libx264）：引擎默认值会被 $TELA_VIDEO_CODEC 环境变量顶掉，
-            # 显式传参才能保证面板选择压过环境变量；没给键时仍走引擎默认
-            if effective.get("video_codec"):
-                argv += ["--video-codec", effective["video_codec"]]
-                if effective.get("video_preset"):
-                    argv += ["--video-preset", effective["video_preset"]]
+        # 面板给了编码器就显式下发（含 libx264）：引擎默认值会被 $TELA_VIDEO_CODEC 环境变量顶掉，
+        # 显式传参才能保证面板选择压过环境变量；没给键时仍走引擎默认
+        argv += ["--crf", str(effective["crf"]), "--pix-fmt", effective["pix_fmt"]]
+        if effective.get("video_codec"):
+            argv += ["--video-codec", effective["video_codec"]]
+            if effective.get("video_preset"):
+                argv += ["--video-preset", effective["video_preset"]]
     # Spark：开关与四个细调都下发；没开就不发，免得给纯文生/生图带上无意义的参数
     if effective.get("spark"):
         argv += ["--spark", effective["spark"]]
@@ -1138,10 +1132,7 @@ def build_argv(effective: dict[str, typing.Any], cfg: dict[str, typing.Any], pro
     if _hess:
         argv += ["--capture-hessians", _hess]
     storyboard = str(effective.get("storyboard_file") or "").strip()
-    if dub:
-        # 只配音没有出画面的阶段：帧数、故事板都不发，提示词就是台词
-        argv += ["--prompt", f"@{prompt_file}"]
-    elif storyboard:
+    if storyboard:
         # 故事板与 --prompt/--frames 互斥：每镜自带提示词与帧数，整段帧数由各镜累加
         argv += ["--shots", f"@{storyboard}"]
     else:

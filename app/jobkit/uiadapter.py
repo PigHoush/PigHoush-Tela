@@ -296,7 +296,7 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
         "aspect": str(payload.get("aspect") or cfg.get("default_aspect") or "16:9"),
         "mp": _mp(payload.get("megapixels") if mode == "image" else payload.get("mp"),
                   _mp(cfg.get("default_mp"), "0.7")),
-        # 显式像素尺寸（宽x高）：说话镜头「贴合原图」走这条，压过档位表与 mp。
+        # 显式像素尺寸（宽x高）：贴合原图走这条，压过档位表与 mp。
         # 以前这里没有这个键，req["size"] 半路被吃掉，plan.resolve_size 的 explicit 通道等于空转
         "size": str(payload.get("size") or "").strip(),
         "steps": steps_in if mode == "image" else (steps_in or 25),
@@ -393,26 +393,8 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
     # 引擎预设：与面板上的底座二选一，值可以是预设名，也可以是预设文件路径
     req["preset"] = str(payload.get("preset") or "").strip()
 
-    # —— 整片级能力：只配音 / 续接 / 结构控制 / 引导 / steering / 元数据 ——
-    dub_raw = "" if str(payload.get("dub_source") or "").startswith("<") else str(payload.get("dub_source") or "")
-    dub_on = mode == "video" and str(payload.get("dub_mode") or "").strip().lower() in ("on", "1", "true")
-    req["dub"] = dub_raw.strip() if (dub_on and dub_raw.strip()) else ""
-    if dub_on and not req["dub"]:
-        asset_infos.append("勾了只配音但没选源片：这一单会按普通生成走")
-    if req["dub"]:
-        # 只配音是「锁源片画面、只重算音轨」，画面侧的入口全部让位
-        req["first_frame"] = ""
-        req["last_frame"] = ""
-        req["canvas"] = ""
-        req["mask"] = ""
-        req["shots"] = []
-        req["audio_mode"] = "generate"
-        req["audio_file"] = ""
-        asset_infos.append("只配音：锁住源片画面，只重算音轨并按 -c:v copy 原样拼接视频流")
+    # —— 整片级能力：续接 / 结构控制 / 引导 / steering / 元数据 ——
     req["extends"] = _extend_specs(payload)
-    if req["extends"] and req["dub"]:
-        asset_infos.append("只配音与续接不能同时用：这次按只配音走，续接锚点不参与")
-        req["extends"] = []
     if req["extends"] and (req["first_frame"] or req["last_frame"]):
         asset_infos.append("续接锚点已锁上一段首帧位置：首帧/末帧这次不参与")
         req["first_frame"] = ""
@@ -456,7 +438,7 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
     req["char_type"] = str(payload.get("char_type") or "realistic")
     if mode == "video":
         req["video_submode"] = str(payload.get("video_submode") or "standard")
-        req["shots"] = [] if req["dub"] else _as_list(payload.get("shots"))
+        req["shots"] = _as_list(payload.get("shots"))
         req["shots_follow_first"] = payload.get("shots_follow_first") is True
     req["expert_override"] = payload.get("expert_override") is True
     # 批量：页面叫 batch_count / batch_seed_mode，界面上的 same 就是固定种子
