@@ -14,6 +14,37 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.23 · 2026-12-20
+
+这一版是社区贡献者 @peng9725 报上来的两条：一条是他自己提交的 PR（快速超分找 ffmpeg 找不对），一条是 issue（盘符枚举写死到 J）。两处都属于「同一件事在两处代码里各有一套口径」，与他报的 #1 属同一类。
+
+### 现象
+
+- **快速超分挂掉（PR #4）**：`engine\ffmpeg.exe` 在位、顶栏与体检都显示 ffmpeg 可用，但走「快速档」超分时直接失败——因为快速档只查 PATH，不认 `settings.ffmpeg_dir`；本机 ffmpeg 不在 PATH 时，`shutil.which("ffmpeg")` 返回 `None`，`if ffmpeg == ""` 判空永远为假，那句「本机没有 ffmpeg」的提示从来没生效过，`argv[0]` 直接拿到 `None`
+- **L: 盘看不见（issue #3）**：模型放 `L:` 盘的机器上，`/api/status` 的 `env.drives` 只回 C: / D:，设置页那排盘符胶囊里没有 L:，想改落点只能手打 `L:\Tela_Models`
+
+### 根因
+
+- `app/upscale.py` 的 `mode == "fast"` 分支用的是 `shutil.which("ffmpeg")` + `if ffmpeg == ""`：一是 which 找不到时返回 `None` 而不是空串（判空失效），二是只查 PATH 不看 `settings.ffmpeg_dir`。而 `app/media.py` 的 `tool()` 早就实现了「先认 ffmpeg_dir、再退回 PATH」，`app/envfix.py` 在 0.15.20 也改成了共用 `envprobe._find_ffmpeg` —— 快速超分是漏掉的第三处
+- `app/envprobe.py` 的 `_drives()` 写死 `for c in "CDEFGHIJ"`，K 之后的盘（L: / M: 很常见，模型盘）根本不进入枚举
+
+### 改法
+
+- **PR #4（作者 @peng9725，squash 合并 `6ec4f9b9`）**：`app/upscale.py` 改为 `ffmpeg = media.tool("ffmpeg")` + `if not ffmpeg:`，去掉不再使用的 `shutil` import；新增 `tests/unit/test_upscale_ffmpeg.py` 4 条（优先 ffmpeg_dir、回退 PATH、两处都没有要抛 ValueError、单图选 engine 落到快速档也认 ffmpeg_dir）
+- **#3**：`app/envprobe.py` 新增 `_drive_letters()`——优先 `GetLogicalDrives()` 位掩码（只回真正挂着的盘符，含网络盘），异常时回退 `string.ascii_uppercase` 逐个试；`_drives()` 改用它，`if WINDOWS is False` 的 POSIX 分支不变。新增 `tests/unit/test_envprobe_drives.py` 3 条（K 之后要能出现、位掩码、回退 26 字母）
+
+### 验证
+
+- 单测：0.15.22 的 416 项 + PR #4 的 4 项 = 420 项，本版再加 3 项 = **423 项全绿**（`pytest tests\unit -q` exit=0）
+- PR #4 合并前在隔离 worktree（`D:\tmp\pt-pr4`，fetch `refs/pull/4/head`）跑过 420 项 exit=0，`test_upscale_ffmpeg.py` 单跑 4 条 exit=0
+- 盘符实测：`python -c "import app.envprobe as e; e._drives()"` → `['C:', 'D:', 'E:', 'F:', 'G:', 'H:', 'I:']`（本机无 J:，旧实现会停在 I/J 且 K 之后一律漏掉）
+- 未验证：没有在有 L: 盘的机器上重跑 `/api/status`（本机无 L 盘；回归由 `test_envprobe_drives.py` 覆盖），也没在「ffmpeg 只在 engine/ 不在 PATH」的机器上真跑一条快速超分
+
+### 回滚
+
+- 本版提交：`git revert <本版 sha>`
+- PR #4 部分单独回滚：`git revert 6ec4f9b9`
+
 ## 0.15.22 · 2026-12-20
 
 这一版不加功能，只把五处「填了也不会有反应」的参数位置收拾明白：ControlNet 补丁、steering 向量、合成引导 `--guidance`、跳层引导 `--slg`、latent 超分。全部只在界面上加口径与门控，主线参数逻辑一行没动。

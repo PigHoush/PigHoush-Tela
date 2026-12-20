@@ -1,6 +1,6 @@
 """环境体检：给前端首屏所需的一切事实，缺什么就说缺什么。"""
 
-import ctypes, os, shutil, subprocess
+import ctypes, os, shutil, string, subprocess
 
 # 本机是不是 Windows：内存/盘符探测只在 Windows 有意义
 WINDOWS = os.name == "nt"
@@ -98,6 +98,19 @@ def _gpus() -> list[dict[str, typing.Any]]:
     return acc
 
 
+def _drive_letters() -> list[str]:
+    """本机实际挂着字母的盘：优先 GetLogicalDrives 位掩码，拿不到就退回 A–Z 逐个试。
+    以前这里写死 "CDEFGHIJ"，K: 之后的盘（模型常放 L: / M:）永远不出现（#3）。"""
+    try:
+        mask = int(ctypes.windll.kernel32.GetLogicalDrives())
+        letters = [chr(ord("A") + i) for i in range(26) if mask & (1 << i)]
+        if letters:
+            return letters
+    except Exception:
+        pass
+    return list(string.ascii_uppercase)
+
+
 def _drives() -> list[dict[str, typing.Any]]:
     """每个盘一条：盘符、剩余/总容量、默认落点（<盘>:\\Tela_Models）。
     前端拿它画一排「C: 剩 90G」的胶囊，点一下就把落点填进目录框。"""
@@ -110,7 +123,7 @@ def _drives() -> list[dict[str, typing.Any]]:
             "default_dir": str(pathlib.Path.home() / "Tela_Models"),
         }]
     out = []
-    for c in "CDEFGHIJ":
+    for c in _drive_letters():
         root = pathlib.Path(f"{c}:\\")
         if not root.exists():
             continue
