@@ -136,7 +136,10 @@ def plan() -> dict[str, typing.Any]:
         first = gpus[0]
         drv = str(first.get("driver") or "")
         major = int(drv.split(".")[0]) if drv.split(".")[0].isdigit() else 0
-        name = f"{first.get('name', 'NVIDIA')} {first.get('memory_total') or ''}".strip()
+        # envprobe._gpus() reports "vram_total_mb"; "memory_total" does not exist (#6).
+        vram_mb = first.get("vram_total_mb") or 0
+        vram = f" {round(vram_mb / 1024)}G" if vram_mb else ""
+        name = f"{first.get('name', 'NVIDIA')}{vram}".strip()
         if major and major < 580:
             todo.append({"code": "E_DRIVER", "level": "error", "title": f"驱动 {drv} 太旧（要 580+）",
                          "detail": name,
