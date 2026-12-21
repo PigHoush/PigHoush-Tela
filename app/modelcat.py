@@ -165,18 +165,29 @@ def doctor_block(env: dict[str, typing.Any], cat: dict[str, typing.Any] | None =
     name = gpu.get("name") or first.get("name") or ""
     vram_mb = gpu.get("vram_total_mb") or first.get("vram_total_mb") or 0
     cc = gpu.get("cc") or 0
+    # 引擎给的值偶尔是字符串/浮点，先归一成整数，避免 "0" 之类把比较写成 TypeError
+    try:
+        cc = int(float(cc))
+    except (TypeError, ValueError):
+        cc = 0
     support = gpu.get("support") or ""
     mem = env.get("memory") or {}
     presets = env.get("vram_presets") or {}
     # 引擎自述里带的 CUDA 运行时版本（如 13050 → 13.5）；拿不到就空着，界面不显示这一段
     rt = int(gpu.get("runtime_version") or 0)
     cuda = f"{rt // 1000}.{rt % 1000 // 10}" if rt >= 1000 else ""
+    # 「没检测到」与「检测到但不支持」是两件事：cc=0 说明没拿到显卡信息（没配引擎 / 没探到卡），
+    # 不能当成架构不支持；cc_state 给界面一个明确的三态，不用靠 !cc_supported 反推。
+    ok = support == "supported" or cc >= 86
+    cc_state = "ok" if ok else ("unsupported" if cc else "unknown")
     return {
         "gpu_name": name,
         "vram_total_gb": round(vram_mb / 1024) if vram_mb else 0,
         "vram_free_gb": presets.get("vram_free_gb") or 0,
         "gpu_cc": cc,
         "cc_supported": support == "supported" or cc >= 86,
+        "cc_known": bool(cc),
+        "cc_state": cc_state,
         "gpu_device": gpu.get("device") or env.get("active_gpu_device") or 0,
         "tela_version": str(cat.get("version") or ""),
         "cuda_runtime": cuda,

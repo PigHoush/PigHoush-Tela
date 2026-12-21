@@ -14,6 +14,35 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.32 · 2026-12-21
+
+社区报的两条 issue（#13 / #14）一起修：底部信息栏按页签各算各的、顶栏硬件状态拆成三态。
+
+### 现象
+
+1. #13：切到「H3生图片」或「角色替换」，舞台底部那行摘要永远写着 `16:9 横屏 · 5s · 自然长镜头 · 124 帧 / 5.17s · 种子 -1` —— 视频页的默认参数，跟本页存的参数无关。
+2. #14：没配引擎（或还没探到显卡）时，顶栏红点写着 `未检测到 GPU (sm_0) · 架构不支持`，截图里还有一种 `sm_undefined` —— 用户以为自己的卡真的不被支持，其实是压根没检测。
+
+### 根因
+
+1. `refreshFoot()`（`web/index.html`，`phUiLayer` 内）只有一套取数逻辑，读的全是视频页控件（`vidAspectSel`/`pVidSec`/`vidPreset*Btn`/`vidWinSummaryTxt`/`vidSeedInp`），算完把这同一个字符串写进 `SECS`（`stgSwap`/`stgVid`/`stgImg`）里每一个 `.pv-stage-foot`。于是另外两页拿到的是视频页的结论。
+2. `topHardwareSummary()` 第一句就是 `if (!st.doc.cc_supported) → 架构不支持`，而 `cc_supported` 在后端是 `support == "supported" or cc >= 86`：没检测到卡时 `cc` 为 0、文本为 `sm_0`（`undefined` 则是前端拿到空值后拼的），同一个 false 同时表示「未知」和「不支持」。`renderGpuOptions()` 里 `supported === false ? ' · sm<86'` 是同一口径的第二处。
+
+### 改法
+
+1. `refreshFoot()` 拆成 `footHtmlFor(sc)` + 按 `SECS` 逐个渲染：`swp` 用 `swpAspectSel`/`pSwapDurSec`/`swpPreset*Btn`/`swpWinSummaryTxt`/`swpSeedInp`；`img` 用 `imgAspectSel`/`imgSizePillTxt` 的实际尺寸/`imgMpSel`/`imgSeedInp`（生图页没有秒数与分窗，就不显示这两段）。新增 `hookFootInputs()` 给这 10 个控件挂 `input`/`change`，预设按钮换的是 class 不触发事件，所以在 `updateWinSummary()` 末尾补一次刷新；`window.__phFootRefresh` 把函数挂出去给上层调用。
+2. 后端 `doctor_block()`（`app/modelcat.py`）新增 `cc_known` 与 `cc_state`（`unknown` / `unsupported` / `ok`），并把 `cc` 先归一成整数（引擎偶尔给字符串或浮点）。前端 `topHardwareSummary()` 按三态分支：`cc=0` → `dot warn` + 「未检测到显卡，先跑环境体检」，不再拼 `sm_`；`cc<86` 才是 `dot err` + 架构不支持。`renderGpuOptions()` 的 `· sm<86` 只在 `cc` 有值时才标。
+
+### 验证
+
+- `pytest tests/unit -q`：462 通过（新增 `tests/unit/test_doctor_cc_state.py` 6 条，锁「unknown / unsupported / ok」三态与 `cc` 归一）。
+- `ruff check app tests run_tela.py`、`python -m compileall -q app run_tela.py`：均通过。
+- 无头截图三页签（生图 / 视频 / 角色替换）逐张核对底部摘要取的是各自控件值；未验证：真跑一条生图任务看底部与产物参数是否一致（本轮不跑片）。
+
+### 回滚
+
+`_backup/2026-12-21-01532-fixes/`（`index.html`、`modelcat.py`、`settings.py`、`pyproject.toml` 改动前副本）；或回退到提交 `c436957`。
+
 ## 0.15.31 · 2026-12-21
 
 一条界面整改 + 一条体检合并：语言开关从设置弹窗搬到顶栏（深浅色左边），模型体检与环境体检合并成一页两个页签。

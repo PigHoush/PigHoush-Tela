@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.31" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.31" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.32" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.32" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3216,7 +3216,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.31</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.32</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -7575,10 +7575,16 @@ async function loadGallery() {
   }
 }
 
-// 顶部那一行硬件结论：架构不支持 → 运行库缺失 → 模型未配 → 正常；返回灯的 class 与文案
+// 顶部那一行硬件结论：未检测 → 架构不支持 → 运行库缺失 → 模型未配 → 正常；返回灯的 class 与文案
+// 注意：没拿到 cc（没配引擎 / 没探到卡）是「未检测」，不能当「架构不支持」——以前这里把两者压成一个 !cc_supported
 function topHardwareSummary(st) {
+  const cc = Number(st.cc || 0);
+  if (!cc) {
+    const name = (st.gpu && st.gpu !== '未检测到 GPU') ? `${st.gpu}${st.cudaTag} · ` : '';
+    return { cls: 'dot warn', text: `${name}未检测到显卡，先跑环境体检` };
+  }
   if (!st.doc.cc_supported) {
-    return { cls: 'dot err', text: `${st.gpuPrefix}${st.gpu} (sm_${st.cc})${st.cudaTag} · 架构不支持` };
+    return { cls: 'dot err', text: `${st.gpuPrefix}${st.gpu} (sm_${cc})${st.cudaTag} · 架构不支持` };
   }
   const line = `${st.gpuPrefix}${st.gpu} (${st.vram}G)${st.telaVer}${st.cudaTag}`;
   const envOk = st.env.cublas_ok && st.env.ffmpeg_ok && st.env.driver?.driver_ok !== false;
@@ -9323,6 +9329,8 @@ function updateWinSummary(prefix = 'vid') {
     : `${frames} 帧 · 手动分段：${p.windows} 段 × 每段 ${(Math.max(71, Math.min(527, wf)) / 24).toFixed(2)}s` +
       `，接缝 ${p.windows - 1} 处` + (p.trim ? `，尾部裁 ${p.trim} 帧` : '，刚好铺满');
   renderWinPreset(prefix);
+  /* 预设/分段一变，底部那行也要跟着变（按钮换的是 class，不触发 input/change） */
+  if (window.__phFootRefresh) window.__phFootRefresh();
 }
 
 function setWinPreset(kind, prefix = 'vid') {
@@ -13013,7 +13021,8 @@ function renderGpuOptions(selEl, gpus, activeDev) {
     const arch = cc ? `sm_${cc}` : 'CUDA';
     const blackwell = g.is_blackwell != null ? g.is_blackwell : !!doctor.is_blackwell;
     const supported = g.cc_supported != null ? g.cc_supported : doctor.cc_supported;
-    const tag = blackwell ? ' · Blackwell' : (supported === false ? ' · sm<86' : '');
+    /* 算力档未知时（未配引擎 / 没探到卡）别标 sm<86，那会把「没检测」写成「不支持」 */
+    const tag = blackwell ? ' · Blackwell' : (cc && supported === false ? ' · sm<86' : '');
     return `<option value="${g.index}">GPU #${g.index} · ${esc(g.name)} (${gbOf(g)} GB · ${arch}${tag})</option>`;
   }).join('');
   const pick = cards.some(g => g.index === activeDev) ? activeDev : cards[0].index;
@@ -14454,8 +14463,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.31"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.31" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.32"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.32" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -15906,24 +15915,41 @@ qcRefresh();
     t.textContent = open ? '收起日志' : '展开日志';
   }
 
-  /* ③ 底部信息栏内容：比例 · 时长 · 预设 · 帧数/实际秒（超长提示） · 种子 */
-  function refreshFoot(){
+  /* ③ 底部信息栏内容：三个页签各算各的（以前只有一套视频口径，图片/角色替换页会显示视频默认参数） */
+  function footHtmlFor(sc){
     var parts = [];
-    var asp = document.getElementById('vidAspectSel');
+
+    var asp = document.getElementById(sc + 'AspectSel');
     var aspTxt = (asp && asp.selectedIndex >= 0) ? asp.options[asp.selectedIndex].text.trim() : '';
     if (aspTxt) parts.push('<b>' + aspTxt + '</b>');
 
-    var sec = document.getElementById('pVidSec');
+    /* 生图页没有秒数/分窗，讲的是像素档、实际尺寸、种子 */
+    if (sc === 'img') {
+      var pill = document.getElementById('imgSizePillTxt');
+      if (pill) {
+        var m0 = pill.textContent.match(/\(([^)]+)\)/);
+        var size = m0 ? m0[1].trim() : pill.textContent.trim();
+        if (size) parts.push(size);
+      }
+      var mp = document.getElementById('imgMpSel');
+      var mpTxt = (mp && mp.selectedIndex >= 0) ? mp.options[mp.selectedIndex].text.split('·')[0].trim() : '';
+      if (mpTxt) parts.push(mpTxt);
+      var imgSeed = document.getElementById('imgSeedInp');
+      if (imgSeed && imgSeed.value) parts.push('种子 ' + imgSeed.value);
+      return parts.join(' · ');
+    }
+
+    var sec = document.getElementById(sc === 'swp' ? 'pSwapDurSec' : 'pVidSec');
     if (sec && sec.value) parts.push(sec.value + 's');
 
     var preset = null;
-    ['vidPresetSingleBtn', 'vidPresetLongBtn', 'vidPresetBeatsBtn'].forEach(function(id){
-      var b = document.getElementById(id);
+    ['Single', 'Long', 'Beats'].forEach(function(k){
+      var b = document.getElementById(sc + 'Preset' + k + 'Btn');
       if (b && b.classList.contains('btn-blue')) preset = b.textContent.trim();
     });
     if (preset) parts.push(preset);
 
-    var win = document.getElementById('vidWinSummaryTxt');
+    var win = document.getElementById(sc + 'WinSummaryTxt');
     var segs = win ? win.textContent.trim().split('·').map(function(s){ return s.trim(); }) : [];
     if (segs.length >= 2) {
       var frames = segs[0], realSec = segs[1];
@@ -15935,16 +15961,35 @@ qcRefresh();
       parts.push(segs[0]);
     }
 
-    var seed = document.getElementById('vidSeedInp');
+    var seed = document.getElementById(sc === 'swp' ? 'swpSeedInp' : 'vidSeedInp');
     if (seed && seed.value) parts.push('种子 ' + seed.value);
 
-    var html = parts.join(' · ');
+    return parts.join(' · ');
+  }
+
+  function refreshFoot(){
+    var scopeOf = { stgSwap: 'swp', stgVid: 'vid', stgImg: 'img' };
     SECS.forEach(function(id){
+      var sc = scopeOf[id] || 'vid';
+      var html = footHtmlFor(sc);
       var sec2 = document.getElementById(id);
       var foot = sec2 && sec2.querySelector('.pv-stage-foot');
       if (foot && foot.innerHTML !== html) foot.innerHTML = html;
     });
   }
+
+  /* 页签名一改参数就要重画脚下那行；refreshFoot 的作用域在本层，挂出去给上面几个 sync/update 函数用 */
+  window.__phFootRefresh = refreshFoot;
+  (function hookFootInputs(){
+    ['vidAspectSel', 'pVidSec', 'vidSeedInp', 'swpAspectSel', 'swpMpSel', 'pSwapDurSec', 'swpSeedInp',
+      'imgAspectSel', 'imgMpSel', 'imgSeedInp'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el || el.dataset.footHook) return;
+      el.dataset.footHook = '1';
+      el.addEventListener('input', refreshFoot);
+      el.addEventListener('change', refreshFoot);
+    });
+  })();
 
   /* ④ 参数档标题去掉 ⚡ */
   function stripFlash(){
