@@ -14,6 +14,46 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.36 · 2026-12-21
+
+i18n Phase 3c 第一批：给前端加「动态文本兜底翻译器」，吃掉 JS 拼串写死的中文。
+
+### 现象
+
+3b 之后，凡是由 JS 拼 `innerHTML` / `textContent` 生成的中文仍旧原样：下拉值 `按模型体检自动匹配`、`随底座自动配`、`不使用 DWD`、`无`、`Qwen3-VL 32B INT8（默认）`，历史空态 `暂无作品，生成后自动显示在此`，冲突条 `1 条阻断`、`查看明细`、`批量删`，底栏 `16:9 横屏 · 124 帧 · 种子 -1`。
+
+### 根因
+
+这些字符串根本不经过 HTML：它们在 `renderGpuOptions()`、历史渲染、`footHtmlFor()` 等函数里拼进 `innerHTML`，或直接赋给 `textContent`。静态挂 `data-i18n` 无论挂在哪都无效，改 890 处调用点又不现实。
+
+### 改法
+
+在 `applyLang()` 之外加一条运行时通道：
+
+1. `DYN_TEXT`：整节点文本 → 英文的精确表（75 条，含下拉值、短状态词、高频 toast）。
+2. `DYN_RULES`：整节点正则（14 条），处理带数字的模板，如 `^(\d+) 条阻断$ → $1 blockers`、`^清空失败：(.+)$ → Clear failed: $1`。
+3. `DYN_SUBS`：子串替换（7 条），兜住拼接出来的复合句，如 `16:9 横屏 → 16:9 landscape`、`124 帧 → 124 frames`、`种子 -1 → Seed -1`。
+4. `applyLangDyn()` 走 TreeWalker，跳过 `SCRIPT/STYLE/CODE/PRE/TEXTAREA` 与已挂 `data-i18n*` 的子树；英文态写入并记原文进 WeakMap，中文态按 WeakMap 还原。
+5. `MutationObserver`（60ms 防抖）跟随后续渲染，让后出现的动态文案也能翻；用 `__dynPumping` 挡住自触发。
+
+### 验证
+
+- 英文态截图：`Video result`、`Follow the health check`、`Qwen3-VL 32B INT8 (default)`、`None`、`No DWD`、`Delete selected`、`Show details`、`1 blockers`、`No works yet; they appear here after generating`、底栏 `16:9 landscape · 5s · Natural long take · 124 frames / 5.17s · Seed -1` 全部生效。
+- `node --check`（9 个内联 script）0 失败；`pytest` 462 通过；`ruff` 全过。
+
+### 坑（这一版踩了两个，都值钱）
+
+1. **`DYN_SKIP` 里误把 `OPTION` 列入**，导致所有 `<option>` 的文本节点被跳过——下拉值一条都不翻，但其它文案正常，非常像「表里没加词条」。
+2. **补丁脚本留了个裸占位 `function__END`**，`node --check` 只查语法，**裸标识符是合法语句**，检查通过；真跑起来在初始化阶段抛 `ReferenceError`，后面整段初始化代码（含页签切换、面板渲染）全部没执行——截图表现为右侧面板整块消失、`?p=video` 不生效。教训：语法闸之外必须加一条「加载后抓控制台 `Uncaught`」的闸。
+
+### 回滚
+
+`_backup/2026-12-21-01535-i18n3c/index.html`（0.15.35 状态）。
+
+### 遗留
+
+`DYN_TEXT` 目前 75 条，JS 里还有约 800 处中文字面量没进表（按 `scan3c.json` 统计，已排除 `I18N` 词表自身 424 条与长段说明）。后续按界面分区逐批补表，不影响已生效的部分。
+
 ## 0.15.35 · 2026-12-21
 
 i18n Phase 3b：下拉选项、占位符、aria-label 接上双语（并补出属性类机制）。

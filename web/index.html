@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.35" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.35" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.36" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.36" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3216,7 +3216,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.35</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.36</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -7581,7 +7581,171 @@ function applyLang(root) {
     });
   });
   document.documentElement.lang = uiLang === 'en' ? 'en' : 'zh-CN';
+  applyLangDyn(scope);
+  startDynObserver();
   syncLangToggle();
+}
+
+/* 动态文本兜底：JS 拼 innerHTML / textContent 写死的中文没有 data-i18n，
+   这里按整节点文本查表 + 正则规则补译；中文态从 WeakMap 还原原文。 */
+const DYN_TEXT = {
+  '按模型体检自动匹配': 'Follow the health check',
+  '随底座自动配': 'Follow the base model',
+  '不使用 DWD': 'No DWD',
+  '不启用 LoRA（原生去噪）': 'No LoRA (native denoise)',
+  '关闭（回退至 3D Video VAE）': 'Off (fall back to 3D Video VAE)',
+  '按底板判定 · 2D 去网格优先': 'Follow the base · prefer 2D de-gridding',
+  'Qwen3-VL 32B INT8（默认）': 'Qwen3-VL 32B INT8 (default)',
+  '自动（默认 GPU #0）': 'Auto (default GPU #0)',
+  '全部类型': 'All types',
+  '不设（按图上的标签）': 'Unset (use the tags on the image)',
+  '没有可压制的底座': 'No base model to compress',
+  '3D 卡通 / Q 版（精细度自动提高）': '3D cartoon / chibi (detail raised automatically)',
+  'dna:4 (4 步)': 'dna:4 (4 steps)',
+  'dna:8 (8 步)': 'dna:8 (8 steps)',
+  'dna:16 (16 步)': 'dna:16 (16 steps)',
+  'dna:4（4 步）': 'dna:4 (4 steps)',
+  'dna:8（8 步）': 'dna:8 (8 steps)',
+  'dna:16（16 步）': 'dna:16 (16 steps)',
+  '0.23MP · 极速（默认）': '0.23MP · fastest (default)',
+  '0.46MP · 保轮廓（推荐）': '0.46MP · keeps contours (recommended)',
+  '0.70MP · 高精': '0.70MP · high detail',
+  'INT4 · 通用': 'INT4 · general',
+  'NVFP4 · 50 系': 'NVFP4 · 50-series',
+  '无': 'None',
+  '未选择': 'Not selected',
+  '自动': 'Auto',
+  '关闭': 'Off',
+  '关': 'Off',
+  '开': 'On',
+  '默认': 'Default',
+  '全部': 'All',
+  '视频': 'Video',
+  '图片': 'Image',
+  '角色替换': 'Swap',
+  '已加入': 'Added',
+  '批量删': 'Delete selected',
+  '查看明细': 'Show details',
+  '暂无作品，生成后自动显示在此': 'No works yet; they appear here after generating',
+  '没有匹配的 LoRA。把文件放进 models\\\\loras，再点「刷新模型」。': 'No matching LoRA. Put files in models\\\\loras, then click "Refresh models".',
+  '复制失败，请手动选中': 'Copy failed, select it manually',
+  '已刷新 RefMod 列表': 'RefMod list refreshed',
+  '已调整为 0.5 MP 安全档位': 'Adjusted to the 0.5 MP safe tier',
+  '请先选择要超分的成片或图片': 'Pick a film or image to upscale first',
+  '这个槽位只收图片': 'This slot accepts images only',
+  '请先在生成历史里选中一条': 'Select an entry in history first',
+  '导入失败': 'Import failed',
+  '提示词已复制': 'Prompt copied',
+  '已删除': 'Deleted',
+  '先填模块名': 'Fill in the module name first',
+  '先选择参考素材': 'Pick reference material first',
+  '已提交 RefMod 编译任务': 'RefMod compile task submitted',
+  '读不到 RefMod 编译状态，已停止自动刷新': 'Can\'t read the RefMod compile state; auto refresh stopped',
+  'RefMod 编译完成': 'RefMod compiled',
+  '先勾选要预览的段': 'Check the segments to preview first',
+  '至少选 2 段': 'Pick at least 2 segments',
+  '指令拼接已恢复自动': 'Instruction stitching restored to auto',
+  '首尾帧模式已自动匹配 FL2VA 底座': 'First/last-frame mode matched the FL2VA base automatically',
+  '多参模式已自动匹配 Ref2VA 底座': 'Multi-ref mode matched the Ref2VA base automatically',
+  '最多 24 镜': 'At most 24 shots',
+  'LoRA 已关闭，自动回退至原生 25 步 Euler + TeaCache': 'LoRA off; falling back to native 25-step Euler + TeaCache',
+  '当前底座不支持 pi-H3 DWD，已自动关闭': 'This base does not support pi-H3 DWD; turned it off',
+  '已同步切换至 pi-H3 4 步 DWD（FL2VA INT8 + piflow 4 步 + 单次生成）': 'Switched to pi-H3 4-step DWD (FL2VA INT8 + piflow 4 steps + single pass)',
+  'pi-H3 4 步 DWD 模式不支持手动 Sigmas，请留空按 4 步 piflow 执行。': 'pi-H3 4-step DWD does not accept manual sigmas; leave it blank for 4-step piflow.',
+  '视频生成结果': 'Video result',
+  '图片生成结果': 'Image result',
+  '角色替换对比': 'Swap comparison',
+  '双栏对照': 'Side by side',
+  '拉幕对照': 'Curtain compare',
+  '16:9 横屏': '16:9 landscape',
+  '9:16 竖屏': '9:16 portrait',
+  '1:1 方形': '1:1 square',
+  '4:3 横屏': '4:3 landscape',
+  '3:4 竖屏': '3:4 portrait',
+  '整段直出': 'Whole take',
+  '说明': 'Info',
+};
+const DYN_RULES = [
+  [/^(\d+) 条阻断$/, '$1 blockers'],
+  [/^(\d+) 个素材已选$/, '$1 assets selected'],
+  [/^(\d+) 镜$/, '$1 shots'],
+  [/^(\d+) 帧$/, '$1 frames'],
+  [/^种子 (\S+)$/, 'Seed $1'],
+  [/^已删除 (\d+)$/, 'Deleted $1'],
+  [/^清空失败：(.+)$/, 'Clear failed: $1'],
+  [/^拆词失败：(.+)$/, 'Tokenizer failed: $1'],
+  [/^打包失败：(.+)$/, 'Package failed: $1'],
+  [/^复制失败：(.+)$/, 'Copy failed: $1'],
+  [/^删除失败：(.+)$/, 'Delete failed: $1'],
+  [/^合成失败：(.+)$/, 'Assembly failed: $1'],
+  [/^读取后端状态失败：(.+)$/, 'Failed to read backend state: $1'],
+  [/^RefMod 编译失败：(.+)$/, 'RefMod compile failed: $1'],
+];
+const DYN_SUBS = [
+  [/16:9 横屏/g, '16:9 landscape'],
+  [/9:16 竖屏/g, '9:16 portrait'],
+  [/1:1 方形/g, '1:1 square'],
+  [/(\d+) 帧/g, '$1 frames'],
+  [/种子 (\S+)/g, 'Seed $1'],
+  [/(\d+) 秒/g, '$1 s'],
+  [/· 未安装/g, '· not installed'],
+];
+const DYN_SKIP = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA']);
+const __dynOrig = new WeakMap();
+let __dynPumping = false;
+let __dynTimer = 0;
+
+function __dynTr(raw) {
+  const t = raw.trim();
+  if (!t) return null;
+  if (Object.prototype.hasOwnProperty.call(DYN_TEXT, t)) return DYN_TEXT[t];
+  for (const [re, rep] of DYN_RULES) {
+    if (re.test(t)) return t.replace(re, rep);
+  }
+  let sub = t;
+  for (const [re, rep] of DYN_SUBS) sub = sub.replace(re, rep);
+  return sub === t ? null : sub.replace(/\s+/g, ' ').trim();
+}
+
+function __dynNode(n) {
+  const raw = n.nodeValue;
+  if (!raw || !/[\u4e00-\u9fff]/.test(raw)) return;
+  const p = n.parentElement;
+  if (!p || DYN_SKIP.has(p.tagName)) return;
+  if (p.closest('[data-i18n],[data-i18n-html],[data-i18n-ph],[data-i18n-al],[data-i18n-tt]')) return;
+  const tr = __dynTr(raw);
+  if (tr == null) return;
+  __dynOrig.set(n, raw);
+  n.nodeValue = tr;
+}
+
+function applyLangDyn(root) {
+  const scope = root || document.body;
+  if (!scope) return;
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  let n;
+  if (uiLang === 'en') {
+    while ((n = walker.nextNode())) __dynNode(n);
+  } else {
+    while ((n = walker.nextNode())) {
+      const o = __dynOrig.get(n);
+      if (o != null && o !== n.nodeValue) n.nodeValue = o;
+    }
+  }
+}
+
+let __dynObs = null;
+function startDynObserver() {
+  if (__dynObs || !window.MutationObserver || !document.body) return;
+  __dynObs = new MutationObserver(() => {
+    if (__dynPumping) return;
+    clearTimeout(__dynTimer);
+    __dynTimer = setTimeout(() => {
+      __dynPumping = true;
+      try { applyLangDyn(); } finally { __dynPumping = false; }
+    }, 60);
+  });
+  __dynObs.observe(document.body, { subtree: true, childList: true, characterData: true });
 }
 
 function setUiLang(lang, persist) {
@@ -15196,8 +15360,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.35"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.35" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.36"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.36" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
