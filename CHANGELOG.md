@@ -14,6 +14,37 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.31 · 2026-12-21
+
+一条界面整改 + 一条体检合并：语言开关从设置弹窗搬到顶栏（深浅色左边），模型体检与环境体检合并成一页两个页签。
+
+### 现象
+
+1. 切到英文后要先开「设置」才能找到 `中文 / EN` 开关，而顶栏其余控件还是中文 —— 等于给不会中文的人设了一个找不到的入口。用户原话：「那个中英切换的按钮，直接就放在主页的切换深色浅色的按钮左边吧」。
+2. 顶栏并列「模型体检」「环境体检」两个同类入口，弹窗标题都叫「体检」；用户要连点两次才知道自己缺的是权重还是运行库。用户原话：「这两个分开感觉有点啰嗦」。
+
+### 根因
+
+1. Phase 1 把 `#langToggleBtn` 放在设置弹窗标题栏（`setModalBox` 头部那行 flex）里，因为那里改动最小、不碰顶栏布局。但顶栏右侧控件簇 `.top-r` 的排布由 `pig.js` 在 boot 时插 `#pighThemeBtn` 决定，用的是 `topR.insertBefore(btn, topR.firstChild)` —— 静态 HTML 里放的任何按钮都会被它挤到右边。
+2. 环境体检是独立弹窗 `envModalBox`，模型体检是 `mdlModalBox`；两者共用 `mm3-hd` 头部样式，内容互不相知，`openEnvCheck()` 只开 env 那一个。
+
+### 改法
+
+1. `#langToggleBtn` 搬到 `.top-r` 最前，`.lang-toggle` 样式沿用；`pig.js` 的插入点从 `firstChild` 改成「语言按钮之后」，最终顺序：`中文/EN` → `浅色/深色` → 任务中心 → 体检 → 日志 → 设置。设置弹窗标题栏只留标题与关闭。
+2. 删掉 `envModalBox` 整块，把 `envPlanList` / `envPlanNote` / 重新体检 / 能补的自动补 原样搬进 `mdlModalBox` 的第二页签 `#mmEnvPane`（id 全部保留，`renderEnvPlan()` 一行没改）；`mm3-body` 上半加 `#mmScopeTabs`（模型 / 环境）与 `#mmMdlPane` 包裹层；新增 `mmScope(s)` 切页签、`openCheck(scope)` 统一入口，`openEnvCheck()` 转发到 `openCheck('env')`；环境页签下隐藏模型侧 `.mm3-foot`。顶栏两个按钮并成「体检」，显卡胶囊与卡片头入口都走 `openCheck('mdl')`。
+3. 顺手三件：`mm-sheet` 定宽 760（原来只有 max-width，切到 env 页签内容变窄会把标题挤成两行）；标题 / `PH · CHK` 代号 / 关闭按钮加 `white-space: nowrap`；弹窗头改成中性「体检 / PH · CHK」+ 中英副标题。
+4. `index.html` 末尾加 dev 调试参数：`?lang=en`、`?open=check&scope=mdl|env`、`?open=settings`，供无头截图回归。不带参数时行为与之前一致。
+
+### 验证
+
+- 无头 Edge 截图四张（顶栏中文 / 体检-模型英文 / 体检-环境英文 / 设置英文）：顶栏顺序正确、只剩一个「体检」；环境页签显示 `Re-check` / `Fix what can be fixed`；`Close` 已英。
+- `pytest tests/unit` 455 全过；`compileall` 0；只读冒烟 62/0/8。
+- 未验证：真机鼠标逐个点（截图走的是 URL 参数直开弹窗，没走点击链路）。
+
+### 回滚
+
+`_backup/2026-12-21-01531-uimove/`（改动前的 `index.html` 与 `pig.js`）。
+
 ## 0.15.30 · 2026-12-21
 
 上一条窄口子的静态检查闸：只开 ruff 的 `F` + `E9`，顺手清掉 30 处真错（27 处自动修复、3 处手工），不碰风格规则。

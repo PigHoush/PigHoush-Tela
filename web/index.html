@@ -188,6 +188,20 @@
   }
   .lang-toggle .lang-sep { opacity: 0.45; }
 
+  /* 体检弹窗内页签：模型装配单 / 环境 */
+  .mm-scope { display: flex; gap: 6px; margin: 0 0 12px; }
+  .mm-scope-b {
+    padding: 5px 14px;
+    border: 1px solid var(--ph-hairline);
+    border-radius: 99px;
+    background: var(--ph-panel-soft);
+    color: var(--ph-text-dim);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mm-scope-b.on { background: var(--ph-panel); color: var(--ph-text); border-color: var(--ph-hairline-strong); }
+
   .logo {
     flex: 0 0 auto;
     width: 30px;
@@ -2438,7 +2452,7 @@
 .phy-chip.opt { color: var(--ph-info); border-color: var(--ph-hairline-strong); background: var(--ph-panel); }
 /* ── 模型体检：装配单（结论 / 四格信息 / 用途分组表 / 工具行） ──────── */
 .modal.mm-sheet {
-  max-width: 760px; padding: 0; border-radius: 4px; overflow: hidden;
+  width: 760px; max-width: 94vw; padding: 0; border-radius: 4px; overflow: hidden;
   background: var(--ph-panel); border: 1px solid var(--ph-hairline-strong);
 }
 .modal.mm-sheet .mm3-hd {
@@ -2446,16 +2460,16 @@
   padding: 14px 20px 12px; border-top: 2px solid var(--ph-accent);
   border-bottom: 1px solid var(--ph-hairline); background: var(--ph-panel);
 }
-.modal.mm-sheet .mm3-ttl { font-size: 15px; font-weight: 700; color: var(--ph-text); letter-spacing: .04em; }
+.modal.mm-sheet .mm3-ttl { font-size: 15px; font-weight: 700; color: var(--ph-text); letter-spacing: .04em; white-space: nowrap; }
 .modal.mm-sheet .mm3-code {
   font: 600 10.5px/1 ui-monospace, Consolas, monospace; letter-spacing: .16em;
   color: var(--ph-text-dim); border: 1px solid var(--ph-hairline-strong);
-  border-radius: 2px; padding: 4px 6px; margin-left: 10px;
+  border-radius: 2px; padding: 4px 6px; margin-left: 10px; white-space: nowrap;
 }
 .modal.mm-sheet .mm3-sub { font-size: 11.5px; color: var(--ph-text-dim); margin-left: 10px; }
 .modal.mm-sheet .mm3-x {
   background: none; border: 1px solid var(--ph-hairline-strong); border-radius: 2px;
-  color: var(--ph-text-mid); font-size: 12px; padding: 5px 11px; cursor: pointer;
+  color: var(--ph-text-mid); font-size: 12px; padding: 5px 11px; cursor: pointer; white-space: nowrap;
 }
 .modal.mm-sheet .mm3-x:hover { color: var(--ph-text); border-color: var(--ph-text-dim); }
 .modal.mm-sheet .mm3-body { padding: 0 20px; overflow-y: auto; flex: 1 1 auto; }
@@ -2619,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.30" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.30" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.31" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.31" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3202,8 +3216,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.30</span></span>
-    <button class="gpu-chip" onclick="openModal('mdlModalBox')">
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.31</span></span>
+    <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
     </button>
@@ -3242,18 +3256,21 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   </nav>
 
   <div class="top-r">
+    <button class="lang-toggle" id="langToggleBtn" type="button" onclick="toggleLang()"
+    title="切换界面语言 / Switch UI language" aria-label="界面语言 / UI language">
+      <span class="lang-opt on" id="langZh">中文</span><span class="lang-sep">/</span><span class="lang-opt" id="langEn">EN</span>
+    </button>
     <button
     class="btn qc-entry"
     onclick="qcToggle()"
     title="任务历史与队列">
       <span data-i18n="top.tasks">任务中心</span><span class="qc-badge" id="qcBadge">0</span>
     </button>
-    <button class="btn" data-i18n="top.models" onclick="openModal('mdlModalBox')">模型体检</button>
     <button
     class="btn"
-    data-i18n="top.env"
-    onclick="openEnvCheck()"
-    title="驱动 / 引擎 / ffmpeg / 运行库 / 权重，缺哪项怎么补">环境体检</button>
+    data-i18n="top.check"
+    onclick="openCheck('mdl')"
+    title="体检：模型看缺件、环境看驱动/引擎/ffmpeg/运行库/权重，合在一页两个页签">体检</button>
     <button
     class="btn"
     data-i18n="top.logs"
@@ -3321,7 +3338,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <div class="pipe-hd">
           <div class="step-t"><span class="pipe-tag mono">一</span>模型参数</div>
           <div class="mv-hd-ops">
-            <button class="btn btn-sm" onclick="openModal('mdlModalBox')">模型体检</button>
+            <button class="btn btn-sm" onclick="openCheck('mdl')">模型体检</button>
           </div>
         </div>
         <div class="mv-body">
@@ -5900,34 +5917,6 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   </div>
 </div>
 
-<!-- 环境体检弹窗：第一次启动先看这里。缺哪项、为什么缺、怎么补、能不能自动补 -->
-<div
-    id="envModalBox"
-    class="mask"
-    onclick="if(event.target===this)closeModal('envModalBox')">
-  <div class="modal" style="max-width: 780px;">
-    <div class="mm3-hd">
-      <div style="display: flex; align-items: center; min-width: 0;">
-        <span class="mm3-ttl">环境体检</span>
-        <span class="mm3-code">PH · ENV</span>
-        <span class="mm3-sub">先把会挡路的短板列出来；能自动补的点一下就补，补不了的给可复制的指引</span>
-      </div>
-      <button class="mm3-x" onclick="closeModal('envModalBox')">关闭</button>
-    </div>
-    <div class="mm3-body">
-      <div class="envplan" id="envPlanList">正在体检…</div>
-      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
-        <button class="mm3-btn" onclick="loadEnvPlan(true)">重新体检</button>
-        <button class="mm3-btn" onclick="fixAllEnv(); loadEnvPlan(true)">能补的自动补</button>
-        <button
-    class="mm3-btn"
-    onclick="closeModal('envModalBox'); openModal('mdlModalBox')">去下载权重</button>
-      </div>
-      <div class="sub" id="envPlanNote" style="margin-top: 8px;"></div>
-    </div>
-  </div>
-</div>
-
 <!-- 模型体检弹窗：装配单（结论 / 四格信息 / 用途分组表 / 工具行） -->
 <div
     id="mdlModalBox"
@@ -5936,14 +5925,19 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="modal mm-sheet">
     <div class="mm3-hd">
       <div style="display: flex; align-items: center; min-width: 0;">
-        <span class="mm3-ttl">模型体检</span>
-        <span class="mm3-code">PH · MDL</span>
-        <span class="mm3-sub">按用途看缺件，展开就是文件清单；换卡与精度档在「设置」里定</span>
+        <span class="mm3-ttl" data-i18n="check.title">体检</span>
+        <span class="mm3-code">PH · CHK</span>
+        <span class="mm3-sub" data-i18n="check.sub">模型看缺件、环境看驱动与运行库；换卡与精度档在「设置」里定</span>
       </div>
-      <button class="mm3-x" onclick="closeModal('mdlModalBox')">关闭</button>
+      <button class="mm3-x" data-i18n="btn.close" onclick="closeModal('mdlModalBox')">关闭</button>
     </div>
 
     <div class="mm3-body">
+      <div class="mm-scope" id="mmScopeTabs" role="tablist">
+        <button type="button" class="mm-scope-b on" data-scope="mdl" onclick="mmScope('mdl')" data-i18n="check.tab_model">模型</button>
+        <button type="button" class="mm-scope-b" data-scope="env" onclick="mmScope('env')" data-i18n="check.tab_env">环境</button>
+      </div>
+      <div id="mmMdlPane">
       <div class="mm3-verdict">
         <div class="mm3-v-l">
           <div class="mm3-k">装配结论</div>
@@ -6057,6 +6051,16 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
 
       <div class="mm3-extras" id="mm3Extras"></div>
+      </div>
+
+      <div id="mmEnvPane" class="hidden">
+        <div class="envplan" id="envPlanList" data-i18n="check.scanning">正在体检…</div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+          <button class="mm3-btn" data-i18n="check.recheck" onclick="loadEnvPlan(true)">重新体检</button>
+          <button class="mm3-btn" data-i18n="check.autofix" onclick="fixAllEnv(); loadEnvPlan(true)">能补的自动补</button>
+        </div>
+        <div class="sub" id="envPlanNote" style="margin-top: 8px;"></div>
+      </div>
     </div>
 
     <div class="mm3-foot">
@@ -6116,9 +6120,6 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div class="modal-h">
       <div class="sm-title" data-i18n="settings.title">全局设置</div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <button class="lang-toggle" id="langToggleBtn" type="button" onclick="toggleLang()" title="切换界面语言 / Switch UI language" aria-label="界面语言 / UI language">
-          <span class="lang-opt on" id="langZh">中文</span><span class="lang-sep">/</span><span class="lang-opt" id="langEn">EN</span>
-        </button>
         <button class="btn btn-sm" data-i18n="btn.close" onclick="closeModal('setModalBox')">关闭</button>
       </div>
     </div>
@@ -6680,6 +6681,14 @@ const I18N = {
     'nav.assets': '资产库',
     'top.tasks': '任务中心',
     'top.models': '模型体检',
+    'top.check': '体检',
+    'check.tab_model': '模型',
+    'check.tab_env': '环境',
+    'check.title': '体检',
+    'check.sub': '模型看缺件、环境看驱动与运行库；换卡与精度档在「设置」里定',
+    'check.scanning': '正在体检…',
+    'check.recheck': '重新体检',
+    'check.autofix': '能补的自动补',
     'top.env': '环境体检',
     'top.logs': '日志',
     'top.settings': '设置',
@@ -6738,6 +6747,14 @@ const I18N = {
     'nav.assets': 'Assets',
     'top.tasks': 'Tasks',
     'top.models': 'Models',
+    'top.check': 'Health check',
+    'check.tab_model': 'Model',
+    'check.tab_env': 'Env',
+    'check.title': 'Health check',
+    'check.sub': 'Weights & runtimes at a glance; GPU and precision live in Settings',
+    'check.scanning': 'Scanning…',
+    'check.recheck': 'Re-check',
+    'check.autofix': 'Fix what can be fixed',
     'top.env': 'Env',
     'top.logs': 'Logs',
     'top.settings': 'Settings',
@@ -13573,7 +13590,8 @@ async function fixAllEnv() {
     const res = await apiJson('/api/fix-all-env', { method: 'POST' });
     await loadStatus();
     if (document.getElementById('mdlModalBox')?.classList.contains('open')) renderModelManager();
-    if (document.getElementById('envModalBox')?.classList.contains('open')) await loadEnvPlan(true);
+    const envPane = document.getElementById('mmEnvPane');
+    if (envPane && !envPane.classList.contains('hidden')) await loadEnvPlan(true);
     const done = (res.applied || []).length;
     const todo = (res.still_todo || []).length;
     appToast(done
@@ -13585,9 +13603,30 @@ async function fixAllEnv() {
 /* 环境体检：一次把驱动、引擎、运行库、权重这几项摊开，缺的给可复制的指引 */
 let envPlanCache = null;
 
+function mmScope(s) {
+  const mdl = document.getElementById('mmMdlPane');
+  const env = document.getElementById('mmEnvPane');
+  if (mdl) mdl.classList.toggle('hidden', s !== 'mdl');
+  if (env) env.classList.toggle('hidden', s !== 'env');
+  const tabs = document.getElementById('mmScopeTabs');
+  if (tabs) {
+    [...tabs.querySelectorAll('.mm-scope-b')].forEach(b => {
+      b.classList.toggle('on', b.getAttribute('data-scope') === s);
+    });
+  }
+  const foot = document.querySelector('#mdlModalBox .mm3-foot');
+  if (foot) foot.classList.toggle('hidden', s === 'env');
+  if (s === 'env') loadEnvPlan(true);
+}
+
+// 模型装配单与环境体检合成一页：所有入口都从这里进，默认落在模型页签
+function openCheck(scope) {
+  openModal('mdlModalBox');
+  mmScope(scope || 'mdl');
+}
+
 function openEnvCheck() {
-  openModal('envModalBox');
-  loadEnvPlan(true);
+  openCheck('env');
 }
 
 async function loadEnvPlan() {
@@ -13656,7 +13695,7 @@ async function envAutoGreet() {
     try { localStorage.setItem('pighoush.envcheck.greeted.v1', '1'); } catch (e) {}
     if (bad.length) {
       envPlanCache = p;
-      openModal('envModalBox');
+      openCheck('env');
       renderEnvPlan(p);
     }
   } catch (e) { /* 接口没起就不打扰 */ }
@@ -14415,8 +14454,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.30"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.30" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.31"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.31" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -16913,7 +16952,21 @@ function phPlaceFromAsset(target, ent) {
 }
 </script>
 
+<!-- dev 调试参数：?lang=en 直接切英文，?open=settings|check&scope=mdl|env 直接开弹窗（截图/回归用） -->
+<script>
+(function () {
+  try {
+    var q = new URLSearchParams(location.search);
+    var lang = q.get('lang');
+    if (lang) setUiLang(lang, false);
+    var open = q.get('open');
+    if (open === 'check') openCheck(q.get('scope') || 'mdl');
+    else if (open === 'settings') openModal('setModalBox');
+  } catch (e) {}
+})();
+</script>
 </body>
+
 </html>
 
 

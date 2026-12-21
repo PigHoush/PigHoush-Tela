@@ -163,7 +163,12 @@
       btn.addEventListener('click', function () {
         applyTheme(root.getAttribute('data-pighoush') === 'light' ? 'dark' : 'light');
       });
-      topR.insertBefore(btn, topR.firstChild);
+      var langBtn = document.getElementById('langToggleBtn');
+      if (langBtn && langBtn.parentElement === topR && langBtn.nextSibling) {
+        topR.insertBefore(btn, langBtn.nextSibling);
+      } else {
+        topR.insertBefore(btn, topR.firstChild);
+      }
     }
   }
 
