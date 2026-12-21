@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.46" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.46" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.47" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.47" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.46</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.47</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -6478,26 +6478,26 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <input
     type="text"
     id="cfgUpdateUrl"
-    placeholder="可选：自定义 version.json 比对地址（留空则直连发布仓库）"/>
+    placeholder="可选：自定义 version.json 比对地址（留空则直连发布仓库）" data-i18n-ph="upd.ph"/>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-sm btn-blue" data-i18n="btn.check_update" onclick="checkUpdate(this)">检查更新</button>
           <button
     class="btn btn-sm"
     data-i18n="btn.update_now"
     onclick="applyUpdate(this)"
-    title="下载发布仓库最新代码，先备份再覆盖，不碰配置、素材与产物">立即更新</button>
+    title="下载发布仓库最新代码，先备份再覆盖，不碰配置、素材与产物" data-i18n-tt="upd.tt_now">立即更新</button>
           <button
     class="btn btn-sm"
     data-i18n="btn.install_local"
     onclick="installLocalUpdate(this)"
-    title="从本地 update/full 的 zip 安装：先校验 SHA256 与版本，再备份覆盖，失败按备份回滚">从本地包安装</button>
+    title="从本地 update/full 的 zip 安装：先校验 SHA256 与版本，再备份覆盖，失败按备份回滚" data-i18n-tt="upd.tt_local">从本地包安装</button>
           <span class="sub" id="cfgVerRemote"></span>
         </div>
         <div class="sub" id="cfgUpdateProg" style="line-height:1.5;"></div>
       </div>
       <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px;">
         <div class="lbl" style="margin:0;" data-i18n="settings.mcp">AI 控制（MCP）：让 Claude Code / Cursor / Codex 直接驱动这个工作台</div>
-        <div class="sub" style="line-height:1.5;">只连本机 <span class="mono">127.0.0.1</span>；AI 改的参数在界面上立刻能看到，界面改的 AI 也读得到。用之前服务要开着。</div>
+        <div class="sub" style="line-height:1.5;"><span data-i18n="settings.mcp_sub_a">只连本机 </span><span class="mono">127.0.0.1</span><span data-i18n="settings.mcp_sub_b">；AI 改的参数在界面上立刻能看到，界面改的 AI 也读得到。用之前服务要开着。</span></div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-sm btn-blue" data-i18n="btn.copy_mcp" onclick="copyMcpConfig(this)">复制 MCP 配置</button>
           <span class="sub" id="cfgMcpNote"></span>
@@ -6505,18 +6505,18 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
     </div>
     <div class="modal-f">
-      <span class="sub" id="cfgBundleNote">配置保存在 studio_config.json</span>
+      <span class="sub" id="cfgBundleNote" data-i18n="bundle.note">配置保存在 studio_config.json</span>
       <div style="display:flex;gap:8px;align-items:center;">
         <button
     class="btn btn-sm"
     data-i18n="btn.clear_session"
     onclick="clearLastSession()"
-    title="清除浏览器记住的上次参数、提示词与参考素材">清除上次记录</button>
+    title="清除浏览器记住的上次参数、提示词与参考素材" data-i18n-tt="btn.clear_session_tt">清除上次记录</button>
         <button
     class="btn btn-sm"
     data-i18n="btn.export_package"
     onclick="exportBundle()"
-    title="只打代码与文档，不带配置、历史与密钥">导出升级包</button>
+    title="只打代码与文档，不带配置、历史与密钥" data-i18n-tt="btn.export_bundle_tt">导出升级包</button>
         <button
     class="btn"
     style="background:var(--blue);color:var(--surface);border:none;padding:8px 18px;"
@@ -7314,6 +7314,63 @@ const I18N = {
     'set.migrating': '正在搬…',
     'set.migrate_fail': '没搬成',
     'err.prefix': '错误：',
+    'upd.local_fail': '本地版本读取失败：',
+    'upd.checking': '检查中…',
+    'upd.view_diff': '查看改动',
+    'upd.point_apply': '（点「立即更新」写入）',
+    'upd.older_note': '，发布仓库还没这一版',
+    'upd.took_effect': '已更新到 v',
+    'upd.took_effect_end': '，重启服务后生效（备份在 ',
+    'upd.once': '已经有一次更新在进行，等它跑完',
+    'upd.updating': '更新中…',
+    'upd.verifying': '正在核对远端版本…',
+    'upd.timeout': '等了 3 分钟还没启动：GitHub 连不上。改用「从本地包安装」，或挂代理后重试。',
+    'upd.newer_local': '本机版本比发布仓库新（本地可能有还没推的改动）。',
+    'upd.force_ask': '确定按仓库版本覆盖？',
+    'upd.cancelled': '已取消，没有覆盖任何文件',
+    'upd.apply_failed': '启动更新失败：',
+    'upd.started': '已开始：正在下载仓库压缩包…',
+    'upd.read_fail': '读取进度失败：',
+    'upd.failed': '更新失败：',
+    'upd.rollback': '（已按备份回滚）',
+    'upd.no_change': '远端内容与本地一致，没有需要写入的文件',
+    'upd.wrote': '已写入 ',
+    'upd.wrote_files': ' 个文件，备份在 ',
+    'upd.restart_a': '；重启服务后生效（新版本 v',
+    'upd.picking': '选包…',
+    'upd.pick_fail': '选文件失败：',
+    'upd.reject': '拒绝安装：',
+    'upd.unknown': '未知',
+    'upd.sha_ok': 'SHA256 校验通过',
+    'upd.sha_missing': '未找到同目录 SHA256.txt，仅比对版本',
+    'upd.downgrade_q': '包里是 v%s，本地已是 v%s。\\n确实要退回去？',
+    'upd.install_q': '安装本地包 v%s？\\n%s；将覆盖 %s 个文件（先备份，失败自动回滚）。',
+    'upd.writing': '写入中…',
+    'upd.pkg_same': '包内容与本地一致，没有需要写入的文件',
+    'upd.install_fail': '安装失败：',
+    'mcp.not_found': '找不到 tools/mcp_server.py',
+    'mcp.copied_a': '已复制（端口 ',
+    'mcp.copied_b': '）。粘到客户端的 mcpServers 里；Claude Code 也可用：',
+    'mcp.clip_fail': '剪贴板不可用，配置如下：',
+    'mcp.read_fail': '读取配置失败：',
+    'bundle.note': '配置保存在 studio_config.json',
+    'bundle.packing': '正在打包…（只打代码与文档，几百 KB 级）',
+    'bundle.blocked_a': '已拦下：',
+    'bundle.unknown': '未知原因',
+    'bundle.toast_blocked_a': '打包被拦下：',
+    'bundle.toast_blocked_b': ' 个文件像含密钥，先把它们清理掉',
+    'bundle.fail': '打包失败：',
+    'bundle.done_a': '已生成 ',
+    'bundle.done_b': ' 个文件）',
+    'bundle.toast_done_a': '升级包已生成：',
+    'bundle.toast_done_b': '），在 outputs\\\\bundles 里',
+    'upd.ph': '可选：自定义 version.json 比对地址（留空则直连发布仓库）',
+    'upd.tt_now': '下载发布仓库最新代码，先备份再覆盖，不碰配置、素材与产物',
+    'upd.tt_local': '从本地 update/full 的 zip 安装：先校验 SHA256 与版本，再备份覆盖，失败按备份回滚',
+    'btn.clear_session_tt': '清除浏览器记住的上次参数、提示词与参考素材',
+    'btn.export_bundle_tt': '只打代码与文档，不带配置、历史与密钥',
+    'settings.mcp_sub_a': '只连本机 ',
+    'settings.mcp_sub_b': '；AI 改的参数在界面上立刻能看到，界面改的 AI 也读得到。用之前服务要开着。',
 },
 
 
@@ -7941,6 +7998,63 @@ const I18N = {
     'set.migrating': 'Moving...',
     'set.migrate_fail': 'Move failed',
     'err.prefix': 'Error: ',
+    'upd.local_fail': 'Could not read the local version: ',
+    'upd.checking': 'Checking...',
+    'upd.view_diff': 'View changes',
+    'upd.point_apply': '(hit “Update now” to apply)',
+    'upd.older_note': '; the release repo does not have this version yet',
+    'upd.took_effect': 'Updated to v',
+    'upd.took_effect_end': '; takes effect after a restart (backup at ',
+    'upd.once': 'An update is already running; wait for it to finish',
+    'upd.updating': 'Updating...',
+    'upd.verifying': 'Checking the remote version...',
+    'upd.timeout': '3 minutes and it still has not started: GitHub is unreachable. Use “Install from a local package”, or retry with a proxy.',
+    'upd.newer_local': 'The local build is newer than the release repo (you may have unpushed changes).',
+    'upd.force_ask': 'Overwrite with the repo version anyway?',
+    'upd.cancelled': 'Cancelled; nothing was overwritten',
+    'upd.apply_failed': 'Could not start the update: ',
+    'upd.started': 'Started: downloading the release archive...',
+    'upd.read_fail': 'Could not read progress: ',
+    'upd.failed': 'Update failed: ',
+    'upd.rollback': ' (rolled back from the backup)',
+    'upd.no_change': 'Remote matches local; nothing to write',
+    'upd.wrote': 'Wrote ',
+    'upd.wrote_files': ' files; backup at ',
+    'upd.restart_a': '; takes effect after a restart (new version v',
+    'upd.picking': 'Choosing...',
+    'upd.pick_fail': 'Could not pick the file: ',
+    'upd.reject': 'Install refused: ',
+    'upd.unknown': 'unknown',
+    'upd.sha_ok': 'SHA256 verified',
+    'upd.sha_missing': 'No SHA256.txt next to the zip; comparing versions only',
+    'upd.downgrade_q': 'The package is v%s, this machine already runs v%s.\\nReally roll back?',
+    'upd.install_q': 'Install local package v%s?\\n%s; it will overwrite %s files (backup first, auto-rollback on failure).',
+    'upd.writing': 'Writing...',
+    'upd.pkg_same': 'Package matches local; nothing to write',
+    'upd.install_fail': 'Install failed: ',
+    'mcp.not_found': 'tools/mcp_server.py not found',
+    'mcp.copied_a': 'Copied (port ',
+    'mcp.copied_b': '). Paste it into the client mcpServers; for Claude Code you can also use: ',
+    'mcp.clip_fail': 'Clipboard unavailable; the config is:',
+    'mcp.read_fail': 'Could not read the config: ',
+    'bundle.note': 'Config lives in studio_config.json',
+    'bundle.packing': 'Packing... (code and docs only, a few hundred KB)',
+    'bundle.blocked_a': 'Blocked: ',
+    'bundle.unknown': 'unknown reason',
+    'bundle.toast_blocked_a': 'Export blocked: ',
+    'bundle.toast_blocked_b': ' files look like they hold secrets; clean them up first',
+    'bundle.fail': 'Packing failed: ',
+    'bundle.done_a': 'Created ',
+    'bundle.done_b': ' files)',
+    'bundle.toast_done_a': 'Bundle created: ',
+    'bundle.toast_done_b': '), in outputs\\\\bundles',
+    'upd.ph': 'Optional: custom version.json URL to compare against (blank = use the release repo)',
+    'upd.tt_now': 'Download the latest code from the release repo, back up first, never touching config, assets or renders',
+    'upd.tt_local': 'Install from a zip in local update/full: verify SHA256 and version first, then back up and overwrite; roll back from the backup on failure',
+    'btn.clear_session_tt': 'Clear the last params, prompts and reference assets the browser remembered',
+    'btn.export_bundle_tt': 'Code and docs only, no config, history or keys',
+    'settings.mcp_sub_a': 'Loopback only ',
+    'settings.mcp_sub_b': '; params an AI changes show up in the UI at once, and the AI can read what you set here. The service has to be running.',
 },
 
 
@@ -15591,41 +15705,55 @@ async function refreshVersionLocal(){
   try {
     const r = await apiJson('/api/version-info');
     const l = r.local || {};
-    document.getElementById('cfgVerLocal').textContent =
-      `本地 改造版 v${l.studio_version || '?'} · 前端 v${l.static_version || '?'} · tela ${l.tela_version || '?'}`
-      + (l.released_at ? `（${l.released_at}）` : '')
-      + (l.notes ? ` · ${l.notes}` : '');
+    const tailNote = l.notes ? ` · ${l.notes}` : '';
+    document.getElementById('cfgVerLocal').textContent = uiLang === 'en'
+      ? `Local build v${l.studio_version || '?'} · frontend v${l.static_version || '?'} · tela ${l.tela_version || '?'}`
+        + (l.released_at ? ` (${l.released_at})` : '') + tailNote
+      : `本地 改造版 v${l.studio_version || '?'} · 前端 v${l.static_version || '?'} · tela ${l.tela_version || '?'}`
+        + (l.released_at ? `（${l.released_at}）` : '') + tailNote;
   } catch (err) {
-    document.getElementById('cfgVerLocal').textContent = '本地版本读取失败：' + err.message;
+    document.getElementById('cfgVerLocal').textContent = T('upd.local_fail', '本地版本读取失败：') + err.message;
   }
 }
 
 async function checkUpdate(btn){
   const out = document.getElementById('cfgVerRemote');
   const prog = document.getElementById('cfgUpdateProg');
-  btn.disabled = true; btn.textContent = '检查中…';
+  const en = uiLang === 'en';
+  btn.disabled = true; btn.textContent = T('upd.checking', '检查中…');
   prog.textContent = '';
   try {
     const r = await apiJson('/api/version-info?check_remote=1');
-    if (r.error && !(r.remote && r.remote.studio_version)) { out.textContent = '错误：' + r.error; return; }
+    if (r.error && !(r.remote && r.remote.studio_version)) {
+      out.textContent = T('err.prefix', '错误：') + r.error; return;
+    }
     const l = r.local || {}, rm = r.remote || {};
     const tail = (rm.notes ? ` · ${esc(String(rm.notes))}` : '')
-      + (rm.commit_url ? ` · <a href="${esc(rm.commit_url)}" target="_blank" rel="noopener">查看改动</a>` : '');
+      + (rm.commit_url
+        ? ` · <a href="${esc(rm.commit_url)}" target="_blank" rel="noopener">${T('upd.view_diff', '查看改动')}</a>`
+        : '');
     if (r.has_update) {
-      out.innerHTML = `远端 v${esc(String(rm.studio_version || '?'))}（本地 v${esc(String(l.studio_version || '?'))}）`
-        + tail + ' <span class="sub">（点「立即更新」写入）</span>';
+      out.innerHTML = en
+        ? `Remote v${esc(String(rm.studio_version || '?'))} (local v${esc(String(l.studio_version || '?'))})`
+          + tail + ` <span class="sub">${T('upd.point_apply', '（点「立即更新」写入）')}</span>`
+        : `远端 v${esc(String(rm.studio_version || '?'))}（本地 v${esc(String(l.studio_version || '?'))}）`
+          + tail + ' <span class="sub">（点「立即更新」写入）</span>';
     } else {
       const older = rm.studio_version && verNum(rm.studio_version) < verNum(l.studio_version)
-        ? '，发布仓库还没这一版' : '';
-      out.innerHTML = `已是最新（本地 v${esc(String(l.studio_version || '?'))}，远端 v${esc(String(rm.studio_version || '?'))}${older}）`
-        + tail;
+        ? T('upd.older_note', '，发布仓库还没这一版') : '';
+      out.innerHTML = en
+        ? `Up to date (local v${esc(String(l.studio_version || '?'))}, remote v${esc(String(rm.studio_version || '?'))}${older})`
+          + tail
+        : `已是最新（本地 v${esc(String(l.studio_version || '?'))}，远端 v${esc(String(rm.studio_version || '?'))}${older}）`
+          + tail;
     }
     const st = await apiJson('/api/update/status').catch(() => null);
     if (st && st.restart_required) {
-      prog.textContent = `已更新到 v${st.record.version}，重启服务后生效（备份在 ${st.record.backup}）`;
+      prog.textContent = T('upd.took_effect', '已更新到 v') + st.record.version
+        + T('upd.took_effect_end', '，重启服务后生效（备份在 ') + st.record.backup + '）';
     }
-  } catch (err) { out.textContent = '错误：' + err.message; }
-  finally { btn.disabled = false; btn.textContent = '检查更新'; }
+  } catch (err) { out.textContent = T('err.prefix', '错误：') + err.message; }
+  finally { btn.disabled = false; btn.textContent = T('btn.check_update', '检查更新'); }
 }
 
 /* 版本号比大小：0.14.10 要比 0.14.9 大，不能按字符串比 */
@@ -15636,25 +15764,36 @@ function verNum(v) {
 
 async function applyUpdate(btn){
   const prog = document.getElementById('cfgUpdateProg');
+  const en = uiLang === 'en';
   const st = await apiJson('/api/update/status').catch(() => null);
-  if (st && st.running) { prog.textContent = '已经有一次更新在进行，等它跑完'; return; }
-  if (!confirm('从发布仓库下载最新代码并覆盖本地？\n\n只覆盖 app/web/tools/docs/tests/.github 与根级文档脚本；\n配置、素材、产物、引擎、模型都不会动。\n被覆盖的文件先备份到 data\\update-backup。')) return;
+  if (st && st.running) { prog.textContent = T('upd.once', '已经有一次更新在进行，等它跑完'); return; }
+  const ask = en
+    ? 'Download the latest code from the release repo and overwrite local files?\n\n'
+      + 'Only app/web/tools/docs/tests/.github and the root docs and scripts are touched; '
+      + 'config, assets, renders, engine and models stay as they are.\n'
+      + 'Overwritten files are backed up to data\\update-backup first.'
+    : '从发布仓库下载最新代码并覆盖本地？\n\n'
+      + '只覆盖 app/web/tools/docs/tests/.github 与根级文档脚本；\n'
+      + '配置、素材、产物、引擎、模型都不会动。\n被覆盖的文件先备份到 data\\update-backup。';
+  if (!confirm(ask)) return;
   /* 点下去先给反馈。原来第一步先同步问远端版本，国内直连 GitHub 被掐时要等
      一两分钟，这段时间按钮不灰、一个字也不出，看着就是「点了没反应」。 */
   btn.disabled = true;
-  btn.textContent = '更新中…';
+  btn.textContent = T('upd.updating', '更新中…');
   const t0 = Date.now();
-  prog.textContent = '正在核对远端版本…';
+  prog.textContent = T('upd.verifying', '正在核对远端版本…');
   const clock = setInterval(() => {
     const sec = Math.round((Date.now() - t0) / 1000);
-    prog.textContent = `正在核对远端版本…（已等 ${sec} 秒；直连 GitHub 慢是常态，最长等 3 分钟）`;
+    prog.textContent = en
+      ? `Checking the remote version... (${sec}s elapsed; slow GitHub access is normal here, up to 3 min)`
+      : `正在核对远端版本…（已等 ${sec} 秒；直连 GitHub 慢是常态，最长等 3 分钟）`;
   }, 1000);
   const stopClock = () => clearInterval(clock);
   const fail = (msg) => {
     stopClock();
     prog.textContent = msg;
     btn.disabled = false;
-    btn.textContent = '立即更新';
+    btn.textContent = T('btn.update_now', '立即更新');
   };
   const ctl = new AbortController();
   const kill = setTimeout(() => ctl.abort(), 180000);
@@ -15663,41 +15802,55 @@ async function applyUpdate(btn){
   } catch (err) {
     clearTimeout(kill);
     if (String((err && err.name) || '') === 'AbortError') {
-      return fail('等了 3 分钟还没启动：GitHub 连不上。改用「从本地包安装」，或挂代理后重试。');
+      return fail(T('upd.timeout',
+        '等了 3 分钟还没启动：GitHub 连不上。改用「从本地包安装」，或挂代理后重试。'));
     }
     const msg = String((err && err.message) || err);
     if (msg.indexOf('比远端') >= 0 || msg.indexOf('强制') >= 0) {
       stopClock();
-      if (!confirm('本机版本比发布仓库新（本地可能有还没推的改动）。\n' + msg + '\n\n确定按仓库版本覆盖？')) {
-        return fail('已取消，没有覆盖任何文件');
+      const forceAsk = T('upd.newer_local', '本机版本比发布仓库新（本地可能有还没推的改动）。')
+        + '\n' + msg + '\n\n' + T('upd.force_ask', '确定按仓库版本覆盖？');
+      if (!confirm(forceAsk)) {
+        return fail(T('upd.cancelled', '已取消，没有覆盖任何文件'));
       }
       btn.disabled = true;
-      btn.textContent = '更新中…';
+      btn.textContent = T('upd.updating', '更新中…');
       try { await apiJson('/api/update/apply?force=1', {method: 'POST', body: '{}'}); }
-      catch (err2) { return fail('启动更新失败：' + String((err2 && err2.message) || err2)); }
+      catch (err2) {
+        return fail(T('upd.apply_failed', '启动更新失败：') + String((err2 && err2.message) || err2));
+      }
     } else {
-      return fail('启动更新失败：' + msg);
+      return fail(T('upd.apply_failed', '启动更新失败：') + msg);
     }
   }
   clearTimeout(kill);
   stopClock();
-  prog.textContent = '已开始：正在下载仓库压缩包…';
+  prog.textContent = T('upd.started', '已开始：正在下载仓库压缩包…');
   const tick = async () => {
     let s;
     try { s = await apiJson('/api/update/status'); }
-    catch (err) { prog.textContent = '读取进度失败：' + err.message; btn.disabled = false; btn.textContent = '立即更新'; return; }
+    catch (err) {
+      prog.textContent = T('upd.read_fail', '读取进度失败：') + err.message;
+      btn.disabled = false; btn.textContent = T('btn.update_now', '立即更新'); return;
+    }
     if (s.running) {
-      prog.textContent = s.stage + (s.total ? `（${s.done}/${s.total}）` : '') + '…';
+      const stage = (en && s.stage_en) ? s.stage_en : s.stage;
+      prog.textContent = stage + (s.total ? `（${s.done}/${s.total}）` : '') + '…';
       setTimeout(tick, 700);
       return;
     }
     btn.disabled = false;
-    btn.textContent = '立即更新';
-    if (s.error) { prog.textContent = '更新失败：' + s.error + '（已按备份回滚）'; return; }
+    btn.textContent = T('btn.update_now', '立即更新');
+    if (s.error) {
+      prog.textContent = T('upd.failed', '更新失败：') + s.error + T('upd.rollback', '（已按备份回滚）');
+      return;
+    }
     const r = s.result || {};
-    if (!r.count) { prog.textContent = '远端内容与本地一致，没有需要写入的文件'; return; }
-    prog.textContent = `已写入 ${r.count} 个文件，备份在 ${r.backup}`
-      + (r.restart_required ? `；重启服务后生效（新版本 v${(r.record || {}).version || '?'}）` : '');
+    if (!r.count) { prog.textContent = T('upd.no_change', '远端内容与本地一致，没有需要写入的文件'); return; }
+    prog.textContent = T('upd.wrote', '已写入 ') + r.count + T('upd.wrote_files', ' 个文件，备份在 ') + r.backup
+      + (r.restart_required
+        ? T('upd.restart_a', '；重启服务后生效（新版本 v') + ((r.record || {}).version || '?') + '）'
+        : '');
     refreshVersionLocal();
   };
   tick();
@@ -15707,46 +15860,55 @@ async function applyUpdate(btn){
    后端拒绝的情况（哈希不符、版本比本地老且没勾强制）都按 409 回，直接把 detail 原样显示。 */
 async function installLocalUpdate(btn){
   const prog = document.getElementById('cfgUpdateProg');
+  const en = uiLang === 'en';
   const st = await apiJson('/api/update/status').catch(() => null);
-  if (st && st.running) { prog.textContent = '已经有一次更新在进行，等它跑完'; return; }
-  btn.disabled = true; btn.textContent = '选包…';
+  if (st && st.running) { prog.textContent = T('upd.once', '已经有一次更新在进行，等它跑完'); return; }
+  btn.disabled = true; btn.textContent = T('upd.picking', '选包…');
   let picked;
   try {
     picked = await apiJson('/api/update/pick-local', {method: 'POST', body: '{}'});
   } catch (err) {
-    prog.textContent = '选文件失败：' + err.message; btn.disabled = false; btn.textContent = '从本地包安装'; return;
+    prog.textContent = T('upd.pick_fail', '选文件失败：') + err.message;
+    btn.disabled = false; btn.textContent = T('btn.install_local', '从本地包安装'); return;
   }
-  btn.textContent = '从本地包安装';
+  btn.textContent = T('btn.install_local', '从本地包安装');
   if (!picked || picked.cancelled) { btn.disabled = false; return; }
   let ins;
   try {
     ins = await apiJson('/api/update/inspect-local', {method: 'POST', body: JSON.stringify({path: picked.path})});
   } catch (err) {
-    prog.textContent = '拒绝安装：' + err.message; btn.disabled = false; return;
+    prog.textContent = T('upd.reject', '拒绝安装：') + err.message; btn.disabled = false; return;
   }
-  const ver = ins.version || '未知';
-  const state = ins.verified ? 'SHA256 校验通过' : '未找到同目录 SHA256.txt，仅比对版本';
+  const ver = ins.version || T('upd.unknown', '未知');
+  const state = ins.verified
+    ? T('upd.sha_ok', 'SHA256 校验通过')
+    : T('upd.sha_missing', '未找到同目录 SHA256.txt，仅比对版本');
   let force = false;
   if (ins.older) {
-    if (!confirm(`包里是 v${ver}，本地已是 v${ins.local}。\n确实要退回去？`)) { btn.disabled = false; return; }
+    const q1 = T('upd.downgrade_q', '包里是 v%s，本地已是 v%s。\n确实要退回去？')
+      .replace('%s', ver).replace('%s', ins.local);
+    if (!confirm(q1)) { btn.disabled = false; return; }
     force = true;
   }
-  if (!confirm(`安装本地包 v${ver}？\n${state}；将覆盖 ${ins.count} 个文件（先备份，失败自动回滚）。`)) {
-    btn.disabled = false; return;
-  }
-  prog.textContent = '写入中…';
+  const q2 = T('upd.install_q', '安装本地包 v%s？\n%s；将覆盖 %s 个文件（先备份，失败自动回滚）。')
+    .replace('%s', ver).replace('%s', state).replace('%s', ins.count);
+  if (!confirm(q2)) { btn.disabled = false; return; }
+  prog.textContent = T('upd.writing', '写入中…');
   try {
     const r = await apiJson('/api/update/install-local', {
       method: 'POST', body: JSON.stringify({path: picked.path, force: force})
     });
-    if (!r.count) { prog.textContent = '包内容与本地一致，没有需要写入的文件'; }
-    else {
-      prog.textContent = `已写入 ${r.count} 个文件，备份在 ${r.backup}`
-        + (r.restart_required ? `；重启服务后生效（新版本 v${(r.record || {}).version || ver}）` : '');
+    if (!r.count) {
+      prog.textContent = T('upd.pkg_same', '包内容与本地一致，没有需要写入的文件');
+    } else {
+      prog.textContent = T('upd.wrote', '已写入 ') + r.count + T('upd.wrote_files', ' 个文件，备份在 ') + r.backup
+        + (r.restart_required
+          ? T('upd.restart_a', '；重启服务后生效（新版本 v') + ((r.record || {}).version || ver) + '）'
+          : '');
       refreshVersionLocal();
     }
   } catch (err) {
-    prog.textContent = '安装失败：' + err.message;
+    prog.textContent = T('upd.install_fail', '安装失败：') + err.message;
   }
   btn.disabled = false;
 }
@@ -15755,16 +15917,17 @@ async function copyMcpConfig(btn){
   const note = document.getElementById('cfgMcpNote');
   try {
     const r = await apiJson('/api/mcp/config');
-    if (!r.exists) { note.textContent = '找不到 tools/mcp_server.py'; return; }
+    if (!r.exists) { note.textContent = T('mcp.not_found', '找不到 tools/mcp_server.py'); return; }
     const text = r.text;
     try {
       await navigator.clipboard.writeText(text);
-      note.textContent = `已复制（端口 ${r.port}）。粘到客户端的 mcpServers 里；Claude Code 也可用：${r.claude_code}`;
+      note.textContent = T('mcp.copied_a', '已复制（端口 ') + r.port
+        + T('mcp.copied_b', '）。粘到客户端的 mcpServers 里；Claude Code 也可用：') + r.claude_code;
     } catch (err) {
-      note.textContent = '剪贴板不可用，配置如下：' + text;
+      note.textContent = T('mcp.clip_fail', '剪贴板不可用，配置如下：') + text;
     }
   } catch (err) {
-    note.textContent = '读取配置失败：' + err.message;
+    note.textContent = T('mcp.read_fail', '读取配置失败：') + err.message;
   }
 }
 
@@ -15821,28 +15984,38 @@ async function testLlmConn(btn) {
 async function exportBundle() {
   const note = document.getElementById('cfgBundleNote');
   const btnLabel = '导出升级包';
-  if (note) note.textContent = '正在打包…（只打代码与文档，几百 KB 级）';
+  const en = uiLang === 'en';
+  if (note) note.textContent = T('bundle.packing', '正在打包…（只打代码与文档，几百 KB 级）');
   try {
     const d = await apiJson('/api/bundle', { method: 'POST', body: JSON.stringify({ name: '' }) });
     if (!d || d.ok !== true) {
-      const why = (d && (d.error || d.detail)) || '未知原因';
+      const why = (d && (d.error || d.detail)) || T('bundle.unknown', '未知原因');
       const hits = (d && d.hits) || [];
       if (hits.length) {
         const list = hits.slice(0, 5).map(h => '· ' + h.file).join('\n');
-        if (note) note.textContent = `已拦下：${why}（${hits.length} 处，见控制台）`;
-        appToast(`打包被拦下：${hits.length} 个文件像含密钥，先把它们清理掉`);
+        if (note) {
+          note.textContent = T('bundle.blocked_a', '已拦下：') + why
+            + (en ? ` (${hits.length} hits, see the console)` : `（${hits.length} 处，见控制台）`);
+        }
+        appToast(T('bundle.toast_blocked_a', '打包被拦下：') + hits.length
+          + T('bundle.toast_blocked_b', ' 个文件像含密钥，先把它们清理掉'));
         console.warn('导出升级包被拦下的文件：\n' + list);
         return;
       }
-      if (note) note.textContent = '打包失败：' + why;
-      return appToast('打包失败：' + why);
+      if (note) note.textContent = T('bundle.fail', '打包失败：') + why;
+      return appToast(T('bundle.fail', '打包失败：') + why);
     }
     const mb = d.size != null ? (Number(d.size) / 1048576).toFixed(2) : '?';
-    if (note) note.textContent = `已生成 ${d.name}（${mb}MB · ${d.files} 个文件）`;
-    appToast(`升级包已生成：${d.name}（${mb}MB），在 outputs\\bundles 里`);
+    if (note) {
+      note.textContent = T('bundle.done_a', '已生成 ') + d.name
+        + (en ? ` (${mb}MB, ${d.files} files)` : `（${mb}MB · ${d.files} 个文件）`);
+    }
+    appToast(T('bundle.toast_done_a', '升级包已生成：') + d.name
+      + (en ? ` (${mb}MB` : `（${mb}MB`)
+      + T('bundle.toast_done_b', '），在 outputs\\bundles 里'));
   } catch (e) {
-    if (note) note.textContent = '打包失败：' + (e.message || e);
-    appToast('打包失败：' + (e.message || e));
+    if (note) note.textContent = T('bundle.fail', '打包失败：') + (e.message || e);
+    appToast(T('bundle.fail', '打包失败：') + (e.message || e));
   } finally {
     void btnLabel;
   }
@@ -16067,8 +16240,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.46"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.46" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.47"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.47" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）

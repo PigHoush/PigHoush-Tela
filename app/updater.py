@@ -72,15 +72,17 @@ BACKUP_ROOT = DATA / "update-backup"
 BOOT_TS = time.time()
 
 STATE: dict[str, typing.Any] = {
-    "running": False, "stage": "", "done": 0, "total": 0,
+    "running": False, "stage": "", "stage_en": "", "done": 0, "total": 0,
     "error": "", "result": None, "started": 0.0, "finished": 0.0,
 }
 _LOCK = threading.Lock()
 
 
-def _say(stage: str, done: int = 0, total: int = 0) -> None:
+def _say(stage: str, done: int = 0, total: int = 0, stage_en: str = "") -> None:
+    """阶段文案同时记中英两份：英文界面取 `stage_en`，缺了退回中文。"""
     with _LOCK:
         STATE["stage"] = stage
+        STATE["stage_en"] = stage_en
         STATE["done"] = done
         STATE["total"] = total
 
@@ -412,7 +414,8 @@ def install_local(path: str | pathlib.Path, expected_sha: str = "", force: bool 
     with _LOCK:
         if STATE["running"]:
             raise ValueError("已经有一次更新在进行")
-        STATE.update({"running": True, "stage": "预检本地包", "done": 0, "total": 0,
+        STATE.update({"running": True, "stage": "预检本地包", "stage_en": "Pre-checking the local package",
+                      "done": 0, "total": 0,
                       "error": "", "result": None, "started": time.time(), "finished": 0.0})
     try:
         info = inspect_local(path, expected_sha)
@@ -427,11 +430,12 @@ def install_local(path: str | pathlib.Path, expected_sha: str = "", force: bool 
                       "version": info["version"], "source": "local", "verified": info["verified"]}
             with _LOCK:
                 STATE.update({"result": result, "stage": "内容与本地一致，无需写入",
+                  "stage_en": "Contents already match; nothing to write",
                               "finished": time.time(), "running": False})
             return {"ok": True, **result}
         stamp = BACKUP_ROOT / time.strftime("%Y%m%d-%H%M%S")
         stamp.mkdir(parents=True, exist_ok=True)
-        _say("写入本地包", 0, len(picked))
+        _say("写入本地包", 0, len(picked), "Writing the local package")
         got = _apply(picked, stamp)
         record = {
             "previous_version": str(getattr(settings, "VERSION", "") or ""),
@@ -454,12 +458,13 @@ def install_local(path: str | pathlib.Path, expected_sha: str = "", force: bool 
         with _LOCK:
             STATE.update({"result": result,
                           "stage": "写入完成，重启服务后生效" if restart else "写入完成",
+                          "stage_en": "Write complete; restart to apply" if restart else "Write complete",
                           "finished": time.time(), "running": False})
         return {"ok": True, **result}
     except Exception as err:
         with _LOCK:
             STATE.update({"error": f"{type(err).__name__}: {err}", "running": False,
-                          "finished": time.time(), "stage": "失败"})
+                          "finished": time.time(), "stage": "失败", "stage_en": "Failed"})
         raise
 
 
@@ -468,7 +473,7 @@ def _apply(picked: list[tuple[str, bytes]], stamp: pathlib.Path) -> dict[str, ty
     done: list[tuple[str, pathlib.Path | None]] = []
     try:
         for i, (rel, data) in enumerate(picked, start=1):
-            _say(f"写入 {rel}", i, len(picked))
+            _say(f"写入 {rel}", i, len(picked), f"Writing {rel}")
             target = ROOT / rel
             backup: pathlib.Path | None = None
             if target.is_file():
@@ -493,9 +498,9 @@ def _apply(picked: list[tuple[str, bytes]], stamp: pathlib.Path) -> dict[str, ty
 
 def _work() -> None:
     try:
-        _say("下载仓库压缩包")
+        _say("下载仓库压缩包", 0, 0, "Downloading the release archive")
         raw = _http_get(ARCHIVE, timeout=DOWNLOAD_TIMEOUT, attempts=HTTP_ATTEMPTS)
-        _say("解包与比对")
+        _say("解包与比对", 0, 0, "Unpacking and comparing")
         with zipfile.ZipFile(io.BytesIO(raw)) as zf:
             picked = plan_from_zip(zf)
         if not picked:
@@ -504,6 +509,7 @@ def _work() -> None:
                 STATE["finished"] = time.time()
                 STATE["running"] = False
                 STATE["stage"] = "已是最新，无需写入"
+                STATE["stage_en"] = "Already up to date; nothing to write"
             return
         stamp = BACKUP_ROOT / time.strftime("%Y%m%d-%H%M%S")
         stamp.mkdir(parents=True, exist_ok=True)
@@ -526,12 +532,14 @@ def _work() -> None:
             STATE["finished"] = time.time()
             STATE["running"] = False
             STATE["stage"] = "写入完成，重启服务后生效" if restart else "写入完成"
+            STATE["stage_en"] = "Write complete; restart to apply" if restart else "Write complete"
     except Exception as err:
         with _LOCK:
             STATE["error"] = f"{type(err).__name__}: {err}"
             STATE["running"] = False
             STATE["finished"] = time.time()
             STATE["stage"] = "失败"
+            STATE["stage_en"] = "Failed"
 
 
 def _runtime_busy() -> str:
@@ -567,7 +575,7 @@ def start(force: bool = False) -> dict[str, typing.Any]:
     with _LOCK:
         if STATE["running"]:
             raise ValueError("已经有一次更新在进行")
-        STATE.update({"running": True, "stage": "准备中", "done": 0, "total": 0,
+        STATE.update({"running": True, "stage": "准备中", "stage_en": "Getting ready", "done": 0, "total": 0,
                       "error": "", "result": None, "started": time.time(), "finished": 0.0})
     threading.Thread(target=_work, daemon=True).start()
     return {"ok": True, "started": True}
