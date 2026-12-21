@@ -82,9 +82,9 @@ def _rewrite_index(path: pathlib.Path, old: pathlib.Path, new: pathlib.Path) -> 
     def fix(value: str) -> str:
         flat = str(value).replace("\\", "/")
         if flat.lower() == old_flat:
-            return new_str
+            return to_portable(new_str)
         if flat.lower().startswith(old_flat + "/"):
-            return new_str + flat[len(old_flat):]
+            return to_portable(new_str + flat[len(old_flat):])
         return to_portable(value)
 
     from ..paths import map_paths

@@ -288,6 +288,7 @@ def forget_output(path: str, mtime: str = "") -> bool:
         _write(kept)
     return True
 
+@_locked
 def rebind_hidden() -> int:
     """搬迁后修隐藏名单：文件名还在、mtime 变了的条目按新 mtime 重新登记。
 

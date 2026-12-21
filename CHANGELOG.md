@@ -14,6 +14,48 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.29 · 2026-12-21
+
+体检出来两件真问题加两处收口：静态资源的破缓存版本号停在 0.14.90、隐藏名单重登没进锁、搬迁后的索引存的是绝对路径、说明书的「适用版本」还写着 0.15.24。
+
+### 现象
+
+1. **静态资源吃旧缓存**。`web/index.html` 里 pig.css / next-ui.css / pig.js / next-ui.js 四处都是 `?v=0.14.90`，但 `pig.css` 最后一次改动在 12-17、`next-ui.css` 在 12-16，都在 0.14.90 之后。缓存过旧样式的浏览器升级到新版仍拿到旧 CSS，看起来像「改了没生效」。
+2. **隐藏名单重登可能丢写**。0.15.28 新增的 `library.rebind_hidden()` 是「读名单 → 算 → 写名单」，全程在 `_LOCK` 之外，而 `_hidden_write` / `forget_output` 都在锁内。一边删记录一边点搬迁时会互相覆盖。
+3. **搬迁后的索引存绝对路径**。`portability_api._rewrite_index()` 的 docstring 写「再统一存成 token 写法」，代码却返回 `new_str`（绝对路径）。产物搬回工程内之后历史里存的是本机盘符路径，下次拷到别的机器又找不到片子。
+4. **说明书适用版本过期**。`docs/user-guide.md` 顶部写「适用版本：0.15.24（引擎 0.5.25）」，引擎那半句是对的（实测 `tela.exe --version` = 0.5.25），应用版本落后 5 个版本。
+
+### 根因
+
+1 的根因是测试太松：`test_static_refs_all_carry_cache_busting_version` 只断言「有没有 `?v=`」，没断言「等于 VERSION」，所以 `?v=` 从 0.14.90 起再没跟过版本，一路被放行。
+2 是 0.15.28 我自己引进来的，函数没挂 `@_locked`。
+3 是 `_rewrite_index` 里三段 `return` 直接返了绝对路径，docstring 描述的 token 化没落地。
+
+### 改法
+
+- `web/index.html`：四处 `?v=0.14.90` → `?v=0.15.29`。
+- `tests/unit/test_version.py`：共享的 `/ui/static/pighoush/` CSS/JS 改成断言 `?v=` 等于当前 `VERSION`，不等的逐个列出来；`groups.html` / `splitter.html` 是独立子页、用手写内容戳，只要求戳非空（原来「有没有 ?v=」这条对它们是对的，对共享资源是漏的）。
+- `app/library.py`：`rebind_hidden()` 加 `@_locked`（`_LOCK` 是 `RLock`，内部再调 `_hidden_write` 不会死锁）。
+- `app/api/portability_api.py`：`_rewrite_index.fix()` 两处 `return` 改成 `to_portable(...)`，索引落盘就是 `<ROOT>/outputs/…` 这类 token 写法。
+- `docs/user-guide.md`：适用版本 0.15.24 → 0.15.29（引擎 0.5.25 不动）。
+- 新增 `tests/unit/test_portability_migrate.py` 三条：复制产物 + 索引存 token + 清 output_dir；隐藏名单重登记；产物本来就在工程内时不搬（不动配置）。`migrate()` 之前完全没有单测。
+
+### 验证
+
+- `pytest tests/unit` **455 项全过**（原 451 + 新 4）。
+- 只读冒烟 62 passed / 0 failed / 8 skipped（改前跑的，改动不碰接口层）。
+- 首页 `/` 200，版本标签 v0.15.29；`/healthz` 报 0.15.29。
+- 未验证：真机换盘/换机器的搬迁（同 0.15.28，只在临时目录里模拟）。
+
+### 回滚
+
+改前副本在 `_backup/2026-12-21-01529-p1fix/`（`app__library.py`、`app__api__portability_api.py`、`web__index.html`、`tests__unit__test_version.py`、`docs__user-guide.md`、`app__settings.py`、`pyproject.toml`、`CHANGELOG.md`）。
+
+### 遗留
+
+- 全仓 lint 暂不上（102 处 `except Exception` 多为兜底不让接口 500，一次性上规则会刷出海量噪音）；要做只加 `ruff check --select F,E9`。
+- i18n 正文（Phase 2）未动，壳层之外的文案仍是硬编码中文，计划只做「设置页 + 任务状态提示」两屏。
+
 ## 0.15.28 · 2026-12-21
 
 换机器时「生成历史」里隐藏过的卡片会自己长回来——0.15.26 的隐藏名单键对不上新机器上的 mtime。
