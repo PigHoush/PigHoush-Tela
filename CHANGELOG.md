@@ -14,6 +14,27 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.40 · 2026-12-21
+
+i18n Phase 3c 第四批：视频页「参数档」整卡双语。
+
+### 改法
+
+- 参数档卡头标题（顺手把源码里的 ⚡ 去掉）、说明框 placeholder、`DiT 精度 & 注意力精度`、`文本编码器（Text Encoder）`、`主 LoRA 与强度` 旁新增的 `pi-H3 DWD 适配器`、两个 `<summary>`（`可选扩展…` / `进阶实验室…`）、`LoRA 叠加（副 LoRA 起，可继续加）`、`w4a8（INT4）` 选项全部接词表。
+- 舞台主按钮 `#vidRootBtn` 的文字是 `setTask()` 里按页签写死的纯中文，改为 `T('btn.start_generate', ...)`；CTA 定宽 92px 装不下 `Start generating`（截图里被裁成 `tart generating`），改成 `min-width: 92px + width: auto + padding 0 12px`。
+- `ⓘ 说明`、参数档 `说明 ▾` 开关、六格档名、`⚙ LoRA 栈管理` 这四个都是**脚本建出来的**，挂不上 `data-i18n`：`applyLang` 末尾补一遍重写；`LoRA 栈管理 · N` 徽标那段拼串也换成 `T()`。
+- 六格档名 `mpShowName()`：默认名按语言显示，英文缩成 `P1..P6`（`Preset 1` 塞不进一格），用户改过的名字原样保留；`mpDefaultName()` 与「是否有内容」判定共用同一生成器，避免改名后误判为空档。
+- 多参子模式条 `多参 (≤9图+3视+3音)` 与它的 `title` 也补上（3a 漏的）。
+
+### 验证
+
+`node --check` 9/9、控制台 0 命中、`pytest` 462、`ruff` 全过。视频页截图：`Presets (six custom slots…)`、`P1..P6`、`Save current params to this preset`、`Apply this preset`、`Clear this preset's params`、`DiT precision & attention precision`、`Text encoder`、`Optional extras…`、`LoRA stack manager`、`pi-H3 DWD adapter`、`Advanced lab…`、`Start generating`、`Multi-ref (≤9 img + 3 vid + 3 audio)` 全部英文。
+
+### 遗留
+
+- 阻断条正文仍是中文：`存在阻断冲突，无法启动：提示词为空…` + 第二行 `按换流式护帧（手动自定义）：32G 显存 · 预算 29gb · 提交 208.1G · 单次最理直出`。这段由后端拼串、变量多，得前后端配 key，不是前端能兜的。
+- 顶栏左侧版本号仍显示 `v0.15.30`（服务进程还是旧版，未重启）。
+
 ## 0.15.39 · 2026-12-21
 
 「ⓘ 说明」点开后的排版修正（中文长句在半个卡片宽里被折成三四行窄条）。

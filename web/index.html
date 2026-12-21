@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.39" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.39" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.40" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.40" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -2677,7 +2677,7 @@ html.ph-ui .pv-stage-act{
   display: flex; align-items: center; gap: 6px; z-index: 5;
 }
 html.ph-ui .pv-stage-act .pv-act-btn{
-  width: 92px; height: 30px; padding: 0;
+  min-width: 92px; width: auto; height: 30px; padding: 0 12px;
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 12.5px; line-height: 1; border-radius: 8px; white-space: nowrap;
 }
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.39</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.40</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3359,7 +3359,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <div class="mv-body">
           <div class="mv-panel">
             <div class="mv-panel-hd">
-              <span class="mv-panel-t">⚡ 参数档（六档自定义 · 点选切换 · 段内名字直接改）</span>
+              <span class="mv-panel-t" data-i18n="preset.title">参数档（六档自定义 · 点选切换 · 段内名字直接改）</span>
               <span class="mv-panel-s" data-i18n="hint.own_preset">自写自存 · 不绑内置档</span>
             </div>
             <div class="mv-grid3" id="mpGrid"></div>
@@ -3367,7 +3367,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="mv-note"
     id="mpNote"
     rows="2"
-    placeholder="这一档的参数说明（自己写，改完自动存进工程，换浏览器也在）"></textarea>
+    data-i18n-ph="preset.note_ph" placeholder="这一档的参数说明（自己写，改完自动存进工程，换浏览器也在）"></textarea>
             <div class="mv-ops">
               <button
     class="btn btn-sm"
@@ -3393,7 +3393,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <select id="vidCkptSel" onchange="onVideoCkptChange()"></select>
             </div>
             <div class="mv-field">
-              <div class="mv-lab">DiT 精度 &amp; 注意力精度</div>
+              <div class="mv-lab" data-i18n="fld.dit_attn">DiT 精度 &amp; 注意力精度</div>
               <div class="mv-dup">
                 <select
     id="vidDitQuantSel"
@@ -3402,7 +3402,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                   <option value="auto" data-i18n="optv.follow_base">跟随底座判定</option>
                   <option value="nvfp4" data-i18n="optv.nvfp4_fw">nvfp4（50 系）</option>
                   <option value="nvfp4a8" data-i18n="optv.nvfp4a8">nvfp4a8 · 8 位激活</option>
-                  <option value="w4a8">w4a8（INT4）</option>
+                  <option value="w4a8" data-i18n="optv.w4a8_int4">w4a8（INT4）</option>
                   <option value="int8">int8</option>
                   <option value="bf16">bf16</option>
                 </select>
@@ -3417,7 +3417,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               </div>
             </div>
             <div class="mv-field">
-              <div class="mv-lab">文本编码器（Text Encoder）</div>
+              <div class="mv-lab" data-i18n="fld.text_enc">文本编码器（Text Encoder）</div>
               <select id="vidTextEncSel" onchange="schedulePreview()"></select>
             </div>
             <div class="mv-field">
@@ -3445,16 +3445,16 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="fold"
     id="vidAdvFoldBox"
     open>
-            <summary>可选扩展：副 LoRA、pi-H3 DWD 适配器、视频编解码 VAE 精度</summary>
+            <summary data-i18n="fold.adv_ext">可选扩展：副 LoRA、pi-H3 DWD 适配器、视频编解码 VAE 精度</summary>
             <div class="mv-adv">
               <div class="mv-lab-row">
-                <span class="mv-lab mv-lab-inline">LoRA 叠加（副 LoRA 起，可继续加）</span>
+                <span class="mv-lab mv-lab-inline" data-i18n="fld.lora_extra">LoRA 叠加（副 LoRA 起，可继续加）</span>
                 <button
     class="btn btn-sm btn-blue"
     type="button"
     id="btnLoraStack"
     onclick="openLoraStack()"
-    title="打开 LoRA 栈管理器：检索、排序、逐条调强度" data-i18n="btn.lora_stack_mgr">⚙ LoRA 栈管理</button>
+    title="打开 LoRA 栈管理器：检索、排序、逐条调强度" data-i18n-tt="btn.lora_stack_title" data-i18n="btn.lora_stack_mgr">⚙ LoRA 栈管理</button>
               </div>
               <div class="mv-dup">
                 <select
@@ -3490,7 +3490,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 </select>
               </div>
               <div class="mv-field">
-                <div class="mv-lab">pi-H3 DWD 适配器</div>
+                <div class="mv-lab" data-i18n="fld.dwd">pi-H3 DWD 适配器</div>
                 <select id="vidDwdSel" onchange="onVideoDwdChange()"></select>
               </div>
               <div class="mv-field">
@@ -3518,7 +3518,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                和主线的画幅/时长/采样不是一层，从「可选扩展」里单独摘出来。
                一条都没有时整块降透明度并在顶上写清原因，而不是让人填了没反应。 -->
           <details class="fold" id="vidLabBox">
-            <summary>进阶实验室：结构控制补丁、steering 向量（需自备权重）</summary>
+            <summary data-i18n="fold.adv_lab">进阶实验室：结构控制补丁、steering 向量（需自备权重）</summary>
             <div class="mv-adv">
               <div class="sub mono vp-note-flat" id="vidLabMeta">补丁 0 个 · 向量 0 个</div>
               <div class="field-hint hidden" id="vidLabEmptyHint"></div>
@@ -3583,7 +3583,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="seg-item"
     data-val="multiref"
     onclick="setVidSubmode('multiref')"
-    title="多参模式：最多 9 图 + 3 视频 + 3 音频（多视频自动合并；多音频按 1→3 顺序成为 &lt;Audio 1..3&gt;）">多参 (≤9图+3视+3音)</button>
+    title="多参模式：最多 9 图 + 3 视频 + 3 音频（多视频自动合并；多音频按 1→3 顺序成为 &lt;Audio 1..3&gt;）" data-i18n-tt="sec.multi_tt" data-i18n="sec.multi">多参 (≤9图+3视+3音)</button>
             <button
     class="seg-item"
     data-val="fl2va"
@@ -7132,6 +7132,22 @@ const I18N = {
     'ast.lib_total': '库内共',
     'ast.hint.pick': '从左边挑一条资产',
     'ast.hint.zoom': '选中的图就放大到这一整块',
+    'preset.title': '参数档（六档自定义 · 点选切换 · 段内名字直接改）',
+    'preset.default_name': '参数档',
+    'preset.note_ph': '这一档的参数说明（自己写，改完自动存进工程，换浏览器也在）',
+    'btn.note': '说明',
+    'btn.info': '说明',
+    'fld.dit_attn': 'DiT 精度 & 注意力精度',
+    'fld.text_enc': '文本编码器（Text Encoder）',
+    'fold.adv_ext': '可选扩展：副 LoRA、pi-H3 DWD 适配器、视频编解码 VAE 精度',
+    'fld.lora_extra': 'LoRA 叠加（副 LoRA 起，可继续加）',
+    'fold.adv_lab': '进阶实验室：结构控制补丁、steering 向量（需自备权重）',
+    'optv.w4a8_int4': 'w4a8（INT4）',
+    'fld.dwd': 'pi-H3 DWD 适配器',
+    'sec.multi': '多参 (≤9图+3视+3音)',
+    'preset.empty_slot': '空档：面板调好后点「存当前参数到本档」',
+    'sec.multi_tt': '多参模式：最多 9 图 + 3 视频 + 3 音频（多视频自动合并；多音频按 1→3 顺序成为 <Audio 1..3>）',
+    'btn.lora_stack_title': '打开 LoRA 栈管理器：检索、排序、逐条调强度',
 },
 
 
@@ -7578,6 +7594,22 @@ const I18N = {
     'ast.lib_total': 'library total',
     'ast.hint.pick': 'Pick an asset on the left',
     'ast.hint.zoom': 'The selected image fills this block',
+    'preset.title': 'Presets (six custom slots · click to switch · rename inline)',
+    'preset.default_name': 'Preset',
+    'preset.note_ph': 'Notes for this preset (write your own; saved into the project, so it survives a browser change)',
+    'btn.note': 'Notes',
+    'btn.info': 'Info',
+    'fld.dit_attn': 'DiT precision & attention precision',
+    'fld.text_enc': 'Text encoder',
+    'fold.adv_ext': 'Optional extras: secondary LoRA, pi-H3 DWD adapter, video codec VAE precision',
+    'fld.lora_extra': 'LoRA stack (starts with a secondary LoRA, add more)',
+    'fold.adv_lab': 'Advanced lab: structural control patches, steering vectors (bring your own weights)',
+    'optv.w4a8_int4': 'w4a8 (INT4)',
+    'fld.dwd': 'pi-H3 DWD adapter',
+    'sec.multi': 'Multi-ref (≤9 img + 3 vid + 3 audio)',
+    'preset.empty_slot': 'Empty slot: tune the panel, then hit “Save current params to this preset”',
+    'sec.multi_tt': 'Multi-ref mode: up to 9 images + 3 videos + 3 audio clips (videos merge automatically; audio becomes <Audio 1..3> in order)',
+    'btn.lora_stack_title': 'Open the LoRA stack manager: search, reorder, tune each strength',
 },
 
 
@@ -7639,6 +7671,15 @@ function applyLang(root) {
   applyLangDyn(scope);
   startDynObserver();
   syncLangToggle();
+  /* 这几样是脚本建出来的，挂不上 data-i18n：ⓘ 按钮、参数档「说明 ▾」开关、六格档名 */
+  scope.querySelectorAll('.pv-fold-btn').forEach(el => { el.textContent = '\u24d8 ' + T('btn.info', '说明'); });
+  const noteTa = document.getElementById('mpNote');
+  scope.querySelectorAll('.pv-note-toggle').forEach(el => {
+    el.textContent = T('btn.note', '说明') + (noteTa && noteTa.classList.contains('pv-open') ? ' \u25b4' : ' \u25be');
+  });
+  if (typeof mpRender === 'function') { try { mpRender(); } catch (e) {} }
+  const stageCta = document.getElementById('vidRootBtn');
+  if (stageCta) { const ctas = { swap: '开始生成', video: '开始生成', image: '开始生成', assets: '开始生成' }; stageCta.textContent = T('btn.start_generate', '开始生成'); }
 }
 
 /* 动态文本兜底：JS 拼 innerHTML / textContent 写死的中文没有 data-i18n，
@@ -8998,7 +9039,7 @@ function setTask(t) {
   const ctas = { swap: '开始生成', video: '开始生成', image: '开始生成', assets: '开始生成' };
   const rootBtn = document.getElementById('vidRootBtn');
   if (rootBtn) {
-    rootBtn.textContent = ctas[t];
+    rootBtn.textContent = T('btn.start_generate', ctas[t]);
     // 资产库不是这三条生成线：右下角生成按钮在这页没有意义，藏起来免得误点
     rootBtn.style.display = (t === 'assets') ? 'none' : '';
   }
@@ -11719,6 +11760,7 @@ async function splitPromptByWindows(btn) {
 }
 
 /* 模型参数档：6 格自定义 + 说明自写自存 */
+function mpDefaultName(i){ return T('preset.default_name', '参数档') + ' ' + i; }
 /* 存在工程里（data/modelparams.json），换浏览器、清缓存都不丢。
    localStorage 只当草稿区：改动先落这里，POST 成功就删掉；推送失败才留着，下次打开垫着再补推。
    所以正常情况下这个键是空的，不存在"旧浏览器残留把后端盖住"这回事。 */
@@ -11729,7 +11771,7 @@ let mpSaveTimer = 0;
 let mpSynced = false;
 
 function mpDefaultSlots() {
-  return [1, 2, 3, 4, 5, 6].map(i => ({ name: '参数档 ' + i, note: '' }));
+  return [1, 2, 3, 4, 5, 6].map(i => ({ name: mpDefaultName(i), note: '' }));
 }
 /* 把一份外来数据（后端或 localStorage）灌进 mpState；形状不对返回 false，不动现场 */
 function mpFill(d) {
@@ -11788,7 +11830,7 @@ async function mpSync() {
   /* 本地这份算不算「有东西」：存过参数、写过说明、或名字被改过，任一条都算，
      否则旧版只改了名字的档会被当成空档丢掉 */
   const localHas = mpState.slots.some(function (s, i) {
-    return !!s.params || !!(s.note || '').trim() || s.name !== ('参数档 ' + (i + 1));
+    return !!s.params || !!(s.note || '').trim() || s.name !== mpDefaultName(i + 1);
   });
   if (remoteHas && Number(remote.updated) >= mpState.updated) {
     mpFill(remote);
@@ -11811,12 +11853,20 @@ function mpSub(s) {
   if (!t) return '';
   return t.length > 26 ? t.slice(0, 26) + '…' : t;
 }
+/* 默认档名按当前语言显示；用户改过的名字原样返回 */
+function mpShowName(name, i){
+  /* 英文的 "Preset 1" 塞不进一格，缩成 P1；中文照旧 */
+  const def = uiLang === 'en' ? ('P' + (i + 1)) : mpDefaultName(i + 1);
+  if (!name) return def;
+  if (/^(参数档|Preset|P)\s*\d+$/.test(name)) return def;
+  return name;
+}
 function mpRender() {
   const row = document.getElementById('mpGrid');
   if (!row) return;
   row.innerHTML = mpState.slots.map((s, i) => `
-    <div class="mpseg ${mpState.active === i ? 'active' : ''}" data-mpi="${i}" role="button" tabindex="0" onclick="mpSelect(${i})" title="${esc(mpSub(s) || '空档：面板调好后点「存当前参数到本档」')}">
-      <span class="mpseg-n mono">${i + 1}</span><span class="mpseg-t" contenteditable="true" spellcheck="false" data-mpname="${i}" onclick="event.stopPropagation()">${esc(s.name)}</span>
+    <div class="mpseg ${mpState.active === i ? 'active' : ''}" data-mpi="${i}" role="button" tabindex="0" onclick="mpSelect(${i})" title="${esc(mpSub(s) || T('preset.empty_slot', '空档：面板调好后点「存当前参数到本档」'))}">
+      <span class="mpseg-n mono">${i + 1}</span><span class="mpseg-t" contenteditable="true" spellcheck="false" data-mpname="${i}" onclick="event.stopPropagation()">${esc(mpShowName(s.name, i))}</span>
     </div>`).join('');
   const ta = document.getElementById('mpNote');
   if (ta) ta.value = (mpState.slots[mpState.active] || {}).note || '';
@@ -11941,7 +11991,7 @@ function mpApply() {
   const TMP = '__mp_tmp__';
   const keep = recipes;
   recipes = (keep || []).filter(r => r.id !== TMP)
-    .concat([{ id: TMP, name: s.name || ('参数档 ' + (mpState.active + 1)), builtin: false, params: s.params }]);
+    .concat([{ id: TMP, name: s.name || mpDefaultName(mpState.active + 1), builtin: false, params: s.params }]);
   try { applyRecipe(TMP, { withPrompt: true, toastText: '已套用参数档' }); } finally { recipes = keep; activeRecipeId = ''; }
 }
 function mpClearParams() {
@@ -12412,7 +12462,7 @@ function updateLoraStackBadge() {
   const btn = document.getElementById('btnLoraStack');
   if (!btn) return;
   const n = loraStackFromPanel().length;
-  btn.textContent = n > 0 ? `⚙ LoRA 栈管理 · ${n}` : '⚙ LoRA 栈管理';
+  btn.textContent = n > 0 ? '⚙ ' + T('btn.lora_stack_mgr', '⚙ LoRA 栈管理').replace('⚙ ', '') + ' · ' + n : T('btn.lora_stack_mgr', '⚙ LoRA 栈管理');
 }
 
 function openLoraStack() {
@@ -15494,8 +15544,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.39"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.39" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.40"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.40" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -17043,10 +17093,10 @@ qcRefresh();
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'pv-note-toggle';
-    b.textContent = '说明 ▾';
+    b.textContent = T('btn.note', '说明') + ' ▾';
     b.onclick = function(){
       ta.classList.toggle('pv-open');
-      b.textContent = ta.classList.contains('pv-open') ? '说明 ▴' : '说明 ▾';
+      b.textContent = T('btn.note', '说明') + (ta.classList.contains('pv-open') ? ' ▴' : ' ▾');
     };
     hd.appendChild(b);
   }
@@ -17139,7 +17189,7 @@ qcRefresh();
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'pv-fold-btn';
-      btn.textContent = 'ⓘ 说明';
+      btn.textContent = 'ⓘ ' + T('btn.info', '说明');
       btn.addEventListener('click', function(){ pvFoldSet(el, !el.classList.contains('pv-fold-on')); });
       /* 紧跟在「这条片子 + 三个档位」那一行后面的长说明：ⓘ 就塞进那一行末尾，跟分拍叙事同一行 */
       var prev = el.previousElementSibling;
