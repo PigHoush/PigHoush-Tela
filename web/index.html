@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.47" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.47" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.48" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.48" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.47</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.48</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -6155,7 +6155,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="setComfyFallbackInp"
     type="text"
     placeholder="如 E:\ComfyUI\models; D:\ComfyUI\models" data-i18n-ph="set.comfy_fallback_ph"/>
-        <div class="sub note-lh">只做只读回退：不搬文件、不建硬链接、不写别人的目录；主目录缺的模型由引擎从这里兜底（取第一个存在的目录）。想把 ComfyUI 的模型并进主目录，走「模型管理 → 关联并扫描目录」，那条只登记目录、不搬文件。</div>
+        <div class="sub note-lh" data-i18n="settings.note_comfy_fb">只做只读回退：不搬文件、不建硬链接、不写别人的目录；主目录缺的模型由引擎从这里兜底（取第一个存在的目录）。想把 ComfyUI 的模型并进主目录，走「模型管理 → 关联并扫描目录」，那条只登记目录、不搬文件。</div>
       </div>
       <div>
         <div class="lbl">
@@ -6214,7 +6214,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="sub mono hidden"
     id="vtBusyNote"
     style="font-size:11.5px;color:var(--amber);"></div>
-        <div class="sub note-lh">上限按「物理总显存 − 桌面占用 − 安全缓冲」实算，拖动即生效；视频 / 角色替换 / 生图统一生效。</div>
+        <div class="sub note-lh" data-i18n="settings.note_vram_cap">上限按「物理总显存 − 桌面占用 − 安全缓冲」实算，拖动即生效；视频 / 角色替换 / 生图统一生效。</div>
 
         <!-- 旧控件只留隐藏壳：自填值、读数、范围提示仍被 JS 写入，别删 -->
         <input
@@ -6248,7 +6248,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <option value="2048" data-i18n="opt.qkv_2048">2048 帧一块</option>
             <option value="4096" data-i18n="opt.qkv_4096">4096 帧一块</option>
           </select>
-          <div class="sub note-lh">长片段在小显存上爆 OOM 时，往下调小最有效；32G 卡通常留默认。</div>
+          <div class="sub note-lh" data-i18n="settings.note_attn_chunk">长片段在小显存上爆 OOM 时，往下调小最有效；32G 卡通常留默认。</div>
         </div>
         <div>
           <div class="lbl"><span data-i18n-html="settings.refiner_residency_html">文本精炼器驻留 (<code class="mono">--refiner-residency</code>)</span></div>
@@ -6256,7 +6256,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <option value="auto" data-i18n="opt.refiner_auto">auto（引擎自己判断）</option>
             <option value="host" data-i18n="opt.refiner_host">host（放内存：省约 1.5 GiB 显存，多吃 1.5 GiB 内存）</option>
           </select>
-          <div class="sub note-lh">H3 专用。挂 LoRA 把显存挤爆、又不想降分辨率时选 host；正常跑留 auto。</div>
+          <div class="sub note-lh" data-i18n="settings.note_residency">H3 专用。挂 LoRA 把显存挤爆、又不想降分辨率时选 host；正常跑留 auto。</div>
         </div>
         <div>
           <div class="lbl"><span data-i18n-html="settings.gpu_limit_html">GPU 占用上限 (<code class="mono">--gpu-limit</code>)</span></div>
@@ -6280,7 +6280,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <option value="on" data-i18n="opt.preview_on">on（一直画，推荐）</option>
             <option value="off" data-i18n="opt.preview_off">off（不画，省一点开销）</option>
           </select>
-          <div class="sub note-lh">网页抓的是管道、不是终端，所以 auto 实际不画——选它任务会一直停在「启动中」，看不到第几步。想出片时看得见进度就留 on；off 只是省一点开销，出片都不受影响。</div>
+          <div class="sub note-lh" data-i18n="settings.note_live">网页抓的是管道、不是终端，所以 auto 实际不画——选它任务会一直停在「启动中」，看不到第几步。想出片时看得见进度就留 on；off 只是省一点开销，出片都不受影响。</div>
         </div>
         <div>
           <div class="lbl"><span data-i18n-html="settings.preview_scale_html">预览缩放 (<code class="mono">--preview-scale</code>)</span></div>
@@ -6292,7 +6292,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     max="4"
     step="0.5"
     placeholder="1"/>
-          <div class="sub note-lh">0.5 ~ 4，默认 1；只是画多大，不改成片分辨率。</div>
+          <div class="sub note-lh" data-i18n="settings.note_scale">0.5 ~ 4，默认 1；只是画多大，不改成片分辨率。</div>
         </div>
       </div>
       <div class="g2">
@@ -6306,7 +6306,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     placeholder="留空 = 不传" data-i18n-ph="set.plato_ph"/>
             <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFileInto('cfgPlatoKey')">浏览</button>
           </div>
-          <div class="sub note-lh">引擎的可选键文件，只有需要时填；填错会直接报错，不确定就留空。</div>
+          <div class="sub note-lh" data-i18n="settings.note_plato">引擎的可选键文件，只有需要时填；填错会直接报错，不确定就留空。</div>
         </div>
         <div>
           <div class="lbl"><span data-i18n-html="settings.hessians_html">Hessian 捕获目录 (<code class="mono">--capture-hessians</code>)</span></div>
@@ -6318,7 +6318,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     placeholder="留空 = 不捕获（调试用）" data-i18n-ph="set.hessians_ph"/>
             <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFolder('cfgHessians')">浏览</button>
           </div>
-          <div class="sub note-lh">只给量化校准用，平时留空；开着会明显拖慢并写一堆文件。</div>
+          <div class="sub note-lh" data-i18n="settings.note_hessian">只给量化校准用，平时留空；开着会明显拖慢并写一堆文件。</div>
         </div>
       </div>
       <div class="g2">
@@ -6332,7 +6332,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <option value="nvfp4" data-i18n="opt.quant_nvfp4">nvfp4（仅 50 系 sm_120）</option>
             <option value="nvfp4a8" data-i18n="opt.quant_nvfp4a8">nvfp4a8（仅 50 系 sm_120）</option>
           </select>
-          <div class="sub note-lh">Qwen3-VL 32B 文本编码器；nvfp4 系列仅 50 系（sm_120），40 系请留 auto / int8 / int4（nvfp4 在 40 系本轮未实测）。</div>
+          <div class="sub note-lh" data-i18n="settings.note_quant">Qwen3-VL 32B 文本编码器；nvfp4 系列仅 50 系（sm_120），40 系请留 auto / int8 / int4（nvfp4 在 40 系本轮未实测）。</div>
         </div>
         <div>
           <div class="lbl"><span data-i18n-html="settings.ram_budget_html">内存预算 (<code class="mono">--ram-budget</code>)</span></div>
@@ -6350,7 +6350,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     style="width:78px;"
     title="仅在自定义时生效，≥4GB 才注入" data-i18n-tt="set.ram_custom_tt"/>
           </div>
-          <div class="sub note-lh">自定义 ≥4GB 才会发 <code class="mono">--ram-budget Ngb</code>；内存撞墙时压到 48~64GB 最稳。</div>
+          <div class="sub note-lh"><span data-i18n="settings.note_ram_a">自定义 ≥4GB 才会发 </span><code class="mono">--ram-budget Ngb</code><span data-i18n="settings.note_ram_b">；内存撞墙时压到 48~64GB 最稳。</span></div>
         </div>
       </div>
 
@@ -6403,7 +6403,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <option value="2:3">2:3</option>
               <option value="21:9" data-i18n="opt.aspect_219">21:9 宽银幕</option>
             </select>
-            <div class="sub note-lh">视频与角色替换页新建时的初值；生图页仍按 9:16 起，页面上改了以页面为准。</div>
+            <div class="sub note-lh" data-i18n="settings.note_aspect">视频与角色替换页新建时的初值；生图页仍按 9:16 起，页面上改了以页面为准。</div>
           </div>
           <div>
             <div class="lbl" data-i18n="settings.default_mp">默认分辨率 (MP)</div>
@@ -6415,7 +6415,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     max="4"
     step="0.1"
     placeholder="0.7"/>
-            <div class="sub note-lh">0.1 ~ 4，写 0.7 就是 0.7MP；三个页签共用这个初值。</div>
+            <div class="sub note-lh" data-i18n="settings.note_mp">0.1 ~ 4，写 0.7 就是 0.7MP；三个页签共用这个初值。</div>
           </div>
         </div>
         <div>
@@ -6428,7 +6428,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     placeholder="留空 = 工程内 outputs（改完重启服务生效）" data-i18n-ph="set.output_ph"/>
             <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFolder('cfgOutputDir')">浏览</button>
           </div>
-          <div class="sub note-lh">成片、超分、上传中转都落这里；换盘后 <code class="mono">/media</code> 挂载跟着换，必须重启服务。</div>
+          <div class="sub note-lh"><span data-i18n="settings.note_out_a">成片、超分、上传中转都落这里；换盘后 </span><code class="mono">/media</code><span data-i18n="settings.note_out_b"> 挂载跟着换，必须重启服务。</span></div>
           <div class="sub note-lh" id="cfgPortableNote" style="margin-top:6px;">正在检查能不能整个目录拷走…</div>
           <div class="in-row" id="cfgPortableRow" style="margin-top:6px;display:none;">
             <button class="btn btn-sm" id="btnMigrateOutputs" onclick="migrateOutputs()" data-i18n="btn.migrate_outputs">把产物搬回工程内</button>
@@ -6442,7 +6442,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
       <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
         <div class="lbl" style="margin:0;" data-i18n="settings.preflight">开跑核对（参数与显存的事前校验）</div>
-        <div class="sub note-lh">提示类问题默认走生成条，不遮挡操作；阻断类问题无法启动，仅在弹窗内提供修正入口。</div>
+        <div class="sub note-lh" data-i18n="settings.note_preflight">提示类问题默认走生成条，不遮挡操作；阻断类问题无法启动，仅在弹窗内提供修正入口。</div>
         <div class="pf-opt" data-pfmode="always" onclick="setPreflightMode('always')">
           <span class="pf-radio"></span>
           <div>
@@ -7371,6 +7371,22 @@ const I18N = {
     'btn.export_bundle_tt': '只打代码与文档，不带配置、历史与密钥',
     'settings.mcp_sub_a': '只连本机 ',
     'settings.mcp_sub_b': '；AI 改的参数在界面上立刻能看到，界面改的 AI 也读得到。用之前服务要开着。',
+    'settings.note_comfy_fb': '只做只读回退：不搬文件、不建硬链接、不写别人的目录；主目录缺的模型由引擎从这里兜底（取第一个存在的目录）。想把 ComfyUI 的模型并进主目录，走「模型管理 → 关联并扫描目录」，那条只登记目录、不搬文件。',
+    'settings.note_vram_cap': '上限按「物理总显存 − 桌面占用 − 安全缓冲」实算，拖动即生效；视频 / 角色替换 / 生图统一生效。',
+    'settings.note_attn_chunk': '长片段在小显存上爆 OOM 时，往下调小最有效；32G 卡通常留默认。',
+    'settings.note_residency': 'H3 专用。挂 LoRA 把显存挤爆、又不想降分辨率时选 host；正常跑留 auto。',
+    'settings.note_live': '网页抓的是管道、不是终端，所以 auto 实际不画——选它任务会一直停在「启动中」，看不到第几步。想出片时看得见进度就留 on；off 只是省一点开销，出片都不受影响。',
+    'settings.note_scale': '0.5 ~ 4，默认 1；只是画多大，不改成片分辨率。',
+    'settings.note_plato': '引擎的可选键文件，只有需要时填；填错会直接报错，不确定就留空。',
+    'settings.note_hessian': '只给量化校准用，平时留空；开着会明显拖慢并写一堆文件。',
+    'settings.note_quant': 'Qwen3-VL 32B 文本编码器；nvfp4 系列仅 50 系（sm_120），40 系请留 auto / int8 / int4（nvfp4 在 40 系本轮未实测）。',
+    'settings.note_ram_a': '自定义 ≥4GB 才会发 ',
+    'settings.note_ram_b': '；内存撞墙时压到 48~64GB 最稳。',
+    'settings.note_aspect': '视频与角色替换页新建时的初值；生图页仍按 9:16 起，页面上改了以页面为准。',
+    'settings.note_mp': '0.1 ~ 4，写 0.7 就是 0.7MP；三个页签共用这个初值。',
+    'settings.note_out_a': '成片、超分、上传中转都落这里；换盘后 ',
+    'settings.note_out_b': ' 挂载跟着换，必须重启服务。',
+    'settings.note_preflight': '提示类问题默认走生成条，不遮挡操作；阻断类问题无法启动，仅在弹窗内提供修正入口。',
 },
 
 
@@ -8055,6 +8071,22 @@ const I18N = {
     'btn.export_bundle_tt': 'Code and docs only, no config, history or keys',
     'settings.mcp_sub_a': 'Loopback only ',
     'settings.mcp_sub_b': '; params an AI changes show up in the UI at once, and the AI can read what you set here. The service has to be running.',
+    'settings.note_comfy_fb': 'Read-only fallback only: nothing is moved or hard-linked, and no other folder is written to. When a model is missing from the main folder the engine falls back to the first folder that exists here. To fold ComfyUI models into the main folder, use Models → Link and scan folders — that path only registers folders, it never moves files.',
+    'settings.note_vram_cap': 'The cap is computed as physical VRAM − desktop usage − safety buffer, and applies as you drag. It covers video, character swap and image alike.',
+    'settings.note_attn_chunk': 'When long clips OOM on a small card, lowering this helps most. On a 32G card the default is usually fine.',
+    'settings.note_residency': 'H3 only. Pick host when LoRA stacks blow the VRAM budget and you would rather not drop resolution. Leave auto for normal runs.',
+    'settings.note_live': 'The web UI reads a pipe, not a terminal, so auto draws nothing: the job sits at "starting" forever. Keep on if you want to see the steps. Off only saves a little overhead and never affects the render.',
+    'settings.note_scale': '0.5 to 4, default 1. It only sets how much is drawn for the preview, not the final resolution.',
+    'settings.note_plato': 'An optional key file for the engine; fill it in only when needed. A wrong value fails outright, so leave it blank if unsure.',
+    'settings.note_hessian': 'Quantisation calibration only; leave it blank normally. Turning it on slows runs down and writes a pile of files.',
+    'settings.note_quant': 'Qwen3-VL 32B text encoder. nvfp4 builds need a 50-series card (sm_120); on 40-series keep auto / int8 / int4 (nvfp4 has not been measured on 40-series yet).',
+    'settings.note_ram_a': 'Only a custom value of 4GB or more emits ',
+    'settings.note_ram_b': '; when host memory runs out, 48–64GB is the safest.',
+    'settings.note_aspect': 'Starting value for new jobs on the video and character-swap pages. The image page still starts at 9:16, and whatever you pick on a page wins.',
+    'settings.note_mp': '0.1 to 4; 0.7 means 0.7MP. All three tabs share this starting value.',
+    'settings.note_out_a': 'Renders, upscales and upload staging all land here; after switching drives the ',
+    'settings.note_out_b': ' mount follows, so restart the service.',
+    'settings.note_preflight': 'Notices go to the status strip by default and never block you. Blockers cannot start, and only the dialog offers a fix.',
 },
 
 
@@ -16240,8 +16272,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.47"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.47" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.48"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.48" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
