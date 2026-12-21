@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.45" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.45" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.46" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.46" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.45</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.46</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -6360,18 +6360,18 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <input
     id="setLlmBaseInp"
     type="text"
-    placeholder="接口地址，比如 https://open.bigmodel.cn/api/paas/v4 或 http://localhost:11434/v1"/>
+    placeholder="接口地址，比如 https://open.bigmodel.cn/api/paas/v4 或 http://localhost:11434/v1" data-i18n-ph="set.llm_base_ph"/>
         <div class="g2">
           <input
     id="setLlmKeyInp"
     type="password"
-    placeholder="API Key（留空就沿用已存的那个）"/>
+    placeholder="API Key（留空就沿用已存的那个）" data-i18n-ph="set.llm_key_ph_has"/>
           <div style="display:flex; gap:5px;">
             <input
     class="grow"
     id="setLlmModelInp"
     type="text"
-    placeholder="视觉模型名，比如 glm-4.5v"
+    placeholder="视觉模型名，比如 glm-4.5v" data-i18n-ph="set.llm_model_ph"
     list="setLlmModelsDatalistBox"/>
             <datalist id="setLlmModelsDatalistBox"></datalist>
             <button onclick="fetchLlmModels(this)" class="btn btn-sm" data-i18n="btn.fetch">拉取</button>
@@ -6382,7 +6382,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <input
     id="setLlmAutoInp"
     type="checkbox"
-    checked/ data-i18n="settings.llm_auto_vision"> 上传角色替换素材后自动触发 AI 识别
+    checked/>
+            <span data-i18n="set.llm_auto_label">上传角色替换素材后自动触发 AI 识别</span>
           </label>
           <button class="btn btn-sm btn-blue" data-i18n="btn.test_llm" onclick="testLlmConn(this)">测试连通性</button>
         </div>
@@ -6424,14 +6425,14 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="grow"
     type="text"
     id="cfgOutputDir"
-    placeholder="留空 = 工程内 outputs（改完重启服务生效）"/>
+    placeholder="留空 = 工程内 outputs（改完重启服务生效）" data-i18n-ph="set.output_ph"/>
             <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFolder('cfgOutputDir')">浏览</button>
           </div>
           <div class="sub note-lh">成片、超分、上传中转都落这里；换盘后 <code class="mono">/media</code> 挂载跟着换，必须重启服务。</div>
           <div class="sub note-lh" id="cfgPortableNote" style="margin-top:6px;">正在检查能不能整个目录拷走…</div>
           <div class="in-row" id="cfgPortableRow" style="margin-top:6px;display:none;">
             <button class="btn btn-sm" id="btnMigrateOutputs" onclick="migrateOutputs()" data-i18n="btn.migrate_outputs">把产物搬回工程内</button>
-            <span class="sub" id="cfgPortableHint">只复制不删原件，搬完重启服务生效</span>
+            <span class="sub" id="cfgPortableHint" data-i18n="set.portable_hint">只复制不删原件，搬完重启服务生效</span>
           </div>
           <details id="cfgPortableRows" class="sub note-lh" style="margin-top:6px;">
             <summary style="cursor:pointer;" data-i18n="settings.rebind_summary">换机器还要重指的配置（点开看）</summary>
@@ -6446,26 +6447,26 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <span class="pf-radio"></span>
           <div>
             <div class="pf-opt-t" data-i18n="settings.preflight_always">每次开跑都弹窗</div>
-            <div class="pf-opt-s">提示与阻断均需弹窗确认，适用参数频繁变动的情况</div>
+            <div class="pf-opt-s" data-i18n="set.pf_always_sub">提示与阻断均需弹窗确认，适用参数频繁变动的情况</div>
           </div>
         </div>
         <div class="pf-opt" data-pfmode="block_only" onclick="setPreflightMode('block_only')">
           <span class="pf-radio"></span>
           <div>
             <div class="pf-opt-t"><span data-i18n="settings.preflight_block_only">仅阻断时弹窗</span><span class="badge b-blue" data-i18n="settings.default_badge">默认</span></div>
-            <div class="pf-opt-s">阻断类问题弹窗拦截，提示类问题调整为生成条提示带</div>
+            <div class="pf-opt-s" data-i18n="set.pf_block_sub">阻断类问题弹窗拦截，提示类问题调整为生成条提示带</div>
           </div>
         </div>
         <div class="pf-opt" data-pfmode="never" onclick="setPreflightMode('never')">
           <span class="pf-radio"></span>
           <div>
             <div class="pf-opt-t" data-i18n="settings.preflight_never">从不弹窗</div>
-            <div class="pf-opt-s">全部提示与阻断均在生成条呈现，阻断时直接拦截提交</div>
+            <div class="pf-opt-s" data-i18n="set.pf_never_sub">全部提示与阻断均在生成条呈现，阻断时直接拦截提交</div>
           </div>
         </div>
         <label class="sub" style="display:flex;align-items:center;gap:7px;cursor:pointer;">
           <input type="checkbox" id="cfgPreflightRemember"/>
-          记住已确认的提示组，同类提示不再弹窗（仅“每次开跑都弹窗”生效）
+          <span data-i18n="set.pf_remember">记住已确认的提示组，同类提示不再弹窗（仅“每次开跑都弹窗”生效）</span>
         </label>
       </div>
       <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px;">
@@ -7293,6 +7294,26 @@ const I18N = {
     'set.plato_ph': '留空 = 不传',
     'set.hessians_ph': '留空 = 不捕获（调试用）',
     'set.ram_custom_tt': '仅在自定义时生效，≥4GB 才注入',
+    'set.llm_base_ph': '接口地址，比如 https://open.bigmodel.cn/api/paas/v4 或 http://localhost:11434/v1',
+    'set.llm_key_ph_new': '填入 API Key（本地 Ollama 可留空）',
+    'set.llm_key_ph_has': 'API Key 已保存（留空则不变）',
+    'set.llm_model_ph': '视觉模型名，比如 glm-4.5v',
+    'set.llm_auto_label': '上传角色替换素材后自动触发 AI 识别',
+    'set.llm_ok': '连接成功：',
+    'set.llm_models_fetched_a': '已获取 ',
+    'set.llm_models_fetched_b': ' 个可用模型，请在左侧输入框内选择。',
+    'set.llm_testing': '测试中...',
+    'set.output_ph': '留空 = 工程内 outputs（改完重启服务生效）',
+    'set.portable_hint': '只复制不删原件，搬完重启服务生效',
+    'set.pf_always_sub': '提示与阻断均需弹窗确认，适用参数频繁变动的情况',
+    'set.pf_block_sub': '阻断类问题弹窗拦截，提示类问题调整为生成条提示带',
+    'set.pf_never_sub': '全部提示与阻断均在生成条呈现，阻断时直接拦截提交',
+    'set.pf_remember': '记住已确认的提示组，同类提示不再弹窗（仅“每次开跑都弹窗”生效）',
+    'set.portable_unset': '未设置（不用管）',
+    'set.portable_unreachable': '可搬迁状态查不到（后端没应）',
+    'set.migrating': '正在搬…',
+    'set.migrate_fail': '没搬成',
+    'err.prefix': '错误：',
 },
 
 
@@ -7900,6 +7921,26 @@ const I18N = {
     'set.plato_ph': 'Blank = not passed',
     'set.hessians_ph': 'Blank = no capture (debug)',
     'set.ram_custom_tt': 'Only applies in custom mode; needs 4GB or more',
+    'set.llm_base_ph': 'Endpoint, e.g. https://open.bigmodel.cn/api/paas/v4 or http://localhost:11434/v1',
+    'set.llm_key_ph_new': 'Enter the API key (blank is fine for local Ollama)',
+    'set.llm_key_ph_has': 'API key saved (leave blank to keep it)',
+    'set.llm_model_ph': 'Vision model name, e.g. glm-4.5v',
+    'set.llm_auto_label': 'Auto-run AI recognition after a swap asset is uploaded',
+    'set.llm_ok': 'Connected: ',
+    'set.llm_models_fetched_a': 'Fetched ',
+    'set.llm_models_fetched_b': ' models; pick one in the field on the left.',
+    'set.llm_testing': 'Testing...',
+    'set.output_ph': 'Blank = outputs inside the project (takes effect after a restart)',
+    'set.portable_hint': 'Copy only, originals are kept; takes effect after a restart',
+    'set.pf_always_sub': 'Both notices and blockers ask for confirmation; suits setups that change often',
+    'set.pf_block_sub': 'Blockers open the dialog, notices move to the strip above the button',
+    'set.pf_never_sub': 'Everything shows on the strip; blockers still stop the submit',
+    'set.pf_remember': 'Remember confirmed notice groups so they stop popping up (only with “ask on every run”)',
+    'set.portable_unset': 'not set (nothing to do)',
+    'set.portable_unreachable': 'Portability status unavailable (backend did not answer)',
+    'set.migrating': 'Moving...',
+    'set.migrate_fail': 'Move failed',
+    'err.prefix': 'Error: ',
 },
 
 
@@ -15517,7 +15558,9 @@ function fillSettingsModal() {
 
   const key = document.getElementById('setLlmKeyInp');
   key.value = '';
-  key.placeholder = c.has_llm_key ? 'API Key 已保存（留空则不变）' : '填入 API Key（本地 Ollama 可留空）';
+  key.placeholder = c.has_llm_key
+    ? T('set.llm_key_ph_has', 'API Key 已保存（留空则不变）')
+    : T('set.llm_key_ph_new', '填入 API Key（本地 Ollama 可留空）');
   document.getElementById('setLlmAutoInp').checked = c.llm_auto_analyze !== false;
   document.getElementById('setLlmStatusBox').textContent = '';
 
@@ -15740,7 +15783,8 @@ async function fetchLlmModels(btn) {
     document.getElementById('setLlmModelsDatalistBox').innerHTML = list
       .map(m => `<option value="${esc(m)}"></option>`)
       .join('');
-    document.getElementById('setLlmStatusBox').textContent = `已获取 ${res.models.length} 个可用模型，请在左侧输入框内选择。`;
+    document.getElementById('setLlmStatusBox').textContent = T('set.llm_models_fetched_a', '已获取 ')
+      + res.models.length + T('set.llm_models_fetched_b', ' 个可用模型，请在左侧输入框内选择。');
   } catch (err) {
     document.getElementById('setLlmStatusBox').textContent = err.message;
   } finally {
@@ -15757,20 +15801,20 @@ function llmConnPayload() {
 // 结果落到状态行：成功给模型名与延迟，失败给错误文案
 function paintLlmStatus(res, err) {
   document.getElementById('setLlmStatusBox').textContent = err
-    ? ('错误：' + err.message)
-    : `连接成功：${res.model} (${res.latency_ms}ms)`;
+    ? (T('err.prefix', '错误：') + err.message)
+    : (T('set.llm_ok', '连接成功：') + `${res.model} (${res.latency_ms}ms)`);
 }
 
 async function testLlmConn(btn) {
   btn.disabled = true;
-  btn.textContent = '测试中...';
+  btn.textContent = T('set.llm_testing', '测试中...');
   try {
     paintLlmStatus(await apiJson('/api/llm/test', { method: 'POST', body: JSON.stringify(llmConnPayload()) }));
   } catch (err) {
     paintLlmStatus(null, err);
   } finally {
     btn.disabled = false;
-    btn.textContent = '测试连通性';
+    btn.textContent = T('btn.test_llm', '测试连通性');
   }
 }
 
@@ -15871,17 +15915,17 @@ async function refreshPortability() {
     const r = await fetch('/api/portability', { cache: 'no-store' });
     const d = await r.json();
     if (d.portable) {
-      note.textContent = d.note;
+      note.textContent = uiLang === 'en' && d.note_en ? d.note_en : d.note;
       note.style.color = '';
       if (row) row.style.display = 'none';
     } else {
-      note.textContent = d.note;
+      note.textContent = uiLang === 'en' && d.note_en ? d.note_en : d.note;
       note.style.color = '#e8a33d';
       if (row) row.style.display = '';
     }
     paintPortableRows(d.rows || []);
   } catch (e) {
-    note.textContent = '可搬迁状态查不到（后端没应）';
+    note.textContent = T('set.portable_unreachable', '可搬迁状态查不到（后端没应）');
   }
 }
 
@@ -15895,29 +15939,40 @@ function paintPortableRows(rows) {
   list.innerHTML = rest.map(r => {
     const warn = bad(r);
     const color = warn ? '#e8a33d' : '';
-    const where = r.value ? r.value : '未设置（不用管）';
-    return '<div style="color:' + color + ';">' + r.label + '：' +
-      '<span class="mono">' + where + '</span>' + (r.value && r.hint ? ' — ' + r.hint : '') + '</div>';
+    const where = r.value ? r.value : T('set.portable_unset', '未设置（不用管）');
+    const label = uiLang === 'en' && r.label_en ? r.label_en : r.label;
+    const hint = uiLang === 'en' && r.hint_en ? r.hint_en : r.hint;
+    return '<div style="color:' + color + ';">' + label + (uiLang === 'en' ? ': ' : '：') +
+      '<span class="mono">' + where + '</span>' + (r.value && hint ? ' — ' + hint : '') + '</div>';
   }).join('');
-  if (summary) summary.textContent = '换机器还要重指的配置：' +
-    rest.filter(bad).length + ' 项需要重指（共 ' + rest.length + ' 项，点开看）';
+  if (summary) summary.textContent = uiLang === 'en'
+    ? ('Machine-bound settings: ' + rest.filter(bad).length
+      + (rest.filter(bad).length === 1 ? ' needs' : ' need') + ' repointing (of ' + rest.length + ', expand to see)')
+    : ('换机器还要重指的配置：' + rest.filter(bad).length + ' 项需要重指（共 ' + rest.length + ' 项，点开看）');
 }
 
 async function migrateOutputs() {
-  if (!confirm('把工程外的产物复制进工程内 outputs/，并清空配置里的产物目录？\n\n只复制不删原件，旧目录确认无误后自己清。产物多的话要等一会。')) return;
-  appToast('正在搬…');
+  const ask = uiLang === 'en'
+    ? 'Copy the outputs that live outside the project into outputs/ and clear the folder in settings?\n\n'
+      + 'It copies, never deletes; clean the old folder yourself once you are sure. Many files will take a while.'
+    : '把工程外的产物复制进工程内 outputs/，并清空配置里的产物目录？\n\n'
+      + '只复制不删原件，旧目录确认无误后自己清。产物多的话要等一会。';
+  if (!confirm(ask)) return;
+  appToast(T('set.migrating', '正在搬…'));
   try {
     const r = await fetch('/api/portability/migrate', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ confirm: true }),
     });
     const d = await r.json();
-    if (!r.ok) return appToast(d.detail || '没搬成');
-    appToast('搬了 ' + (d.copied || 0) + ' 个文件，跳过 ' + (d.skipped || 0) + '；重启服务后生效');
+    if (!r.ok) return appToast(d.detail || T('set.migrate_fail', '没搬成'));
+    appToast(uiLang === 'en'
+      ? ('Copied ' + (d.copied || 0) + ' files, skipped ' + (d.skipped || 0) + '; takes effect after a restart')
+      : ('搬了 ' + (d.copied || 0) + ' 个文件，跳过 ' + (d.skipped || 0) + '；重启服务后生效'));
     const el = document.getElementById('cfgOutputDir');
     if (el) el.value = '';
     refreshPortability();
-  } catch (e) { appToast('没搬成：' + e); }
+  } catch (e) { appToast(T('set.migrate_fail', '没搬成') + (uiLang === 'en' ? ': ' : '：') + e); }
 }
 /* INIT */
 /* ── 画幅与像素档：选项集中在表里，DOM 只留空 <select>，进页面铺一次 ──
@@ -16012,8 +16067,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.45"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.45" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.46"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.46" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）

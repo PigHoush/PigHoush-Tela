@@ -22,22 +22,32 @@ def _inside(path: pathlib.Path, root: pathlib.Path) -> bool:
         return False
 
 
-def _row(key: str, label: str, value: str, must: bool = False) -> dict[str, typing.Any]:
-    """一条检查：本机专属还是可以跟着目录走，文件在不在，工程内还是工程外。"""
+def _row(key: str, label: str, value: str, must: bool = False,
+         label_en: str = "", value_for_en: str = "") -> dict[str, typing.Any]:
+    """一条检查：本机专属还是可以跟着目录走，文件在不在，工程内还是工程外。
+
+    `*_en` 是给英文界面用的副本：路径、目录名这类数据不翻译，只翻句子。
+    """
     raw = str(value or "").strip()
     if not raw:
-        return {"key": key, "label": label, "value": "", "exists": False,
-                "inside": True, "machine_bound": must, "hint": ""}
+        return {"key": key, "label": label, "label_en": label_en or label,
+                "value": "", "exists": False,
+                "inside": True, "machine_bound": must, "hint": "", "hint_en": ""}
     path = pathlib.Path(raw)
     inside = _inside(path, ROOT)
     if not path.exists():
         hint = "这台机器上找不到这个位置，换机器后要在设置里重新指一次"
+        hint_en = "This path does not exist on this machine; point it again after moving"
     elif inside:
         hint = "跟着工程目录走" if path.is_dir() else "文件在工程内，可以一起拷走"
+        hint_en = ("Moves with the project folder" if path.is_dir()
+                   else "Inside the project, copies along with it")
     else:
         hint = "在工程外：拷走工程不会带上它，换机器要重新指一次"
-    return {"key": key, "label": label, "value": raw, "exists": path.exists(),
-            "inside": inside, "machine_bound": True, "hint": hint}
+        hint_en = "Outside the project: a copy of the project will not include it; point it again on the new machine"
+    return {"key": key, "label": label, "label_en": label_en or label, "value": raw,
+            "exists": path.exists(), "inside": inside, "machine_bound": True,
+            "hint": hint, "hint_en": hint_en}
 
 
 def report() -> dict[str, typing.Any]:
@@ -45,14 +55,15 @@ def report() -> dict[str, typing.Any]:
     cfg = settings.load()
     out_raw = str(cfg.output_dir or "").strip()
     rows = [
-        _row("output_dir", "产物目录", out_raw or str(OUTPUTS)),
-        _row("engine_path", "引擎路径", cfg.engine_path),
-        _row("ffmpeg_dir", "ffmpeg 目录", cfg.ffmpeg_dir),
-        _row("models_dir", "模型目录", cfg.models_dir),
-        _row("spill_dir", "落盘临时目录", cfg.spill_dir),
+        _row("output_dir", "产物目录", out_raw or str(OUTPUTS), label_en="Outputs folder"),
+        _row("engine_path", "引擎路径", cfg.engine_path, label_en="Engine path"),
+        _row("ffmpeg_dir", "ffmpeg 目录", cfg.ffmpeg_dir, label_en="ffmpeg folder"),
+        _row("models_dir", "模型目录", cfg.models_dir, label_en="Models folder"),
+        _row("spill_dir", "落盘临时目录", cfg.spill_dir, label_en="Spill folder"),
     ]
     for i, extra in enumerate(cfg.extra_model_roots or [], 1):
-        rows.append(_row(f"model_root_{i}", f"额外模型目录 {i}", extra))
+        rows.append(_row(f"model_root_{i}", f"额外模型目录 {i}", extra,
+                         label_en=f"Extra models folder {i}"))
     output_row = rows[0]
     portable = bool(output_row["inside"])
     return {
@@ -65,6 +76,10 @@ def report() -> dict[str, typing.Any]:
         "machine_bound": [r["key"] for r in rows if r["machine_bound"] and not r["inside"]],
         "note": ("产物在工程内，整个目录拷走就能用"
                  if portable else "产物在工程外：拷走工程带不上这些片子，可以先搬回工程内"),
+        "note_en": ("Outputs live inside the project; copy the whole folder and it just works"
+                    if portable else
+                    "Outputs live outside the project: copying the project will not bring the renders along, "
+                    "you can move them back in first"),
     }
 
 

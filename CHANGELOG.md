@@ -14,6 +14,23 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.46 · 2026-12-21
+
+**设置弹窗下半双语（Phase 3c 第十一批）**
+
+覆盖 AI 写词与识图接口、新建任务默认值、产物目录与可搬迁检查、开跑核对三档。
+
+- `set.*` 词表 25 条：LLM 三个占位与「自动触发识别」标签、连接成功/已获取模型数/测试中、产物目录占位与可搬提示、开跑核对三档的四条副标题、未设置、正在搬、没搬成、错误前缀。
+- 动态：`refreshSettingsUI` 里 API Key 的两句占位（已保存 / 新填）、`fetchLlmModels` 的「已获取 N 个」、`paintLlmStatus` 的成功与错误行、`testLlmConn` 的按钮态、`migrateOutputs` 的确认框与三处 toast、`refreshPortability` 的读不到后端。
+- **后端** `app/api/portability_api.py`：`_row()` 增加 `label_en / hint_en`，`report()` 增加 `note_en`。路径类数据不翻，只翻句子：`Moves with the project folder` / `Outside the project: a copy of the project will not include it…` / `Outputs live inside the project; copy the whole folder and it just works`。
+- 前端 `paintPortableRows` 取 `label_en / hint_en`，摘要行改按语言分支，并修了英文单复数（`1 needs` / `2 need`）。
+
+验证：`node --check` 9/9、pytest 507（新增 `test_portability_en.py` 3 条）、ruff 全过、重启后 `/api/portability` 逐条带英文、英文态长视口截图核过（AI prompt & vision API / Default aspect ratio / Output folder / Machine-bound settings: 1 needs repointing (of 4, expand to see) / Pre-run checks 三档 / Remember confirmed notice groups）。
+
+**按既有口径不动**：`.sub.note-lh` 长段说明（画幅与 MP 的解释、产物目录与 /media 挂载、开跑核对的提示类与阻断类说明）仍是中文。
+
+遗留：版本与更新（`cfgVerLocal` / `cfgVerRemote` / `cfgUpdateProg`，其中进度 `stage` 是后端中文串，要加 `stage_en`）、MCP 段、页脚与导出升级包，留给下一批。
+
 ## 0.15.45 · 2026-12-21
 
 **设置弹窗上半双语（Phase 3c 第十批）**
