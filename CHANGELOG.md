@@ -14,6 +14,16 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.57
+
+- **拆碎的说明块整段翻**：给 7 处「半句中文」的说明块补 `data-i18n-html` 整段替换（槽位号提示、`--mask` 文件名、单段上限三段、三句快览的三条尾巴、RefMod 强度尾巴、换人页 RefMod 整句），词表 zh/en 各 +10（`hint.slot_map` / `hint.mask_name` / `hint.seg_limit` / `hint.seg_len_body` / `hint.seg_overlap_body1` / `hint.seg_overlap_body2` / `hint.split_count_body` / `hint.refmod_strength` / `hint.refmod_swap_pre` / `hint.refmod_swap_post`）。
+- **折叠体也跟语言走**：`applyLang()` 处理 `data-i18n-html` 后，同步刷新 `.pv-fold-body` 的 `data-pv-fold-text` 与 `title`（收起状态显示的正是这两个值，否则切语言后折着的说明仍是旧语言）。
+- **JS 拼的提示条双语化**：`formatWinLongHint()` 里三行键值 + 一行弱提示改成 `uiLang === 'en' ? … : …`（单段上限 / 段长看显存 / 重叠 / 脚注）。
+- **出图引擎说明**：`el.innerHTML` 那句改三元，英文 `Defaults to <b>native H3-Image</b> …`。
+- `DYN_TEXT` +2（`视频 / 帧序列 latent.safetensors …`、`秒，直接填数字`）、`DYN_RULES2` +5（`填 Xs → 实际 Xs（N frames…）`、`留空走像素域引擎；本机扫到 N 个 latent 权重…`、`按块流式护航 (手动自定义)：… 单次整段直出。`、`N frames · Xs · 分窗参数不传…`、`自动(…) · WxH`）。
+- **英文态实测（口径修正）**：用 HTMLParser 只数真实文本节点（旧脚本 `>…<` 正则会把 `title`/`data-pv-fold-text`/`data-i18n-html-zh` 这些**属性值**也当文本，0.15.55/56 报的 224 / 64 都偏高）。真实值：**0.15.55 = 192 → 0.15.56 = 32 → 0.15.57 = 10**。余下 10 个全是数据（8 条素材文件名、`RTX 4080 SUPER (32G) · tela 0.5.25 · 提交 X G`）＋语言开关自己的「中文」。
+- 校验：`node --check` 9 块 0 错、`pytest tests\unit` 514 passed、`ruff` 干净、`/healthz` 0.15.57。
+
 ## 0.15.56
 
 - **DYN_TEXT 补表 + 跳过规则修正**：英文态实测残留中文文本节点 **224 → 64**（唯一串 179 → 约 50）。
