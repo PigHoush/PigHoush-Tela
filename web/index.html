@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.51" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.51" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.52" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.52" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.51</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.52</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3310,15 +3310,15 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <button
     id="tskToggleLogBtn"
     class="btn btn-sm"
-    onclick="toggleLogBox()">展开日志</button>
+    onclick="toggleLogBox()" data-i18n="st.log_expand">展开日志</button>
       <button
     id="tskCancelTaskBtn"
     class="btn btn-sm btn-red"
-    onclick="cancelTask()">停止任务</button>
+    onclick="cancelTask()" data-i18n="st.log_stop">停止任务</button>
       <button
     id="tskDismissTaskBtn"
     class="btn btn-sm hidden"
-    onclick="document.getElementById('tskBannerBox').classList.add('hidden')">收起</button>
+    onclick="document.getElementById('tskBannerBox').classList.add('hidden')" data-i18n="btn.collapse">收起</button>
     </div>
   </div>
   <div id="appLogPane" class="hidden">
@@ -3327,12 +3327,12 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="logFilePath"
     class="sub mono"
     style="word-break: break-all; flex: 1; min-width: 0;"></span>
-      <button class="btn btn-sm" onclick="copyLogPath()">复制路径</button>
+      <button class="btn btn-sm" onclick="copyLogPath()" data-i18n="st.copy_path">复制路径</button>
     </div>
     <div id="hudPanel" class="hud-panel hidden">
           <div class="hud-head">
             <span class="hud-dot"></span>
-            <span class="hud-title">实时预览</span>
+            <span class="hud-title" data-i18n="st.live_preview">实时预览</span>
             <span id="hudStatus" class="hud-pill mono"></span>
           </div>
           <pre id="appHudTxt" class="hud-pre mono"></pre>
@@ -3351,7 +3351,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div id="pane-video" class="stack hidden">
 <section class="card" id="vidCol1">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono">一</span><span data-i18n="sec.model_params">模型参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step1">一</span><span data-i18n="sec.model_params">模型参数</span></div>
           <div class="mv-hd-ops">
             <button class="btn btn-sm" onclick="openCheck('mdl')" data-i18n="btn.model_check">模型体检</button>
           </div>
@@ -3478,7 +3478,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     title="再加一个 LoRA">＋</button>
               </div>
               <div class="mv-lora-more" id="vidLoraMoreBox"></div>
-              <div class="mv-hint">顺序即合并顺序（越靠前越先融合）；低比特底座建议不超过 4 条。</div>
+              <div class="mv-hint" data-i18n="st.lora_hint_adv">顺序即合并顺序（越靠前越先融合）；低比特底座建议不超过 4 条。</div>
             </div>
             <div class="mv-grid2 mv-adv-grid">
               <div class="mv-field">
@@ -3524,7 +3524,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="field-hint hidden" id="vidLabEmptyHint"></div>
               <div id="vidLabBody">
                 <div class="mv-field">
-                  <div class="mv-lab">ControlNet 结构控制补丁</div>
+                  <div class="mv-lab" data-i18n="st.lab_patch">ControlNet 结构控制补丁</div>
                   <input
     class="in sm mono"
     id="vidControlnetSel"
@@ -3536,7 +3536,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                     <button class="btn btn-sm" type="button" onclick="pickFile('vidControl')" data-i18n="sec.control_media">控制媒体</button>
                     <button class="btn btn-sm hidden" type="button" id="vidControlClrBtn" onclick="clearControlMedia()" data-i18n="btn.clear">清除</button>
                   </div>
-                  <div class="sub mono vp-note-flat" id="vidControlHint">没挂补丁时控制媒体不生效。补丁放 model_patches/，写法 补丁名:强度:起:止</div>
+                  <div class="sub mono vp-note-flat" id="vidControlHint" data-i18n="st.lab_patch_hint">没挂补丁时控制媒体不生效。补丁放 model_patches/，写法 补丁名:强度:起:止</div>
                 </div>
                 <div class="mv-field">
                   <div class="mv-lab">steering 向量（--dial，可多条）</div>
@@ -3546,7 +3546,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                     <button class="btn btn-sm" type="button" onclick="addDial()" data-i18n="btn.add_one">加一条</button>
                   </div>
                   <div id="vidDialList"></div>
-                  <div class="sub mono vp-note-flat" id="vidDialNote">裸名只在 models/dials 或 models/loras/dials 里找；都没有就填绝对路径</div>
+                  <div class="sub mono vp-note-flat" id="vidDialNote" data-i18n="st.lab_dial_hint">裸名只在 models/dials 或 models/loras/dials 里找；都没有就填绝对路径</div>
                 </div>
               </div>
             </div>
@@ -3557,7 +3557,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <!-- 02 素材：先选子模式（文生 / 多参 / 首尾帧 / 局部重绘 / 故事板），每种模式只放自己的投放区 -->
       <section class="card" id="vidCol2">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono">二</span><span data-i18n="sec.related">相关素材</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step2">二</span><span data-i18n="sec.related">相关素材</span></div>
           <div class="sv-tools">
             <button
     class="btn btn-sm"
@@ -3606,7 +3606,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="drop"
     id="vidRefDropBox"
     onclick="pickFile('vidSingle')">
-              <div class="sv-drop-t">+ 首帧 / 单图参考（可选，未上传则纯文生）</div>
+              <div class="sv-drop-t" data-i18n="st.vp_first_ref">+ 首帧 / 单图参考（可选，未上传则纯文生）</div>
             </div>
           </div>
 
@@ -3616,10 +3616,10 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="ast-inline">
               <button type="button" class="btn btn-sm" onclick="phPickTo('vidRef')" data-i18n="btn.pick_from_lib">从资产库选图</button>
               <button type="button" class="btn btn-sm" onclick="phPickTo('vidAud')" data-i18n="btn.pick_voice">选音色</button>
-              <span class="ast-inline-tip">引用资产：资产换图后，已排好的镜头下次跑片自动跟上</span>
+              <span class="ast-inline-tip" data-i18n="st.vp_asset_link">引用资产：资产换图后，已排好的镜头下次跑片自动跟上</span>
             </div>
             <details id="vidAssetScopeBox" class="sv-scope">
-              <summary class="sub sv-scope-sum">素材生效范围（可选）：某几张图只用于某几窗、音频只取一段</summary>
+              <summary class="sub sv-scope-sum" data-i18n="st.vp_scope">素材生效范围（可选）：某几张图只用于某几窗、音频只取一段</summary>
               <div class="g3 sv-mt7">
                 <div class="sv-f">
                   <div class="lbl">参考图用在第几窗 (--ref :w)</div>
@@ -3639,7 +3639,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidAudioSpanInp"
     placeholder="例如 12.5-18"
     oninput="updateCli()"/ data-i18n-ph="ph.seg_len_example">
-                  <div class="sub sv-tip">单位秒，只切音频、不改画面时长；留空即整条。需音频轨模式选「自定义音频」才生效。</div>
+                  <div class="sub sv-tip" data-i18n="st.vp_audio_slice">单位秒，只切音频、不改画面时长；留空即整条。需音频轨模式选「自定义音频」才生效。</div>
                 </div>
                 <div class="sv-f">
                   <div class="lbl">参考图像素档 (--ref :size)</div>
@@ -3649,7 +3649,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidRefSizeInp"
     placeholder="例如 0.92mp 或 768x1344"
     oninput="updateCli()"/ data-i18n-ph="ph.size_example">
-                  <div class="sub sv-tip">参考图先缩到这个像素档再送进模型：多图参考吃显存就往下调，画面要细就往上抬；留空即引擎默认。</div>
+                  <div class="sub sv-tip" data-i18n="st.vp_ref_size">参考图先缩到这个像素档再送进模型：多图参考吃显存就往下调，画面要细就往上抬；留空即引擎默认。</div>
                 </div>
                 <div class="sv-f">
                   <div class="lbl">只进提示词编码器 (--ref :prompt)</div>
@@ -3659,7 +3659,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidRefPromptInp"
     placeholder="例如 2 或 1,3"
     oninput="updateCli()"/ data-i18n-ph="ph.segs_example">
-                  <div class="sub sv-tip">写槽位号：这几张只喂提示词编码器、不落 VAE latent，省显存，也不会把参考内容画进画面；留空即全部照常进画面。</div>
+                  <div class="sub sv-tip" data-i18n="st.vp_ref_prompt">写槽位号：这几张只喂提示词编码器、不落 VAE latent，省显存，也不会把参考内容画进画面；留空即全部照常进画面。</div>
                 </div>
               </div>
             </details>
@@ -3690,15 +3690,15 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="drop"
     id="vidCanvasDropBox"
     onclick="pickFile('vidCanvas')">
-                <div class="sv-drop-strong">+ 底片 (--canvas)</div>
+                <div class="sv-drop-strong" data-i18n="st.vp_canvas">+ 底片 (--canvas)</div>
                 <div class="sub" id="pVidCanvasHint">视频 / 帧序列 latent.safetensors 最稳；单张图片引擎按 1 帧算</div>
               </div>
               <div
     class="drop"
     id="vidMaskDropBox"
     onclick="pickFile('vidMask')">
-                <div class="sv-drop-strong">+ 遮罩 (--mask)</div>
-                <div class="sub" id="pVidMaskHint">白色 = 要重绘的区域（PNG）</div>
+                <div class="sv-drop-strong" data-i18n="st.vp_mask">+ 遮罩 (--mask)</div>
+                <div class="sub" id="pVidMaskHint" data-i18n="st.vp_mask_hint">白色 = 要重绘的区域（PNG）</div>
               </div>
             </div>
             <div class="g3 sv-mt9">
@@ -3732,7 +3732,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
             <div class="g3 sv-mt9">
               <div class="sv-baseline">
-                <label class="sv-chk"><input type="checkbox" id="vidMaskInvInp" onchange="updateCli()" /> 反转遮罩 (:invert)</label>
+                <label class="sv-chk"><input type="checkbox" id="vidMaskInvInp" onchange="updateCli()" /> <span data-i18n="st.inv_mask">反转遮罩 (:invert)</span></label>
               </div>
               <div class="sv-f">
                 <div class="lbl">外扩 px (:grow)</div>
@@ -3770,12 +3770,12 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="btn btn-sm btn-blue"
     type="button"
     onclick="addShot()" data-i18n="btn.add_shot">＋ 添加分镜</button>
-              <label class="sv-chk" title="第 1 镜的 CFG 会成为后续各镜的 CFG">
+              <label class="sv-chk" title="第 1 镜的 CFG 会成为后续各镜的 CFG" data-i18n-tt="st.shots_follow_tt">
                 <input
     type="checkbox"
     id="vidShotsFollowInp"
     checked
-    onchange="state.video.shotsFollowFirst=this.checked;updateCli()"/> 后续镜沿用第 1 镜 CFG
+    onchange="state.video.shotsFollowFirst=this.checked;updateCli()"/> <span data-i18n="st.shots_follow">后续镜沿用第 1 镜 CFG</span>
               </label>
               <span class="sub" id="vidShotsCountTxt">0 镜</span>
             </div>
@@ -3783,14 +3783,14 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidShotsListBox"
     class="stack"
     style="gap:8px;"></div>
-            <div class="hint sv-mt6">每镜各有自己的提示词；秒数与帧数二选一（填了帧数就按帧数算，自动对齐到 17k+5）。整段按镜序渲染、自动接上一镜末帧，总帧数是各镜之和。若同时用了首尾帧，两套接续方式由引擎自行取舍。</div>
+            <div class="hint sv-mt6" data-i18n="st.vp_shot_note">每镜各有自己的提示词；秒数与帧数二选一（填了帧数就按帧数算，自动对齐到 17k+5）。整段按镜序渲染、自动接上一镜末帧，总帧数是各镜之和。若同时用了首尾帧，两套接续方式由引擎自行取舍。</div>
           </div>
 
           <!-- 正向提示词 -->
           <div>
             <div class="lbl">
               <span class="sv-title-row"><span data-i18n="fld.prompt">正向提示词</span><button class="btn btn-sm" type="button" onclick="insertCutSymbol()" title="插入 || 分窗符：只在需要分段接力时用；不加 || 默认整段一次生成">+ ||</button><button class="btn btn-sm" type="button" onclick="fillVidTemplate()" title="填入官方三段式骨架，按镜头替换内容" data-i18n="fld.structure_tpl">结构模板</button><button class="btn btn-sm" type="button" onclick="splitPromptByWindows(this)" title="按当前时长和单窗帧数算出要拆几窗，把一段总提示词拆成 窗1 || 窗2 || …（配了大模型就让模型逐窗改写，没配就原样按窗复制）" data-i18n="fld.per_window_tokenize">按窗拆词</button></span>
-              <label class="sv-chk"><input type="checkbox" id="vidKeepRawInp" checked /> 保持原剧本（不自动拼接英文前置词）</label>
+              <label class="sv-chk"><input type="checkbox" id="vidKeepRawInp" checked /> <span data-i18n="st.keep_script">保持原剧本（不自动拼接英文前置词）</span></label>
             </div>
             <textarea
     id="vidPromptInp"
@@ -3820,7 +3820,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 <option value="custom_file" data-i18n="optv.audio_external_drive">用使用外部音轨作为驱动</option>
                 <option value="none" data-i18n="optv.mute_output">静音输出</option>
               </select>
-              <div class="sub">挂了参考音频槽（1→3 条）时这一项固定按 generate 发；要整段外部原声就走右边那个上传槽</div>
+              <div class="sub" data-i18n="st.vp_audio_slot">挂了参考音频槽（1→3 条）时这一项固定按 generate 发；要整段外部原声就走右边那个上传槽</div>
             </div>
             <div class="hidden" id="vidAudioFileWrapBox">
               <div class="lbl">外部音轨 (.wav/.mp3/.m4a)</div>
@@ -3836,7 +3836,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <!-- 后端即时编译出来的那条命令，等于真正会被执行的东西 -->
       <div id="vidCliCardBox" class="card cli-card">
         <details class="fold cli-fold">
-          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里">Tela CLI 命令（参数预览）</summary>
+          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
           <div class="cli-row">
             <div id="vidOutBox" class="mono cli-out cli-text"></div>
             <button
@@ -3899,7 +3899,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <button type="button" class="ast-btn" style="height:24px;font-size:11px;padding:0 8px" onclick="event.stopPropagation();astRmLoad(true)" data-i18n="btn.refresh">刷新</button>
               <span class="chev">▾</span>
             </div>
-            <p class="sw-pick-note" style="margin:8px 0 0">把参考素材预编译成 .safetensors，用时装 --refmod。展开后可编译、看列表、删；编译完在视频页/角色替换页/生图页的 RefMod 挂载里勾选使用。</p>
+            <p class="sw-pick-note" style="margin:8px 0 0" data-i18n="st.refmod_note">把参考素材预编译成 .safetensors，用时装 --refmod。展开后可编译、看列表、删；编译完在视频页/角色替换页/生图页的 RefMod 挂载里勾选使用。</p>
             <div class="ast-rm-body">
               <div class="ast-rm-form">
                 <input id="astRmName" class="ast-input" placeholder="模块名，例如 hero_v1" data-i18n-ph="ph.module_name">
@@ -3949,7 +3949,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div id="pane-swap" class="stack">
 <section class="card" id="swpCol1">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono">一</span><span data-i18n="sec.model_params">模型参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step1">一</span><span data-i18n="sec.model_params">模型参数</span></div>
           <button class="btn btn-sm" onclick="openModal('mdlModalBox')" data-i18n="btn.model_check">模型体检</button>
         </div>
         <div class="sw-body">
@@ -3960,7 +3960,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <option value="viggle_swap" data-i18n="optv.remake_swap">重制换人 · 6 步固定档（Remake swap 底座 11.78G）</option>
               <option value="viggle_edit" data-i18n="optv.remake_edit">重制改戏 · 6 步固定档（Remake edit 底座 11.78G）</option>
             </select>
-            <div class="field-hint" id="swpEngineHintBox">参考系底座：角色图与原片都走参考通道，可挂角色 LoRA；步数自填（快速档 4–6 步），分窗与参考缓存可调。</div>
+            <div class="field-hint" id="swpEngineHintBox" data-i18n="st.sw_base_ref">参考系底座：角色图与原片都走参考通道，可挂角色 LoRA；步数自填（快速档 4–6 步），分窗与参考缓存可调。</div>
           </div>
           <div class="sw-stack">
             <div class="sw-field">
@@ -3968,7 +3968,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <select id="swpCkptSel" onchange="onSwapCkptChange()"></select>
             </div>
             <div class="sw-field">
-              <div class="lbl">加速 / 风格 LoRA 与强度</div>
+              <div class="lbl" data-i18n="st.sw_lora">加速 / 风格 LoRA 与强度</div>
               <div class="sw-lora">
                 <select
     id="swpLoraSel"
@@ -3992,7 +3992,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="sw-field">
               <div class="lbl">引擎预设 (--preset)</div>
               <select id="swpPresetSel" onchange="onPresetChange('swp')"></select>
-              <div class="field-hint">选了预设就用预设里的底座与 LoRA，本页底座的设置本次不生效</div>
+              <div class="field-hint" data-i18n="st.preset_note">选了预设就用预设里的底座与 LoRA，本页底座的设置本次不生效</div>
             </div>
             <div></div>
           </div>
@@ -4037,14 +4037,14 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <option value="dna:8">dna:8 (8 步)</option>
               <option value="dna:16">dna:16 (16 步)</option>
             </select>
-            <div class="field-hint">同一角色图 + 同一原视频连续试片的省钱档；Viggle Remake 的动态关键帧释放（--pins）与它互斥，二选一。</div>
+            <div class="field-hint" data-i18n="st.sw_cachedna">同一角色图 + 同一原视频连续试片的省钱档；Viggle Remake 的动态关键帧释放（--pins）与它互斥，二选一。</div>
           </div>
         </div>
       </section>
 
 <section class="card" id="swpCol2">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono">二</span><span data-i18n="sec.related">相关素材</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step2">二</span><span data-i18n="sec.related">相关素材</span></div>
           <button class="btn btn-sm btn-blue" onclick="aiPolishSwap(this)" data-i18n="btn.ai_expand_swap">AI 扩写角色替换指令</button>
         </div>
         <div class="sw-body">
@@ -4054,19 +4054,19 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="swpRoleDropBox"
     onclick="pickFile('swapRole')">
               <div class="swatch sw-badge-role" data-i18n="sec.character">角色</div>
-              <div class="sw-drop-title">角色参考图 &lt;Picture 1&gt;</div>
+              <div class="sw-drop-title" data-i18n="st.sw_ref1">角色参考图 &lt;Picture 1&gt;</div>
             </div>
             <div
     class="drop"
     id="swpVidDropBox"
     onclick="pickFile('swapVid')">
               <div class="swatch sw-badge-vid" data-i18n="sec.video">视频</div>
-              <div class="sw-drop-title">原动作视频 &lt;Video 1&gt;</div>
+              <div class="sw-drop-title" data-i18n="st.sw_src1">原动作视频 &lt;Video 1&gt;</div>
             </div>
           </div>
           <div class="ast-inline">
             <button type="button" class="btn btn-sm" onclick="phPickTo('swapRole')" data-i18n="btn.use_lib_identity">用资产库角色图</button>
-            <span class="ast-inline-tip">直接把资产里的人物图设为 Picture 1</span>
+            <span class="ast-inline-tip" data-i18n="st.sw_use_asset">直接把资产里的人物图设为 Picture 1</span>
           </div>
           <div class="sw-field">
             <div class="lbl">追加服装 / 道具 / 场景参考图（可选 &lt;Picture 2..9&gt;，点格上传或拖入）</div>
@@ -4083,7 +4083,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="pSwapPins"
     placeholder="如 12,184 或 none,0（项数必须=参考图张数）"
     oninput="schedulePreview()"/ data-i18n-ph="ph.ref_trim_spec">
-              <div class="field-hint">每张参考图一个 0-based 帧号，none = 该图不锚定；留空 = 三视图自由角色替换。</div>
+              <div class="field-hint" data-i18n="st.sw_pins_hint">每张参考图一个 0-based 帧号，none = 该图不锚定；留空 = 三视图自由角色替换。</div>
             </div>
             <div class="sw-field">
               <div class="lbl">关键帧释放点 (--keyframe-until)</div>
@@ -4096,7 +4096,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     min="0"
     max="1"
     oninput="schedulePreview()"/>
-              <div class="field-hint">0..1，默认 0.9；pins 生效期间引擎会跳过 DnA 参考缓存。</div>
+              <div class="field-hint" data-i18n="st.sw_kf_hint">0..1，默认 0.9；pins 生效期间引擎会跳过 DnA 参考缓存。</div>
             </div>
           </div>
           <div class="sw-pair">
@@ -4135,7 +4135,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
           </div>
           <div class="sw-field">
-            <div class="lbl"><span>角色替换终版提示词（支持自定义微调）</span><button class="btn btn-sm" onclick="resetSwapCustomPrompt()" data-i18n="btn.restore_autostitch">恢复自动拼接</button></div>
+            <div class="lbl"><span data-i18n="st.sw_prompt">角色替换终版提示词（支持自定义微调）</span><button class="btn btn-sm" onclick="resetSwapCustomPrompt()" data-i18n="btn.restore_autostitch">恢复自动拼接</button></div>
             <textarea
     id="swpCustomPromptInp"
     rows="12"
@@ -4148,7 +4148,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <!-- Tela CLI 命令（后端即时编译，所见即所得） -->
       <div id="swpCliCardBox" class="card cli-card">
         <details class="fold cli-fold">
-          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里">Tela CLI 命令（参数预览）</summary>
+          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
           <div class="cli-row">
             <div id="sCliOut" class="mono cli-out cli-text"></div>
             <button
@@ -4166,7 +4166,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div id="pane-image" class="stack hidden">
 <section class="card" id="imgCol1">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono">一</span><span data-i18n="sec.model_params">模型参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step1">一</span><span data-i18n="sec.model_params">模型参数</span></div>
           <span class="badge b-green" id="imgEngineBadgeTxt">检测出图底座...</span>
         </div>
         <div class="sub im-note" id="imgEngineNoteBox">出图默认调用原生 H3-Image（6 步 PDD，4–16MP）；本机未安装时自动降级至视频底座出单帧。</div>
@@ -4185,7 +4185,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="sw-field">
               <div class="lbl">引擎预设 (--preset)</div>
               <select id="imgPresetSel" onchange="onPresetChange('img')"></select>
-              <div class="field-hint">选了预设就用预设里的底座与 LoRA，本页底座设置本次不生效</div>
+              <div class="field-hint" data-i18n="st.preset_note2">选了预设就用预设里的底座与 LoRA，本页底座设置本次不生效</div>
             </div>
             <div></div>
           </div>
@@ -4219,7 +4219,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 
 <section class="card" id="imgCol2">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono">二</span><span data-i18n="sec.related">相关素材</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step2">二</span><span data-i18n="sec.related">相关素材</span></div>
           <div class="im-actions">
             <button class="btn btn-sm btn-blue" onclick="aiImagePrompt(this)" data-i18n="btn.ai_polish">AI 润色</button>
           </div>
@@ -4237,7 +4237,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     data-i18n-ph="ph.img_prompt" placeholder="中近景人像、光学质感或商业海报描述；中英文均可，可用 <Picture 1..9>...（输入 @ 插入）"
     oninput="syncImgField('prompt', this.value)"></textarea>
           <label class="im-check">
-            <input type="checkbox" id="imgKeepRawInp" /> 保持原提示词（挂参考图时亦不补前缀）
+            <input type="checkbox" id="imgKeepRawInp" /> <span data-i18n="st.keep_prompt">保持原提示词（挂参考图时亦不补前缀）</span>
           </label>
         </div>
       </section>
@@ -4245,7 +4245,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <!-- Tela CLI 命令（后端即时编译，所见即所得） -->
       <div id="imgCliCardBox" class="card cli-card">
         <details class="fold cli-fold">
-          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里">Tela CLI 命令（参数预览）</summary>
+          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
           <div class="cli-row">
             <div id="iCliOut" class="mono cli-out cli-text"></div>
             <button
@@ -4282,7 +4282,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="btn-primary"
     id="vidRootBtn"
     onclick="submitGeneration()" data-i18n="btn.start_generate">开始生成</button>
-      <div id="pCtaHint" style="font-size:11.5px;color:var(--ink-3);line-height:1.55">生成中别关窗口：关掉窗口会中断正在跑的任务，关了再开也接不回来（真要关会先弹确认。要断就跑完或点取消）。</div>
+      <div id="pCtaHint" style="font-size:11.5px;color:var(--ink-3);line-height:1.55" data-i18n="st.gen_dont_close">生成中别关窗口：关掉窗口会中断正在跑的任务，关了再开也接不回来（真要关会先弹确认。要断就跑完或点取消）。</div>
     </div>
 
     <!-- 生成历史（跟在生成按钮下方，三个页签共用） -->
@@ -4314,7 +4314,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div id="p-video-tail" class="stack hidden">
 <section class="card" id="vidCol3">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono">三</span><span data-i18n="sec.video_params">视频参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step3">三</span><span data-i18n="sec.video_params">视频参数</span></div>
           <span class="sub mono" id="vidGeoInfoTxt">1312×736 · 0.98MP · 124f</span>
         </div>
         <div class="vp-body">
@@ -4340,12 +4340,12 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 <button class="btn btn-sm hidden" type="button" id="vidExtendClrBtn" onclick="clearExtendSrc()" data-i18n="btn.clear">清除</button>
               </div>
               <div class="vp-notes">
-                <div class="sub mono vp-note-flat">不用抽末帧：引擎自己锁画面与音轨，几何沿用上一段</div>
+                <div class="sub mono vp-note-flat" data-i18n="st.ext_no_tail">不用抽末帧：引擎自己锁画面与音轨，几何沿用上一段</div>
               </div>
             </div>
             <div class="vp-field">
               <div class="lbl" data-i18n="fld.skip_this">这次不参与</div>
-              <div class="sub mono vp-note-flat" data-pv-fold="1">首帧 / 末帧 / 画面比例 / 时长 都沿用上一段，引擎自己接</div>
+              <div class="sub mono vp-note-flat" data-pv-fold="1" data-i18n="st.ext_inherit">首帧 / 末帧 / 画面比例 / 时长 都沿用上一段，引擎自己接</div>
             </div>
           </div>
 
@@ -4360,7 +4360,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
             <div class="vp-field">
               <label class="ck"><input type="checkbox" id="vidExtendNoAudio" onchange="syncExtendOpts()"><span data-i18n="fld.audio_no_lock">不锁上一段音轨</span></label>
-              <label class="ck"><input type="checkbox" id="vidExtendSoft" onchange="syncExtendOpts()">soft（任意帧数 / 接 latent 超分）</label>
+              <label class="ck"><input type="checkbox" id="vidExtendSoft" onchange="syncExtendOpts()"><span data-i18n="st.extend_soft">soft（任意帧数 / 接 latent 超分）</span></label>
             </div>
           </div>
 
@@ -4430,7 +4430,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </div>
 
           <details class="fold" id="vidWinDetailBox">
-            <summary>分窗细节（一般不用动：每段多长 / 段间重叠 / 接缝怎么接）</summary>
+            <summary data-i18n="st.win_detail">分窗细节（一般不用动：每段多长 / 段间重叠 / 接缝怎么接）</summary>
             <div class="sub vp-detail-lead">
               <b class="vp-strong" data-i18n="sec.quick_start">先看这三句就够</b><br>
               1. <b data-i18n="fld.seg_len">每段多长</b>：按秒最直观——8–12G 显存填 5–6 秒（141 帧），16G 填约 9 秒（209 帧），24G / 32G 才到 16–21.46 秒（379–515 帧）。填歪了会自动吸到最近的合法值，不用你算。<br>
@@ -4505,7 +4505,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     type="button"
     class="btn btn-sm"
     onclick="planWindows()" data-i18n="btn.calc_split">算一下拆几段</button>
-              <span class="sub mono vp-small" id="vidPlanOutTxt">算出总帧数 / 几段 / 每段几秒 / 尾部裁几帧</span>
+              <span class="sub mono vp-small" id="vidPlanOutTxt" data-i18n="st.win_calc">算出总帧数 / 几段 / 每段几秒 / 尾部裁几帧</span>
             </div>
             <div class="vp-row2 hidden" id="vidWinWarmRow">
               <div class="vp-field">
@@ -4539,7 +4539,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </details>
 
           <details class="fold">
-            <summary>编码画质与内核加速（CRF / 色彩格式 / CUDA Graph）</summary>
+            <summary data-i18n="st.enc_detail">编码画质与内核加速（CRF / 色彩格式 / CUDA Graph）</summary>
             <div class="vp-row3 vp-mt9">
               <div class="vp-field">
                 <div class="lbl">视频 CRF (0–51)</div>
@@ -4605,7 +4605,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                   <button class="btn btn-sm" type="button" id="vidRenderFromBtn" onclick="pickFile('vidRenderFrom')" data-i18n="btn.pick_film">选择成片</button>
                   <button class="btn btn-sm hidden" type="button" id="vidRenderFromClrBtn" onclick="clearRenderFrom()" data-i18n="btn.clear">清除</button>
                 </div>
-                <div class="field-hint" id="vidFromHint">只认本工具的 mp4（带 embed 元数据）或同名 .json；其它文件读不出参数。面板显式填的覆盖读回值</div>
+                <div class="field-hint" id="vidFromHint" data-i18n="st.from_hint">只认本工具的 mp4（带 embed 元数据）或同名 .json；其它文件读不出参数。面板显式填的覆盖读回值</div>
               </div>
               <div class="vp-field">
                 <div class="lbl">CUDA Graph</div>
@@ -4637,13 +4637,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 <option value="dna:8">dna:8（8 步）</option>
                 <option value="dna:16">dna:16（16 步）</option>
               </select>
-              <div class="field-hint">参考素材跨次不变时开启更划算；Viggle Remake 的动态关键帧释放（--pins）与它互斥，二选一。</div>
+              <div class="field-hint" data-i18n="st.vid_cachedna">参考素材跨次不变时开启更划算；Viggle Remake 的动态关键帧释放（--pins）与它互斥，二选一。</div>
             </div>
           </details>
 
           <details class="fold vp-detail-mt">
-            <summary>RefMod 挂载（--refmod · 可选）</summary>
-            <div class="sub vp-lead">勾选已编译的 RefMod 模块即挂到本次生成，自动追加 <span class="mono">--refmod 名称:强度</span>；强度默认 1.0。</div>
+            <summary data-i18n="st.refmod_mount">RefMod 挂载（--refmod · 可选）</summary>
+            <div class="sub vp-lead">勾选已编译的 RefMod 模块即挂到本次生成，自动追加 <span class="mono" data-i18n="st.refmod_form">--refmod 名称:强度</span>；强度默认 1.0。</div>
             <div id="rmPick_video"></div>
           </details>
         </div>
@@ -4651,7 +4651,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 
 <section class="card" id="vidCol4">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono">四</span><span data-i18n="sec.sampling">采样参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step4">四</span><span data-i18n="sec.sampling">采样参数</span></div>
           <label
     class="expert-pill"
     id="vidExpertPillRow"
@@ -4720,7 +4720,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="field-hint hidden" id="vidCfgHintBox"></div>
               <!-- CFG 停在 1.0 时，合成引导与跳层引导在引擎里是空操作（CFG 分支根本不跑）。
                    所以这两块只在 CFG>1 时展开，1.0 时收起来，别让人对着无反应的东西调参 -->
-              <div class="sub mono vp-note-flat" id="vidCfgGateNote">CFG &gt; 1 才出现「合成引导 / 跳层引导」</div>
+              <div class="sub mono vp-note-flat" id="vidCfgGateNote" data-i18n="st.guide_gate">CFG &gt; 1 才出现「合成引导 / 跳层引导」</div>
             </div>
             <div class="sm-field" style="grid-column:1 / -1" data-cfg-gate="1">
               <div class="lbl">合成引导 (--guidance)</div>
@@ -4730,7 +4730,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     placeholder="linear（默认）或 off"
     aria-label="合成引导"
     oninput="state.video.guidance=this.value;syncGuideHints();schedulePreview()"/ data-i18n-ph="optv.linear_default" data-i18n-al="optv.guidance_fused">
-              <div class="field-hint" id="vidGuidanceHint">apg/zero-star/tcfg/norm=&lt;f&gt; 需 CFG&gt;1 且填负向，否则 CFG 被忽略；裸写 norm 被拒</div>
+              <div class="field-hint" id="vidGuidanceHint" data-i18n="st.guide_hint">apg/zero-star/tcfg/norm=&lt;f&gt; 需 CFG&gt;1 且填负向，否则 CFG 被忽略；裸写 norm 被拒</div>
             </div>
             <div class="sm-field" style="grid-column:1 / -1" data-cfg-gate="1">
               <div class="lbl" data-i18n="fld.slg">跳层引导 (--slg)</div>
@@ -4740,7 +4740,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     placeholder="12:scale=1.0"
     aria-label="跳层引导"
     oninput="state.video.slg=this.value;syncGuideHints();schedulePreview()"/ data-i18n-al="optv.slg">
-              <div class="field-hint" id="vidSlgHint">只认整数 0..49；需 CFG&gt;1；默认窗口 σ0.85–0.99，步数少就不生效</div>
+              <div class="field-hint" id="vidSlgHint" data-i18n="st.skip_hint">只认整数 0..49；需 CFG&gt;1；默认窗口 σ0.85–0.99，步数少就不生效</div>
             </div>
             <div class="sm-field">
               <div class="lbl" data-i18n="fld.seed_random_note">随机种子（-1 为随机）</div>
@@ -4793,12 +4793,12 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
             <div class="sm-field">
               <div class="lbl" data-i18n="hint.batch_note">批量说明</div>
-              <div class="sub sm-batch-note">&gt;1 时逐条入队、串行跑</div>
+              <div class="sub sm-batch-note" data-i18n="st.batch_hint">&gt;1 时逐条入队、串行跑</div>
             </div>
           </div>
 
           <details class="fold" ontoggle="try{drawSig()}catch(e){}">
-            <summary>自定义 Sigmas（留空按默认步数执行）<span class="mono sm-sig-st" id="vidSigStTxt" data-i18n="opt.auto">自动</span></summary>
+            <summary><span data-i18n="st.sig_custom">自定义 Sigmas（留空按默认步数执行）</span><span class="mono sm-sig-st" id="vidSigStTxt" data-i18n="opt.auto">自动</span></summary>
             <div class="sigma-box">
               <svg
     id="vidSigSvgBox"
@@ -4899,7 +4899,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div id="p-swap-tail" class="stack hidden">
 <section class="card" id="swpCol3">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono">三</span><span data-i18n="sec.video_params">视频参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step3">三</span><span data-i18n="sec.video_params">视频参数</span></div>
           <span class="sub mono" id="swpSizePillTxt">自动匹配 · 0.98MP</span>
         </div>
         <div class="sw-body">
@@ -4935,7 +4935,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     onclick="useSwapTotalSec()"
     title="把时长设成原动作视频的可用长度（素材组合计）">= 素材组合计</button>
             </div>
-            <div class="field-hint" id="pSwapSecGrid">会自动贴合到最接近的合法帧数，不用手填</div>
+            <div class="field-hint" id="pSwapSecGrid" data-i18n="st.dur_snap">会自动贴合到最接近的合法帧数，不用手填</div>
             <div class="field-hint" id="pSwapSecInfo"></div>
           </div>
           <div class="sw-pair">
@@ -5001,7 +5001,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <span class="sub mono vp-win-sum" id="swpWinSummaryTxt"></span>
           </div>
           <details class="fold">
-            <summary>分窗细节（一般不用动：每段多长 / 段间重叠 / 接缝怎么接）</summary>
+            <summary data-i18n="st.win_detail">分窗细节（一般不用动：每段多长 / 段间重叠 / 接缝怎么接）</summary>
             <div class="sw-trio swv-mt9">
               <div class="sw-field" style="grid-column: span 2;">
                 <div class="lbl" title="接缝处用哪种方式接；长片「记住多远」选 local" data-i18n="sec.seam_memory">接缝怎么接 · 记忆多远</div>
@@ -5090,7 +5090,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     type="button"
     class="btn btn-sm"
     onclick="planWindows('swp')" data-i18n="btn.calc_split">算一下拆几段</button>
-              <span class="sub mono" id="swpPlanOutTxt">算出总帧数 / 几段 / 每段几秒 / 尾部裁几帧</span>
+              <span class="sub mono" id="swpPlanOutTxt" data-i18n="st.win_calc">算出总帧数 / 几段 / 每段几秒 / 尾部裁几帧</span>
             </div>
           </details>
           <div class="swv-flags">
@@ -5121,7 +5121,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
           </div>
           <details class="fold">
-            <summary>编码画质与内核加速（CRF / 色彩格式 / CUDA Graph）</summary>
+            <summary data-i18n="st.enc_detail">编码画质与内核加速（CRF / 色彩格式 / CUDA Graph）</summary>
             <div class="sw-trio swv-mt9">
               <div class="sw-field">
                 <div class="lbl">视频 CRF (0–51)</div>
@@ -5162,18 +5162,18 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 </select>
               </div>
               </div>
-            <div class="field-hint">参考缓存（--ref-cache）在 首卡「参考缓存 DnA」里选；它和分窗二选一：开了分窗（或钉住关键帧）时保持 off，否则开跑前核对会报冲突。</div>
+            <div class="field-hint" data-i18n="st.refcache_note">参考缓存（--ref-cache）在 首卡「参考缓存 DnA」里选；它和分窗二选一：开了分窗（或钉住关键帧）时保持 off，否则开跑前核对会报冲突。</div>
           </details>
           <details class="fold swv-fold-gap">
-            <summary>RefMod 挂载（--refmod · 可替代角色图）</summary>
-            <div class="sub swv-sub">勾选已编译的 RefMod 模块即挂到本次角色替换，自动追加 <span class="mono">--refmod 名称:强度</span>。挂「带视觉」的角色/物体/场景模块时，可以不上传角色参考图——RefMod 的视觉素材会计入参考总数（Viggle Remake 下尤其适用）。</div>
+            <summary data-i18n="st.refmod_mount_swap">RefMod 挂载（--refmod · 可替代角色图）</summary>
+            <div class="sub swv-sub">勾选已编译的 RefMod 模块即挂到本次角色替换，自动追加 <span class="mono" data-i18n="st.refmod_form">--refmod 名称:强度</span>。挂「带视觉」的角色/物体/场景模块时，可以不上传角色参考图——RefMod 的视觉素材会计入参考总数（Viggle Remake 下尤其适用）。</div>
             <div id="rmPick_swap"></div>
           </details>
         </div>
       </section>
       <section class="card" id="swpCol4">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono">四</span><span data-i18n="sec.sampling">采样参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step4">四</span><span data-i18n="sec.sampling">采样参数</span></div>
           <span class="sub mono">步数 / 种子 / 连跑 / Spark</span>
         </div>
         <div class="sw-body">
@@ -5252,7 +5252,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div id="p-image-tail" class="stack hidden">
 <section class="card" id="imgCol3">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono">三</span><span data-i18n="sec.img_params">图片参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step3">三</span><span data-i18n="sec.img_params">图片参数</span></div>
           <span class="sub mono" id="imgSizePillTxt">1536×2720</span>
         </div>
 
@@ -5342,8 +5342,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </div>
 
           <details class="fold ip-fold">
-            <summary>局部重绘 / 人脸精修（--canvas / --mask · 可选）</summary>
-            <div class="sub ip-sub">上传『待修改原图』即自动进入局部重绘，底座自动切 Ref2VA + Pika LoRA；遮罩白色为要重绘的区域。</div>
+            <summary data-i18n="st.inpaint_title">局部重绘 / 人脸精修（--canvas / --mask · 可选）</summary>
+            <div class="sub ip-sub" data-i18n="st.inpaint_note">上传『待修改原图』即自动进入局部重绘，底座自动切 Ref2VA + Pika LoRA；遮罩白色为要重绘的区域。</div>
             <div class="g2 ip-sub">
               <div class="ip-cell">
                 <div class="lbl">待修改原图（--canvas）</div>
@@ -5394,12 +5394,12 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 </select>
               </div>
               <div class="ip-foot">
-                <label class="ip-chk"><input type="checkbox" id="imgFacefixInp" onchange="updateCli()" /> 人脸/细节精修 (--facefix)</label>
+                <label class="ip-chk"><input type="checkbox" id="imgFacefixInp" onchange="updateCli()" /> <span data-i18n="st.facefix">人脸/细节精修 (--facefix)</span></label>
               </div>
             </div>
             <div class="g3 ip-sub">
               <div class="ip-foot7">
-                <label class="ip-chk"><input type="checkbox" id="imgMaskInvInp" onchange="updateCli()" /> 反转遮罩 (:invert)</label>
+                <label class="ip-chk"><input type="checkbox" id="imgMaskInvInp" onchange="updateCli()" /> <span data-i18n="st.inv_mask">反转遮罩 (:invert)</span></label>
               </div>
               <div class="ip-cell"><div class="lbl">外扩 px (:grow)</div>
                 <input
@@ -5428,8 +5428,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </details>
 
           <details class="fold ip-fold">
-            <summary>RefMod 挂载（--refmod · 可选）</summary>
-            <div class="sub ip-sub">勾选已编译的 RefMod 模块即挂到本次生图，自动追加 <span class="mono">--refmod 名称:强度</span>。</div>
+            <summary data-i18n="st.refmod_mount">RefMod 挂载（--refmod · 可选）</summary>
+            <div class="sub ip-sub">勾选已编译的 RefMod 模块即挂到本次生图，自动追加 <span class="mono" data-i18n="st.refmod_form">--refmod 名称:强度</span>。</div>
             <div id="rmPick_image"></div>
           </details>
         </div>
@@ -5448,8 +5448,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="pupDrop"
     onclick="pickFile('pupSrc')"
     style="padding:12px;">
-            <div style="font-size:13px;font-weight:600;" id="pupDropT">点此选择要放大的成片或图片</div>
-            <div class="sub" id="pupDropS">MP4 / MOV · PNG / JPG；原帧率与原音轨保留</div>
+            <div style="font-size:13px;font-weight:600;" id="pupDropT" data-i18n="st.pup_pick">点此选择要放大的成片或图片</div>
+            <div class="sub" id="pupDropS" data-i18n="st.pup_formats">MP4 / MOV · PNG / JPG；原帧率与原音轨保留</div>
           </div>
           <div>
             <div class="lbl" data-i18n="hint.from_history">免上传直接从生成历史里选</div>
@@ -5477,7 +5477,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 <option value="int8">int8</option>
                 <option value="bf16">bf16</option>
               </select>
-              <div class="sub" style="font-size:11px;">auto=INT8 最省</div>
+              <div class="sub" style="font-size:11px;" data-i18n="st.pup_auto">auto=INT8 最省</div>
             </div>
           </div>
 
@@ -5533,8 +5533,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div><div class="lbl"><span data-i18n="fld.slice_px">切片像素 </span><span class="sub" data-i18n="hint.smaller_if_vram">显存紧就调小</span></div><input type="number" class="mono" id="pupTile" placeholder="0 自动" min="0" step="64" / data-i18n-ph="optv.zero_auto"></div>
           </div>
           <div class="g2 hidden" id="pupSeedRow3">
-            <div><div class="lbl"><span data-i18n="fld.slice_overlap">切片重叠 </span><span class="sub">像素，留空自动</span></div><input type="number" class="mono" id="pupTileOverlap" placeholder="0 自动" min="0" step="16" / data-i18n-ph="optv.zero_auto"></div>
-            <div><div class="lbl"><span data-i18n="fld.noise">噪声 </span><span class="sub">0–1，越大越敢补细节</span></div><input type="number" class="mono" id="pupNoise" placeholder="默认" min="0" max="1" step="0.05" / data-i18n-ph="optv.default"></div>
+            <div><div class="lbl"><span data-i18n="fld.slice_overlap">切片重叠 </span><span class="sub" data-i18n="st.pup_px">像素，留空自动</span></div><input type="number" class="mono" id="pupTileOverlap" placeholder="0 自动" min="0" step="16" / data-i18n-ph="optv.zero_auto"></div>
+            <div><div class="lbl"><span data-i18n="fld.noise">噪声 </span><span class="sub" data-i18n="st.pup_strength">0–1，越大越敢补细节</span></div><input type="number" class="mono" id="pupNoise" placeholder="默认" min="0" max="1" step="0.05" / data-i18n-ph="optv.default"></div>
           </div>
           <div class="g2 hidden" id="pupSeedRow4">
             <div><div class="lbl"><span data-i18n="fld.seed">种子 </span><span class="sub" data-i18n="hint.blank_random">留空随机</span></div><input type="number" class="mono" id="pupSeed" placeholder="-1 随机" min="-1" / data-i18n-ph="optv.seed_minus1"></div>
@@ -5633,7 +5633,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div id="stgSwap">
       <div class="stage-head">
         <div>
-          <strong class="stage-strong">角色替换对比</strong>
+          <strong class="stage-strong" data-i18n="st.res_swap_title">角色替换对比</strong>
           <span class="sub mono stage-meta" id="stgSwapMetaTxt"></span>
         </div>
         <div class="stage-tools">
@@ -5641,28 +5641,28 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <button
     class="seg-item seg-slim active"
     id="stgSwapSide"
-    onclick="setSwapStage('side')">双栏对照</button>
+    onclick="setSwapStage('side')" data-i18n="st.res_side">双栏对照</button>
             <button
     class="seg-item seg-slim"
     id="stgSwapCurt"
-    onclick="setSwapStage('curtain')">拉幕对照</button>
+    onclick="setSwapStage('curtain')" data-i18n="st.res_curtain">拉幕对照</button>
           </div>
           <button
     class="btn btn-sm hidden"
     id="stSwapTail"
-    onclick="extractTail('swap', activeStageItem?.name)">取尾帧 → 首帧</button>
+    onclick="extractTail('swap', activeStageItem?.name)" data-i18n="st.res_tail">取尾帧 → 首帧</button>
           <button
     class="btn btn-sm hidden"
     id="stgSwapReuseBtn"
-    onclick="reuseActiveStageMeta()">复用参数</button>
+    onclick="reuseActiveStageMeta()" data-i18n="st.res_reuse">复用参数</button>
           <button
     class="btn btn-sm hidden"
     id="stSwapPack"
-    onclick="exportMaterialPack('swap', activeStageItem?.name)">导出素材包</button>
+    onclick="exportMaterialPack('swap', activeStageItem?.name)" data-i18n="st.res_pack">导出素材包</button>
           <a
     class="btn btn-sm btn-blue hidden"
     id="stgSwapDlLnk"
-    download>下载</a>
+    download data-i18n="st.res_dl">下载</a>
         </div>
       </div>
 
@@ -5675,7 +5675,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <!-- 看法一：左右并排 -->
         <div class="compare-split" id="stgSwapSideBox">
           <div class="compare-pane">
-            <span class="cap-pill">原动作片段</span>
+            <span class="cap-pill" data-i18n="st.res_src_clip">原动作片段</span>
             <video
     id="swpOrigVid"
     controls
@@ -5683,7 +5683,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     playsinline></video>
           </div>
           <div class="compare-pane">
-            <span class="cap-pill cap-accent">替换成片 · 锁帧</span>
+            <span class="cap-pill cap-accent" data-i18n="st.res_swap_out">替换成片 · 锁帧</span>
             <video
     id="swpOutVid"
     controls
@@ -5699,7 +5699,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     onmousemove="dragCurt(event)"
     ontouchmove="dragCurt(event)">
           <div class="curtain-layer">
-            <span class="cap-pill">原动作视频</span>
+            <span class="cap-pill" data-i18n="st.res_src_video">原动作视频</span>
             <video
     id="swpCurtOrig"
     muted
@@ -5708,7 +5708,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     autoplay></video>
           </div>
           <div class="curtain-layer curtain-top" id="swpCurtTop">
-            <span class="cap-pill cap-accent cap-right">角色替换成片</span>
+            <span class="cap-pill cap-accent cap-right" data-i18n="st.res_swap_film">角色替换成片</span>
             <video
     id="swpCurtOut"
     loop
@@ -5719,9 +5719,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         </div>
 
         <div class="stage-center-row">
-          <button class="btn btn-sm" onclick="syncPlaySwap(true)">同步播放</button>
-          <button class="btn btn-sm" onclick="syncPlaySwap(false)">同步暂停</button>
-          <button class="btn btn-sm" onclick="syncResetSwap()">归零对齐</button>
+          <button class="btn btn-sm" onclick="syncPlaySwap(true)" data-i18n="st.res_sync_play">同步播放</button>
+          <button class="btn btn-sm" onclick="syncPlaySwap(false)" data-i18n="st.res_sync_pause">同步暂停</button>
+          <button class="btn btn-sm" onclick="syncResetSwap()" data-i18n="st.res_reset">归零对齐</button>
         </div>
       </div>
     </div>
@@ -5730,7 +5730,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div id="stgVid" class="hidden">
       <div class="stage-head">
         <div>
-          <strong class="stage-strong">视频生成结果</strong>
+          <strong class="stage-strong" data-i18n="st.res_video">视频生成结果</strong>
           <span class="sub mono stage-meta" id="stgVidMetaTxt"></span>
         </div>
         <div class="stage-tools">
@@ -5738,23 +5738,23 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="btn btn-sm hidden"
     id="stVidRot"
     onclick="rotateStageVideo()"
-    title="只转预览，不改文件">预览旋转 90°</button>
+    title="只转预览，不改文件" data-i18n="st.res_rot">预览旋转 90°</button>
           <button
     class="btn btn-sm hidden"
     id="stVidTail"
-    onclick="extractTail('video', activeStageItem?.name)">取尾帧 → 首帧</button>
+    onclick="extractTail('video', activeStageItem?.name)" data-i18n="st.res_tail">取尾帧 → 首帧</button>
           <button
     class="btn btn-sm hidden"
     id="stgVidReuseBtn"
-    onclick="reuseActiveStageMeta()">复用参数</button>
+    onclick="reuseActiveStageMeta()" data-i18n="st.res_reuse">复用参数</button>
           <button
     class="btn btn-sm hidden"
     id="stVidPack"
-    onclick="exportMaterialPack('video', activeStageItem?.name)">导出素材包</button>
+    onclick="exportMaterialPack('video', activeStageItem?.name)" data-i18n="st.res_pack">导出素材包</button>
           <a
     class="btn btn-sm btn-blue hidden"
     id="stgVidDlLnk"
-    download>下载视频</a>
+    download data-i18n="st.res_dl_video">下载视频</a>
         </div>
       </div>
 
@@ -5777,30 +5777,30 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div id="stgImg" class="hidden">
       <div class="stage-head">
         <div>
-          <strong class="stage-strong">图片生成结果</strong>
+          <strong class="stage-strong" data-i18n="st.res_image">图片生成结果</strong>
           <span class="sub mono stage-meta" id="stgImgMetaTxt"></span>
         </div>
         <div class="stage-tools stage-tools-wrap">
           <button
     class="btn btn-sm hidden"
     id="stgImgToSwapBtn"
-    onclick="handoffImage('swap')">→ 送去角色替换</button>
+    onclick="handoffImage('swap')" data-i18n="st.res_to_swap">→ 送去角色替换</button>
           <button
     class="btn btn-sm hidden"
     id="stgImgToVidBtn"
-    onclick="handoffImage('video')">→ 送去生视频</button>
+    onclick="handoffImage('video')" data-i18n="st.res_to_video">→ 送去生视频</button>
           <button
     class="btn btn-sm hidden"
     id="stgImgReuseBtn"
-    onclick="reuseActiveStageMeta()">复用参数</button>
+    onclick="reuseActiveStageMeta()" data-i18n="st.res_reuse">复用参数</button>
           <button
     class="btn btn-sm hidden"
     id="stImgPack"
-    onclick="exportMaterialPack('image', activeStageItem?.name)">导出素材包</button>
+    onclick="exportMaterialPack('image', activeStageItem?.name)" data-i18n="st.res_pack">导出素材包</button>
           <a
     class="btn btn-sm btn-blue hidden"
     id="stgImgDlLnk"
-    download>保存原图</a>
+    download data-i18n="st.res_save_orig">保存原图</a>
         </div>
       </div>
 
@@ -5828,25 +5828,25 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="modal modal-pack">
     <div class="modal-h">
       <div>
-        <div class="modal-t">素材包 · 整包封存</div>
-        <div class="sub modal-sub">一次成功运行的完整快照：真实命令行 + 全部参数 + 参考图/参考音 + 提示词 + 成片 + 日志。换了 tela 版本，用同一个包重跑，`bench.tsv` 里直接横向比耗时。</div>
+        <div class="modal-t" data-i18n="st.pack_title">素材包 · 整包封存</div>
+        <div class="sub modal-sub" data-i18n="st.pack_desc">一次成功运行的完整快照：真实命令行 + 全部参数 + 参考图/参考音 + 提示词 + 成片 + 日志。换了 tela 版本，用同一个包重跑，`bench.tsv` 里直接横向比耗时。</div>
       </div>
       <div class="modal-tools modal-tools-fixed">
         <label class="sub pack-opt"
-               title="勾上就把成片本身也塞进 zip；不勾只封参数、素材、提示词与日志，体积小很多">
+               title="勾上就把成片本身也塞进 zip；不勾只封参数、素材、提示词与日志，体积小很多" data-i18n-tt="st.pack_chain_tt">
           <input type="checkbox" id="packIncludeOutput" />
-          连成片
+          <span data-i18n="st.pack_chain">连成片</span>
         </label>
         <button
     class="btn btn-sm"
     onclick="importPackFromDisk()"
-    title="选一个导出的 .zip，把参数和素材摊回本机（不会自动开跑）">导入 zip</button>
-        <button class="btn btn-sm" onclick="openPackFolder()">打开目录</button>
-        <button class="btn btn-sm btn-blue" onclick="closeModal('packMask')">关闭</button>
+    title="选一个导出的 .zip，把参数和素材摊回本机（不会自动开跑）" data-i18n="st.pack_import">导入 zip</button>
+        <button class="btn btn-sm" onclick="openPackFolder()" data-i18n="st.pack_open">打开目录</button>
+        <button class="btn btn-sm btn-blue" onclick="closeModal('packMask')" data-i18n="btn.close">关闭</button>
       </div>
     </div>
     <div class="pack-list" id="packList">
-      <div class="sub pack-empty">还没有素材包。选中一条作品后点「导出素材包」。</div>
+      <div class="sub pack-empty" data-i18n="st.pack_empty">还没有素材包。选中一条作品后点「导出素材包」。</div>
     </div>
   </div>
 </div>
@@ -5859,8 +5859,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="modal ls-modal">
     <div class="modal-h">
       <div>
-        <div class="modal-t">LoRA 栈管理</div>
-        <div class="sub">从左侧点选加入右侧栈；顺序即引擎合并顺序，可逐条调强度。主 LoRA 仍由「主 LoRA 与强度」控制。</div>
+        <div class="modal-t" data-i18n="st.lora_title">LoRA 栈管理</div>
+        <div class="sub" data-i18n="st.lora_desc">从左侧点选加入右侧栈；顺序即引擎合并顺序，可逐条调强度。主 LoRA 仍由「主 LoRA 与强度」控制。</div>
       </div>
       <div class="modal-tools">
         <span class="ls-count" id="loraStackTotal">0 条</span>
@@ -5886,47 +5886,47 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <button
     type="button"
     class="ls-chip"
-    onclick="setLoraRoleFilter('ref2va', this)">角色替换/参考</button>
+    onclick="setLoraRoleFilter('ref2va', this)" data-i18n="st.lora_cat_swap">角色替换/参考</button>
           <button
     type="button"
     class="ls-chip"
-    onclick="setLoraRoleFilter('fl2va', this)">文生视频</button>
+    onclick="setLoraRoleFilter('fl2va', this)" data-i18n="st.lora_cat_video">文生视频</button>
           <button
     type="button"
     class="ls-chip"
-    onclick="setLoraRoleFilter('image', this)">生图</button>
+    onclick="setLoraRoleFilter('image', this)" data-i18n="st.lora_cat_image">生图</button>
           <button
     type="button"
     class="ls-chip"
-    onclick="setLoraRoleFilter('any', this)">通用风格</button>
+    onclick="setLoraRoleFilter('any', this)" data-i18n="st.lora_cat_style">通用风格</button>
         </div>
       </div>
       <div class="ls-body">
         <div class="ls-pane">
-          <div class="ls-pane-h">模型库 <span class="ls-hint">点一下加入栈</span></div>
+          <div class="ls-pane-h"><span data-i18n="st.lora_lib">模型库</span> <span class="ls-hint" data-i18n="st.lora_lib_hint">点一下加入栈</span></div>
           <div class="ls-lib" id="loraStackLib"></div>
         </div>
         <div class="ls-pane">
-          <div class="ls-pane-h">当前栈 <span class="ls-hint">从上到下依次融合</span></div>
+          <div class="ls-pane-h"><span data-i18n="st.lora_cur">当前栈</span> <span class="ls-hint" data-i18n="st.lora_cur_hint">从上到下依次融合</span></div>
           <div class="ls-stack" id="loraStackList"></div>
         </div>
       </div>
     </div>
     <div class="modal-f">
-      <div class="ls-hint" id="loraStackWarn">低比特底座建议 3–4 条以内；加速 LoRA 与步数/CFG 配方绑定，混挂风格 LoRA 时强度先给 0.3–0.6。</div>
+      <div class="ls-hint" id="loraStackWarn" data-i18n="st.lora_note">低比特底座建议 3–4 条以内；加速 LoRA 与步数/CFG 配方绑定，混挂风格 LoRA 时强度先给 0.3–0.6。</div>
       <div class="modal-tools">
         <button
     class="btn btn-sm"
     type="button"
-    onclick="window.__loraStack=[];renderLoraStack()">清空栈</button>
+    onclick="window.__loraStack=[];renderLoraStack()" data-i18n="st.lora_clear">清空栈</button>
         <button
     class="btn btn-sm"
     type="button"
-    onclick="refreshModels()">刷新模型</button>
+    onclick="refreshModels()" data-i18n="st.lora_rescan">刷新模型</button>
         <button
     class="btn btn-solo"
     type="button"
-    onclick="applyLoraStack()">应用到面板</button>
+    onclick="applyLoraStack()" data-i18n="st.lora_apply">应用到面板</button>
       </div>
     </div>
   </div>
@@ -6102,7 +6102,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <div id="preTitleBox" style="font-size: 15.5px; font-weight: 700;" data-i18n="check.pre_title">开跑前核对</div>
         <div id="preSubBox" class="sub" data-i18n="check.pre_sub">已按显存余量、帧数合法性与权重完整性逐项核对</div>
       </div>
-      <button class="btn btn-sm" onclick="closeModal('preModalBox')">关闭</button>
+      <button class="btn btn-sm" onclick="closeModal('preModalBox')" data-i18n="btn.close">关闭</button>
     </div>
     <div class="modal-b">
       <div id="preSnapBox" class="pf-snap mono"></div>
@@ -7646,6 +7646,119 @@ const I18N = {
     'pg.need_ckpt': '待补底座',
     'pg.enqueue': '加入队列',
     'pg.generating': '生成中 ',
+    'st.log_stop': '停止任务',
+    'st.copy_path': '复制路径',
+    'st.live_preview': '实时预览',
+    'st.lora_hint_adv': '顺序即合并顺序（越靠前越先融合）；低比特底座建议不超过 4 条。',
+    'st.lab_patch': 'ControlNet 结构控制补丁',
+    'st.lab_patch_hint': '没挂补丁时控制媒体不生效。补丁放 model_patches/，写法 补丁名:强度:起:止',
+    'st.lab_dial_hint': '裸名只在 models/dials 或 models/loras/dials 里找；都没有就填绝对路径',
+    'st.vp_first_ref': '+ 首帧 / 单图参考（可选，未上传则纯文生）',
+    'st.vp_asset_link': '引用资产：资产换图后，已排好的镜头下次跑片自动跟上',
+    'st.vp_scope': '素材生效范围（可选）：某几张图只用于某几窗、音频只取一段',
+    'st.vp_audio_slice': '单位秒，只切音频、不改画面时长；留空即整条。需音频轨模式选「自定义音频」才生效。',
+    'st.vp_ref_size': '参考图先缩到这个像素档再送进模型：多图参考吃显存就往下调，画面要细就往上抬；留空即引擎默认。',
+    'st.vp_ref_prompt': '写槽位号：这几张只喂提示词编码器、不落 VAE latent，省显存，也不会把参考内容画进画面；留空即全部照常进画面。',
+    'st.vp_canvas': '+ 底片 (--canvas)',
+    'st.vp_mask': '+ 遮罩 (--mask)',
+    'st.vp_mask_hint': '白色 = 要重绘的区域（PNG）',
+    'st.vp_shot_note': '每镜各有自己的提示词；秒数与帧数二选一（填了帧数就按帧数算，自动对齐到 17k+5）。整段按镜序渲染、自动接上一镜末帧，总帧数是各镜之和。若同时用了首尾帧，两套接续方式由引擎自行取舍。',
+    'st.vp_audio_slot': '挂了参考音频槽（1→3 条）时这一项固定按 generate 发；要整段外部原声就走右边那个上传槽',
+    'st.refmod_note': '把参考素材预编译成 .safetensors，用时装 --refmod。展开后可编译、看列表、删；编译完在视频页/角色替换页/生图页的 RefMod 挂载里勾选使用。',
+    'st.sw_base_ref': '参考系底座：角色图与原片都走参考通道，可挂角色 LoRA；步数自填（快速档 4–6 步），分窗与参考缓存可调。',
+    'st.sw_lora': '加速 / 风格 LoRA 与强度',
+    'st.preset_note': '选了预设就用预设里的底座与 LoRA，本页底座的设置本次不生效',
+    'st.sw_cachedna': '同一角色图 + 同一原视频连续试片的省钱档；Viggle Remake 的动态关键帧释放（--pins）与它互斥，二选一。',
+    'st.sw_ref1': '角色参考图 <Picture 1>',
+    'st.sw_src1': '原动作视频 <Video 1>',
+    'st.sw_use_asset': '直接把资产里的人物图设为 Picture 1',
+    'st.sw_pins_hint': '每张参考图一个 0-based 帧号，none = 该图不锚定；留空 = 三视图自由角色替换。',
+    'st.sw_kf_hint': '0..1，默认 0.9；pins 生效期间引擎会跳过 DnA 参考缓存。',
+    'st.sw_prompt': '角色替换终版提示词（支持自定义微调）',
+    'st.step1': '一',
+    'st.preset_note2': '选了预设就用预设里的底座与 LoRA，本页底座设置本次不生效',
+    'st.step2': '二',
+    'st.cli_prev': 'Tela CLI 命令（参数预览）',
+    'st.gen_dont_close': '生成中别关窗口：关掉窗口会中断正在跑的任务，关了再开也接不回来（真要关会先弹确认。要断就跑完或点取消）。',
+    'st.ext_no_tail': '不用抽末帧：引擎自己锁画面与音轨，几何沿用上一段',
+    'st.ext_inherit': '首帧 / 末帧 / 画面比例 / 时长 都沿用上一段，引擎自己接',
+    'st.from_hint': '只认本工具的 mp4（带 embed 元数据）或同名 .json；其它文件读不出参数。面板显式填的覆盖读回值',
+    'st.vid_cachedna': '参考素材跨次不变时开启更划算；Viggle Remake 的动态关键帧释放（--pins）与它互斥，二选一。',
+    'st.guide_gate': 'CFG > 1 才出现「合成引导 / 跳层引导」',
+    'st.guide_hint': 'apg/zero-star/tcfg/norm=<f> 需 CFG>1 且填负向，否则 CFG 被忽略；裸写 norm 被拒',
+    'st.skip_hint': '只认整数 0..49；需 CFG>1；默认窗口 σ0.85–0.99，步数少就不生效',
+    'st.batch_hint': '>1 时逐条入队、串行跑',
+    'st.dur_snap': '会自动贴合到最接近的合法帧数，不用手填',
+    'st.win_detail': '分窗细节（一般不用动：每段多长 / 段间重叠 / 接缝怎么接）',
+    'st.win_calc': '算出总帧数 / 几段 / 每段几秒 / 尾部裁几帧',
+    'st.enc_detail': '编码画质与内核加速（CRF / 色彩格式 / CUDA Graph）',
+    'st.refcache_note': '参考缓存（--ref-cache）在 首卡「参考缓存 DnA」里选；它和分窗二选一：开了分窗（或钉住关键帧）时保持 off，否则开跑前核对会报冲突。',
+    'st.refmod_mount_swap': 'RefMod 挂载（--refmod · 可替代角色图）',
+    'st.step4': '四',
+    'st.step3': '三',
+    'st.inpaint_title': '局部重绘 / 人脸精修（--canvas / --mask · 可选）',
+    'st.inpaint_note': '上传『待修改原图』即自动进入局部重绘，底座自动切 Ref2VA + Pika LoRA；遮罩白色为要重绘的区域。',
+    'st.refmod_mount': 'RefMod 挂载（--refmod · 可选）',
+    'st.refmod_form': '--refmod 名称:强度',
+    'st.pup_pick': '点此选择要放大的成片或图片',
+    'st.pup_formats': 'MP4 / MOV · PNG / JPG；原帧率与原音轨保留',
+    'st.pup_auto': 'auto=INT8 最省',
+    'st.pup_px': '像素，留空自动',
+    'st.pup_strength': '0–1，越大越敢补细节',
+    'st.res_swap_title': '角色替换对比',
+    'st.res_side': '双栏对照',
+    'st.res_curtain': '拉幕对照',
+    'st.res_dl': '下载',
+    'st.res_src_clip': '原动作片段',
+    'st.res_swap_out': '替换成片 · 锁帧',
+    'st.res_src_video': '原动作视频',
+    'st.res_swap_film': '角色替换成片',
+    'st.res_sync_play': '同步播放',
+    'st.res_sync_pause': '同步暂停',
+    'st.res_reset': '归零对齐',
+    'st.res_video': '视频生成结果',
+    'st.res_rot': '预览旋转 90°',
+    'st.res_tail': '取尾帧 → 首帧',
+    'st.res_dl_video': '下载视频',
+    'st.res_image': '图片生成结果',
+    'st.res_to_swap': '→ 送去角色替换',
+    'st.res_to_video': '→ 送去生视频',
+    'st.res_reuse': '复用参数',
+    'st.res_pack': '导出素材包',
+    'st.res_save_orig': '保存原图',
+    'st.pack_title': '素材包 · 整包封存',
+    'st.pack_desc': '一次成功运行的完整快照：真实命令行 + 全部参数 + 参考图/参考音 + 提示词 + 成片 + 日志。换了 tela 版本，用同一个包重跑，`bench.tsv` 里直接横向比耗时。',
+    'st.pack_import': '导入 zip',
+    'st.pack_open': '打开目录',
+    'st.pack_empty': '还没有素材包。选中一条作品后点「导出素材包」。',
+    'st.lora_title': 'LoRA 栈管理',
+    'st.lora_desc': '从左侧点选加入右侧栈；顺序即引擎合并顺序，可逐条调强度。主 LoRA 仍由「主 LoRA 与强度」控制。',
+    'st.lora_cat_swap': '角色替换/参考',
+    'st.lora_cat_video': '文生视频',
+    'st.lora_cat_image': '生图',
+    'st.lora_cat_style': '通用风格',
+    'st.lora_clear': '清空栈',
+    'st.lora_rescan': '刷新模型',
+    'st.lora_apply': '应用到面板',
+    'st.groups_title': '素材组 · 分段接力（组内独立素材 / 组间末帧引导）',
+    'st.split_title': '拆词器 · 整段剧情 → 滑窗分段',
+    'st.open_new_tab': '新标签页打开',
+    'st.log_expand': '展开日志',
+    'st.lora_lib_hint': '点一下加入栈',
+    'st.lora_cur_hint': '从上到下依次融合',
+    'st.lora_note': '低比特底座建议 3–4 条以内；加速 LoRA 与步数/CFG 配方绑定，混挂风格 LoRA 时强度先给 0.3–0.6。',
+    'st.inv_mask': '反转遮罩 (:invert)',
+    'st.shots_follow': '后续镜沿用第 1 镜 CFG',
+    'st.keep_script': '保持原剧本（不自动拼接英文前置词）',
+    'st.keep_prompt': '保持原提示词（挂参考图时亦不补前缀）',
+    'st.extend_soft': 'soft（任意帧数 / 接 latent 超分）',
+    'st.sig_custom': '自定义 Sigmas（留空按默认步数执行）',
+    'st.facefix': '人脸/细节精修 (--facefix)',
+    'st.pack_chain': '连成片',
+    'st.lora_lib': '模型库',
+    'st.lora_cur': '当前栈',
+    'st.shots_follow_tt': '第 1 镜的 CFG 会成为后续各镜的 CFG',
+    'st.pack_chain_tt': '勾上就把成片本身也塞进 zip；不勾只封参数、素材、提示词与日志，体积小很多',
 },
 
 
@@ -8605,6 +8718,119 @@ const I18N = {
     'pg.need_ckpt': 'base model pending',
     'pg.enqueue': 'Add to queue',
     'pg.generating': 'Generating ',
+    'st.log_stop': 'Stop task',
+    'st.copy_path': 'Copy path',
+    'st.live_preview': 'Live preview',
+    'st.lora_hint_adv': 'Top to bottom is the merge order (earlier fuses first); keep a low-bit base to 4 items or fewer.',
+    'st.lab_patch': 'ControlNet structure patches',
+    'st.lab_patch_hint': 'Control media does nothing without a patch. Put patches in model_patches/ as name:strength:start:end',
+    'st.lab_dial_hint': 'Bare names are looked up in models/dials or models/loras/dials; otherwise give an absolute path',
+    'st.vp_first_ref': '+ First frame / single image reference (optional; pure text-to-video without one)',
+    'st.vp_asset_link': 'Asset-linked: when the asset\'s image changes, arranged shots pick it up on the next run',
+    'st.vp_scope': 'Media scope (optional): certain images for certain windows only, or a slice of audio',
+    'st.vp_audio_slice': 'In seconds; cuts audio only, video length unchanged. Blank = whole track. Needs audio mode Custom audio.',
+    'st.vp_ref_size': 'References are resized to this pixel tier before entering the model: lower it when multi-reference runs out of VRAM, raise it for finer detail; blank = engine default.',
+    'st.vp_ref_prompt': 'Slot numbers: those images feed only the text encoder, no VAE latent — saves VRAM and keeps their content out of the frame; blank = all enter the frame as usual.',
+    'st.vp_canvas': '+ Canvas (--canvas)',
+    'st.vp_mask': '+ Mask (--mask)',
+    'st.vp_mask_hint': 'White = the area to repaint (PNG)',
+    'st.vp_shot_note': 'Each shot carries its own prompt; give seconds or frames (frames win and snap to 17k+5). Shots render in order, each continuing from the previous shot\'s last frame; total frames is their sum. With first/last frames as well, the engine decides which continuation wins.',
+    'st.vp_audio_slot': 'With reference-audio slots (1→3) this always sends generate; for a full external track use the upload slot on the right',
+    'st.refmod_note': 'Precompiles reference media into .safetensors, applied via --refmod. Expand to compile, list and delete; once compiled, tick the module under RefMod mount on the video / swap / image pages.',
+    'st.sw_base_ref': 'Reference-route base: the character image and the source clip both go through the reference channel, and a character LoRA may be attached; steps are yours to set (4–6 on the fast tier), windowing and reference cache adjustable.',
+    'st.sw_lora': 'Acceleration / style LoRA and strength',
+    'st.preset_note': 'A preset supplies the base and LoRA; this page\'s base settings do not apply',
+    'st.sw_cachedna': 'Budget option for repeated tests on the same character image + source video; it is mutually exclusive with Viggle Remake\'s dynamic keyframe release (--pins) — pick one.',
+    'st.sw_ref1': 'Character reference <Picture 1>',
+    'st.sw_src1': 'Source motion video <Video 1>',
+    'st.sw_use_asset': 'Use a character image from Assets as Picture 1',
+    'st.sw_pins_hint': 'One 0-based frame number per reference image; none = that image is not pinned; blank = free three-view character swap.',
+    'st.sw_kf_hint': '0..1, default 0.9; while pins are active the engine skips the DnA reference cache.',
+    'st.sw_prompt': 'Final swap prompt (custom tweaks allowed)',
+    'st.step1': '1',
+    'st.preset_note2': 'A preset supplies the base and LoRA; this page\'s base settings do not apply',
+    'st.step2': '2',
+    'st.cli_prev': 'Tela CLI command (parameter preview)',
+    'st.gen_dont_close': 'Do not close the window while generating: closing interrupts the running task and reopening cannot resume it (a confirm appears first; to stop, finish the run or hit cancel).',
+    'st.ext_no_tail': 'No need to extract a last frame: the engine locks picture and audio itself and keeps the previous geometry',
+    'st.ext_inherit': 'First frame / last frame / aspect ratio / duration all follow the previous segment; the engine joins them',
+    'st.from_hint': 'Only this tool\'s own mp4 (embedded metadata) or a sidecar .json carries params; other files have none. Values typed in the panel win over the read-back.',
+    'st.vid_cachedna': 'Worth enabling when the references stay the same across runs; mutually exclusive with Viggle Remake\'s dynamic keyframe release (--pins) — pick one.',
+    'st.guide_gate': 'Synthesis / layer-skip guidance only shows up when CFG > 1',
+    'st.guide_hint': 'apg/zero-star/tcfg/norm=<f> need CFG>1 plus a negative prompt, otherwise CFG is ignored; a bare norm is rejected',
+    'st.skip_hint': 'Integers 0..49 only; needs CFG>1; default window σ0.85–0.99, ineffective with few steps',
+    'st.batch_hint': 'Above 1, items queue one by one and run serially',
+    'st.dur_snap': 'Snaps to the nearest legal frame count; no need to hand-type',
+    'st.win_detail': 'Windowing details (usually leave alone: segment length / overlap / seam handling)',
+    'st.win_calc': 'Computes total frames / segment count / seconds per segment / tail trim',
+    'st.enc_detail': 'Encode quality and kernel acceleration (CRF / pixel format / CUDA Graph)',
+    'st.refcache_note': 'Reference cache (--ref-cache) is picked in the first card under Reference cache DnA; it is either/or with windowing — keep it off when windowing is on (or keyframes pinned), otherwise the pre-run check reports a conflict.',
+    'st.refmod_mount_swap': 'RefMod mount (--refmod · can replace the character image)',
+    'st.step4': '4',
+    'st.step3': '3',
+    'st.inpaint_title': 'Local repaint / face refinement (--canvas / --mask · optional)',
+    'st.inpaint_note': 'Uploading a base image switches to local repaint automatically, and the base becomes Ref2VA + Pika LoRA; white in the mask is the repaint area.',
+    'st.refmod_mount': 'RefMod mount (--refmod · optional)',
+    'st.refmod_form': '--refmod name:strength',
+    'st.pup_pick': 'Click to pick a film or image to upscale',
+    'st.pup_formats': 'MP4 / MOV · PNG / JPG; original frame rate and audio track kept',
+    'st.pup_auto': 'auto=INT8 saves the most',
+    'st.pup_px': 'px, blank = auto',
+    'st.pup_strength': '0–1; higher invents more detail',
+    'st.res_swap_title': 'Swap comparison',
+    'st.res_side': 'Side by side',
+    'st.res_curtain': 'Curtain compare',
+    'st.res_dl': 'Download',
+    'st.res_src_clip': 'Source clip',
+    'st.res_swap_out': 'Swapped film · locked frames',
+    'st.res_src_video': 'Source motion video',
+    'st.res_swap_film': 'Swapped film',
+    'st.res_sync_play': 'Sync play',
+    'st.res_sync_pause': 'Sync pause',
+    'st.res_reset': 'Reset alignment',
+    'st.res_video': 'Video result',
+    'st.res_rot': 'Rotate preview 90°',
+    'st.res_tail': 'Last frame → first frame',
+    'st.res_dl_video': 'Download video',
+    'st.res_image': 'Image result',
+    'st.res_to_swap': '→ Send to swap',
+    'st.res_to_video': '→ Send to video',
+    'st.res_reuse': 'Reuse params',
+    'st.res_pack': 'Export material pack',
+    'st.res_save_orig': 'Save original',
+    'st.pack_title': 'Material pack · sealed',
+    'st.pack_desc': 'A complete snapshot of one successful run: real command line + all params + reference images/audio + prompt + film + logs. On another tela version, rerun from the same pack and compare timings side by side in `bench.tsv`.',
+    'st.pack_import': 'Import zip',
+    'st.pack_open': 'Open folder',
+    'st.pack_empty': 'No material packs yet. Select a work, then click Export material pack.',
+    'st.lora_title': 'LoRA stack',
+    'st.lora_desc': 'Pick models on the left to push them onto the stack; order is the engine\'s merge order and strength is per row. The main LoRA is still controlled by Main LoRA and strength.',
+    'st.lora_cat_swap': 'Swap / reference',
+    'st.lora_cat_video': 'Text to video',
+    'st.lora_cat_image': 'Image',
+    'st.lora_cat_style': 'General style',
+    'st.lora_clear': 'Clear stack',
+    'st.lora_rescan': 'Rescan models',
+    'st.lora_apply': 'Apply to panel',
+    'st.groups_title': 'Material groups · segment relay (own media per group / last-frame guidance between groups)',
+    'st.split_title': 'Script splitter · whole story → sliding-window segments',
+    'st.open_new_tab': 'Open in new tab',
+    'st.log_expand': 'Show log',
+    'st.lora_lib_hint': 'Click to add to stack',
+    'st.lora_cur_hint': 'Fused top to bottom',
+    'st.lora_note': 'Keep 3–4 items or fewer on a low-bit base; acceleration LoRA is tied to its step/CFG recipe, so start at 0.3–0.6 strength when mixing style LoRAs.',
+    'st.inv_mask': 'Invert mask (:invert)',
+    'st.shots_follow': 'Later shots reuse shot 1\'s CFG',
+    'st.keep_script': 'Keep the original script (no auto English prefix)',
+    'st.keep_prompt': 'Keep the original prompt (no prefix even with references)',
+    'st.extend_soft': 'soft (any frame count / chains into latent upscale)',
+    'st.sig_custom': 'Custom sigmas (blank = default steps)',
+    'st.facefix': 'Face / detail refinement (--facefix)',
+    'st.pack_chain': 'Chain films',
+    'st.lora_lib': 'Model library',
+    'st.lora_cur': 'Current stack',
+    'st.shots_follow_tt': 'Shot 1\'s CFG becomes the CFG for later shots',
+    'st.pack_chain_tt': 'Ticked, the film itself goes into the zip; untick to seal only params, media, prompt and logs — far smaller',
 },
 
 
@@ -16847,8 +17073,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.51"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.51" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.52"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.52" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -18093,12 +18319,12 @@ qcRefresh();
     style="position:fixed;inset:0;z-index:9990;background:rgba(15,23,42,0.42);display:flex;align-items:center;justify-content:center;padding:14px">
   <div style="width:min(1320px,99vw);height:94vh;background:var(--surface);border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.35);display:flex;flex-direction:column">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);flex:0 0 auto;color:var(--ink)">
-      <strong style="font-size:13px">素材组 · 分段接力（组内独立素材 / 组间末帧引导）</strong>
+      <strong style="font-size:13px" data-i18n="st.groups_title">素材组 · 分段接力（组内独立素材 / 组间末帧引导）</strong>
       <div style="display:flex;gap:8px;align-items:center">
         <a
     href="/ui/static/groups.html?v=20261218caps"
     target="_blank"
-    style="font-size:12px;color:var(--blue);text-decoration:none">新标签页打开</a>
+    style="font-size:12px;color:var(--blue);text-decoration:none" data-i18n="st.open_new_tab">新标签页打开</a>
         <button class="btn" onclick="closeGroups()">关闭</button>
       </div>
     </div>
@@ -18117,12 +18343,12 @@ qcRefresh();
     style="position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,0.42);display:flex;align-items:center;justify-content:center;padding:14px">
   <div style="width:min(1500px,99vw);height:95vh;background:var(--surface);border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.35);display:flex;flex-direction:column">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);flex:0 0 auto;color:var(--ink)">
-      <strong style="font-size:13px">拆词器 · 整段剧情 → 滑窗分段</strong>
+      <strong style="font-size:13px" data-i18n="st.split_title">拆词器 · 整段剧情 → 滑窗分段</strong>
       <div style="display:flex;gap:8px;align-items:center">
         <a
     href="/ui/static/splitter.html?v=20261216cnsent"
     target="_blank"
-    style="font-size:12px;color:var(--blue);text-decoration:none">新标签页打开</a>
+    style="font-size:12px;color:var(--blue);text-decoration:none" data-i18n="st.open_new_tab">新标签页打开</a>
         <button class="btn" onclick="closeSplitter()">关闭</button>
       </div>
     </div>
