@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.57" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.57" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.58" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.58" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.57</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.58</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -17517,8 +17517,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.57"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.57" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.58"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.58" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -19003,52 +19003,78 @@ qcRefresh();
   /* ③ 底部信息栏内容：三个页签各算各的（以前只有一套视频口径，图片/角色替换页会显示视频默认参数） */
   function footHtmlFor(sc){
     var parts = [];
+    var en = uiLang === 'en';
 
-    var asp = document.getElementById(sc + 'AspectSel');
-    var aspTxt = (asp && asp.selectedIndex >= 0) ? asp.options[asp.selectedIndex].text.trim() : '';
-    if (aspTxt) parts.push('<b>' + aspTxt + '</b>');
+    function aspectText(id){
+      var a = document.getElementById(id);
+      return (a && a.selectedIndex >= 0) ? a.options[a.selectedIndex].text.trim() : '';
+    }
+    function mpText(id){
+      var m = document.getElementById(id);
+      if (!m || m.selectedIndex < 0) return '';
+      var t = m.options[m.selectedIndex].text.split('·')[0].trim();
+      return t.split('(')[0].split('（')[0].trim();
+    }
+    function pillSize(id){
+      var p = document.getElementById(id);
+      if (!p) return '';
+      /* 只取「数字x数字」的实际尺寸：换人页「自动(9:16) · 640x1152」、
+         生图页「9:16 · 4MP (1536x2720)」都能命中，其余文字一律不进脚注 */
+      var m = p.textContent.match(/(\d{2,5})\s*x\s*(\d{2,5})/);
+      return m ? (m[1] + 'x' + m[2]) : '';
+    }
+    function pushSeed(id){
+      var s = document.getElementById(id);
+      if (s && s.value) parts.push((en ? 'seed ' : '种子 ') + s.value);
+    }
 
-    /* 生图页没有秒数/分窗，讲的是像素档、实际尺寸、种子 */
+    var asp = aspectText(sc + 'AspectSel');
+    if (asp) parts.push('<b>' + asp + '</b>');
+
+    /* 生图：比例 · 实际尺寸 · 像素档 · 种子（没有秒数/帧数/长镜头） */
     if (sc === 'img') {
-      var pill = document.getElementById('imgSizePillTxt');
-      if (pill) {
-        var m0 = pill.textContent.match(/\(([^)]+)\)/);
-        var size = m0 ? m0[1].trim() : pill.textContent.trim();
-        if (size) parts.push(size);
-      }
-      var mp = document.getElementById('imgMpSel');
-      var mpTxt = (mp && mp.selectedIndex >= 0) ? mp.options[mp.selectedIndex].text.split('·')[0].trim() : '';
-      if (mpTxt) parts.push(mpTxt);
-      var imgSeed = document.getElementById('imgSeedInp');
-      if (imgSeed && imgSeed.value) parts.push('种子 ' + imgSeed.value);
+      var sz = pillSize('imgSizePillTxt');
+      if (sz) parts.push(sz);
+      var mpI = mpText('imgMpSel');
+      if (mpI) parts.push(mpI);
+      pushSeed('imgSeedInp');
       return parts.join(' · ');
     }
 
-    var sec = document.getElementById(sc === 'swp' ? 'pSwapDurSec' : 'pVidSec');
+    /* 角色替换：比例（可「跟随原片」）· 实际尺寸 · 像素档 · 种子；时长/帧数由原片决定，不在这里重复 */
+    if (sc === 'swp') {
+      var szS = pillSize('swpSizePillTxt');
+      if (szS) parts.push(szS);
+      var mpS = mpText('swpMpSel');
+      if (mpS) parts.push(mpS);
+      pushSeed('swpSeedInp');
+      return parts.join(' · ');
+    }
+
+    /* 视频：秒数 · 预设 · 帧/实际秒 · 种子 */
+    var sec = document.getElementById('pVidSec');
     if (sec && sec.value) parts.push(sec.value + 's');
 
     var preset = null;
     ['Single', 'Long', 'Beats'].forEach(function(k){
-      var b = document.getElementById(sc + 'Preset' + k + 'Btn');
+      var b = document.getElementById('vidPreset' + k + 'Btn');
       if (b && b.classList.contains('btn-blue')) preset = b.textContent.trim();
     });
     if (preset) parts.push(preset);
 
-    var win = document.getElementById(sc + 'WinSummaryTxt');
+    var win = document.getElementById('vidWinSummaryTxt');
     var segs = win ? win.textContent.trim().split('·').map(function(s){ return s.trim(); }) : [];
     if (segs.length >= 2) {
       var frames = segs[0], realSec = segs[1];
       var warn = '';
       var m = realSec.match(/([\d.]+)\s*s/);
-      if (m && Number(m[1]) >= 15) warn = '（超长会吃显存）';
+      if (m && Number(m[1]) >= 15) warn = en ? ' (long clips eat VRAM)' : '（超长会吃显存）';
       parts.push(frames + ' / ' + realSec + (warn ? '<span class="pv-warn">' + warn + '</span>' : ''));
     } else if (segs.length === 1 && segs[0]) {
       parts.push(segs[0]);
     }
 
-    var seed = document.getElementById(sc === 'swp' ? 'swpSeedInp' : 'vidSeedInp');
-    if (seed && seed.value) parts.push('种子 ' + seed.value);
-
+    pushSeed('vidSeedInp');
     return parts.join(' · ');
   }
 

@@ -14,6 +14,19 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.58
+
+- **现象**（issue #13）：H3 生图页右侧结果区那行灰字，显示的是 `16:9 横屏 · 5s · 自然长镜头 · 124 帧 / 5.17s · 种子 -1`；角色替换页显示的是 `跟随原片 · 5s · 自然长镜头 · 124 帧 / …`。也就是**明明在生图/换人页，脚下那行却在讲视频页的秒数、长镜头和帧数**——秒数、124 帧这两项跟图、跟换人都不存在任何关系。
+- **根因**：`web/index.html` 的 `refreshFoot()` 早期只有一套取数逻辑，固定读 `vidAspectSel / pVidSec / vidPreset*Btn / vidWinSummaryTxt / vidSeedInp` 一组视频页控件，再把同一段 HTML 写进 `SECS = ['stgSwap','stgVid','stgImg']` 三个 section 的 `.pv-stage-foot`。后来按页签拆出 `footHtmlFor(sc)`，但换人分支仍走了视频路径（`pSwapDurSec` + 预设按钮 + `swpWinSummaryTxt`），生图分支的尺寸又取了胶囊里括号那段（换人页括号是「自动(9:16)」，于是把比例当尺寸打出来）。另外 `种子 ` 前缀是硬编码中文，英文态显示 `种子 1489`。
+- **改法**（3 处，全在 `footHtmlFor`）：
+  1. 抽 4 个小工具函数 `aspectText / mpText / pillSize / pushSeed`，三个分支共用；`pushSeed` 按 `uiLang` 出 `seed` / `种子`。
+  2. **生图分支**：比例 · 实际尺寸（WxH）· 像素档 · 种子，不再出现秒数/预设/帧数。
+  3. **换人分支**：比例（可为「跟随原片」）· 实际尺寸 · 像素档 · 种子；时长与帧数由原片决定，不重复显示。
+  4. `pillSize` 改成只抓 `数字x数字`：生图页 `9:16 · 4MP (1536x2720)`、换人页 `自动(9:16) · 640x1152` 都能命中，且不会像上一版那样把 `4MP (1536x2720)` 整串当尺寸、再跟像素档 `4MP` 重复；`mpText` 顺带切掉括号尾巴（`0.7 MP (均衡)` → `0.7 MP`）。
+  5. 视频分支保留原样，只把超长告警 `（超长会吃显存）` 与种子前缀改成双语。
+- **验证**：无头 Edge 抓 `?lang=zh|en&p=image|swap` 的 DOM——生图页 `9:16 竖屏 · 1536x2720 · 4MP · 种子 -1` / 英文 `9:16 portrait · 1536x2720 · 4MP · seed -1`；换人页 `跟随原片 · 640x1152 · 0.7 MP · 种子 1489` / `Follow the source · 640x1152 · 0.7 MP · seed 1489`，两页都不再出现 `5s`、`自然长镜头`、`124 帧`。截图 `i13_image_zh.png`、`i13_swap_en.png`（1500×1250）。新增 `tests/unit/test_stage_foot_scope.py` 3 条断言：`footHtmlFor` 必须有 img/swp 分支、生图/换人分支里不得出现 `pVidSec`/`vidPreset*Btn`/`vidWinSummaryTxt`/`vidSeedInp`、种子前缀必须是 `uiLang` 三元。全量单测 518 passed。
+- **回滚**：`_backup\2026-12-21-01558-foot\index.html`（改动前 = 0.15.57 状态）。
+
 ## 0.15.57
 
 - **拆碎的说明块整段翻**：给 7 处「半句中文」的说明块补 `data-i18n-html` 整段替换（槽位号提示、`--mask` 文件名、单段上限三段、三句快览的三条尾巴、RefMod 强度尾巴、换人页 RefMod 整句），词表 zh/en 各 +10（`hint.slot_map` / `hint.mask_name` / `hint.seg_limit` / `hint.seg_len_body` / `hint.seg_overlap_body1` / `hint.seg_overlap_body2` / `hint.split_count_body` / `hint.refmod_strength` / `hint.refmod_swap_pre` / `hint.refmod_swap_post`）。
