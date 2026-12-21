@@ -14,6 +14,23 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.53 · 2026-12-21
+
+### issue #15：长片「需要分窗」不再与自动分窗打架，也不再带截短时长的修正
+
+- **现象**：H3 生视频页选「整段生成」（`window_mode=auto`），49 秒 + `||` 分 8 段剧情。核对完成后提示带**同时**出现两行：主行「1 条提示：49 秒超出单段上限 30 秒，需要分窗或多段衔接」，副行「按 || 提示词自动分窗：检测到 8 段剧情，对齐 8 窗」；同一个带子上自相矛盾。更糟的是「按建议改一遍」会把 49 秒直接改成 30 秒，把用户要的长片截短。
+- **根因**（三处，各自独立）：
+  1. `app/jobkit/plan.py:normalize_video()` 里 `elif seconds > 30:` 在 `shots` 为空的分支下**无条件**发 `W_SECONDS_LONG`，既不看 `window_mode`，也不数提示词里的 `||` 段数（`window_mode` 的解析在这段之后，根本还没读到）；诊断自带 `fix={"seconds": 30}`。
+  2. `app/jobkit/gpuplan.py:plan_vram()` 在 `window_mode=auto` + 非 swap + `beats>=2` + `frames>73` 时调用 `window_for_beats()` 自动分窗、`auto_windowed=True`，返回 `level=ok` 与「按 || 提示词自动分窗…」的 `summary` —— 副行就是它。
+  3. `web/index.html` 的 `paintPreflightStrip()` 主行取第一条 `warn`、副行取 `vram_plan.summary`，两个来源拼在一条带子上；`pendingFixPatches()` 又把那条 warn 的 `{"seconds": 30}` 原样交给 `applyFixPatch()`，所以一点「按建议」就截短。
+- **改法**：
+  - `W_SECONDS_LONG` 加判据，与 gpuplan 那条 beats 分支逐字对齐：只有「不会自动分窗」时才发 —— `mode != video`、或 `window_mode` 不是 `auto`、或挂了 `dwd_adapter`、或 `count_beats(prompt) < 2`、或 `frames <= 73` 才保留；`window_mode=manual` 也不发（用户已经把窗长/重叠指定好了）。
+  - 这条诊断**不再带 `fix`**：长片不应该被「一键修正」截短。`E_SECONDS`（时长必须大于 0）那条仍带 `{"seconds": 5}`，不受影响。
+  - `gpuplan.py` 返回新增 `auto_windowed` / `beats` / `window_mode` 三个结构化字段，「已按 || 分成 N 窗」不再只活在 `summary` 那句话里。
+  - `pendingFixPatches()` 过滤 `seconds` 类补丁：只有当补丁的秒数 **≥ 当前输入框 `pVidSec` 的值**（也就是只会加长或补空）时才收集；带其它字段的补丁不在此过滤。
+- **验证**：新增 `tests/unit/test_seconds_long_autosplit.py` 5 条（自动分窗时不发、单段长片仍发且无 `fix`、手动滑窗不发、挂 DWD 时仍发、短片永不发）。`pytest tests\unit -o addopts=""` **514 passed**；`ruff check app tests` 干净；`node --check` 9 块 0 错；重启后 `/healthz` 回 `0.15.53`。**未验证**：真机上点一次「按建议改一遍」肉眼确认时长没被改小（需要挂模型目录跑一次核对，本轮只做了纯逻辑断言与页面加载检查）。
+- **回滚**：`_backup\2026-12-21-01553-issue15\`（`plan.py` / `gpuplan.py` / `index.html` 三件原样）。
+
 ## 0.15.52 · 2026-12-21
 
 ### i18n 3e 静态面批次：写死在 HTML 里的中文标签挂 data-i18n

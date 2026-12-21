@@ -6,7 +6,7 @@ from ..atomicio import write_json
 from .. import modelcat
 from ..paths import (FPS, FRAME_MAX, FRAME_MIN, frames_ok, nearest_legal_frame,
                      snap_frames, snap_window_frames, snap_window_overlap)
-from . import flags, lora_compat as loracompat, quant as quantkit, swapkit
+from . import flags, gpuplan, lora_compat as loracompat, quant as quantkit, swapkit
 from .diag import Diagnosis
 
 QKV_CHUNK = "auto"   # 交给引擎按显存自己切块
@@ -447,9 +447,23 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         diags.append(Diagnosis("error", "E_SECONDS", "时长必须大于 0 秒",
                                {"seconds": 5}))
     elif seconds > 30:
-        diags.append(Diagnosis("warn", "W_SECONDS_LONG",
-                               f"{seconds:g} 秒超出单段上限 30 秒，需要分窗或多段衔接",
-                               {"seconds": 30}, params={"seconds": f"{seconds:g}"}))
+        # issue #15：`window_mode=auto` + `||` 分段 >=2 时，gpuplan 会自动按段分窗、每窗都在 30 秒内，
+        # 这时再报「需要分窗」就是自相矛盾。判据与 gpuplan.py 里那条 beats 分支逐字对齐
+        # （非 swap、无 DWD、beats>=2、frames>73），两处口径一改就得一起改。
+        autosplit = bool(
+            mode == "video"
+            and str(req.get("window_mode", "auto")) == "auto"
+            and not str(req.get("dwd_adapter") or "").strip()
+            and gpuplan.count_beats(prompt) >= 2
+            and frames > 73
+        )
+        # 手动滑窗同理：用户已经把窗长/重叠指定好了，不需要再提示「需要分窗」
+        manual_window = str(req.get("window_mode", "auto")) == "manual"
+        if not autosplit and not manual_window:
+            # 不带 fix：{"seconds": 30} 会让「按建议改一遍」把长片直接截短（issue #15 的第二个问题）
+            diags.append(Diagnosis("warn", "W_SECONDS_LONG",
+                                   f"{seconds:g} 秒超出单段上限 30 秒，需要分窗或多段衔接",
+                                   params={"seconds": f"{seconds:g}"}))
     aspect = str(req.get("aspect", cfg.get("default_aspect", "16:9")))
     mp = str(req.get("mp", cfg.get("default_mp", "0.7")))
     explicit = str(req.get("size", "") or "")

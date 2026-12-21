@@ -505,6 +505,11 @@ def judge(
         "megapixel_seconds": mp_sec,
         "use_window": use_window,
         "actual_windows": windows,
+        # issue #15：分窗到底是谁定的、按几段剧情对齐的，给前端一个结构化来源，
+        # 别让「已自动分窗」只活在 summary 那句话里
+        "auto_windowed": bool(auto_windowed),
+        "beats": int(beats),
+        "window_mode": str(window_mode),
         "commit_tight": commit_tight,
         "stream_floor_tight": floor_tight,
         "anti_wddm_triggered": bool(anti_wddm),
