@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.61" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.61" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.62" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.62" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.61</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.62</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -14637,6 +14637,12 @@ const DIAG_EN_TPL = {
   'W_SHOT_SECONDS': 'Shot {idx}: {seconds}s exceeds the single-shot limit, snapped to {max}s',
   'E_MODE': 'Unknown mode {mode}',
   'W_SHOTS_MANY': 'The storyboard has {count} shots; one run takes a while, consider splitting into two batches',
+  'W_BEAT_EMPTY': 'Repeated or leading/trailing || leaves empty beats: only {count} beats are counted while the panel shows {segments} segments',
+  'W_BEAT_MULTI_CUT': 'Beat {beat} has {cuts} hard-cut markers, i.e. {cuts} + 1 shots in one window: windowing aligns to beats, so this beat still double-exposes. Split it into more beats with ||',
+  'W_BEAT_QUOTE_BREAK': 'Beat {beat} has an unmatched quote: most likely || cut through a quoted line and trimming will leave half a sentence',
+  'I_BEAT_LONG': 'Beat {beat} runs {chars} characters, which is long for one shot: one-shot beats are usually one or two hundred',
+  'W_AUDIO_REF_MISSING': 'The prompt references <Audio {index}> but only {slots} audio slot(s) are attached: ref2va has a single audio slot, so the engine treats it as no audio',
+  'W_BEAT_TOO_DENSE': '{beats} beats across {frames} frames leaves {per} frames per beat, below the engine minimum of 73: cut the beat count or extend the duration',
   'W_SECONDS_LONG': '{seconds}s exceeds the 30s single-pass limit; use windows or chained segments',
   'E_WINDOW_MODE': 'Window mode accepts only {modes}',
   'W_WINDOW_SNAP': 'Window length {frames} is off the 17k+5 grid, snapped to {fixed}',
@@ -17535,8 +17541,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.61"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.61" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.62"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.62" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）

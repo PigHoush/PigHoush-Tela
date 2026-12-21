@@ -6,7 +6,7 @@ from ..atomicio import write_json
 from .. import modelcat
 from ..paths import (FPS, FRAME_MAX, FRAME_MIN, frames_ok, nearest_legal_frame,
                      snap_frames, snap_window_frames, snap_window_overlap)
-from . import flags, gpuplan, lora_compat as loracompat, quant as quantkit, swapkit
+from . import flags, gpuplan, lora_compat as loracompat, promptcheck, quant as quantkit, swapkit
 from .diag import Diagnosis
 
 QKV_CHUNK = "auto"   # 交给引擎按显存自己切块
@@ -633,6 +633,15 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
                                    "引导片没有音轨，音频已从「沿用原片」降为「无音轨」",
                                    {"audio_mode": "none"}))
             audio_mode = "none"
+
+    # 提示词结构体检（issue #16）：分窗只能对齐「拍」，一拍里塞两镜是分窗修不掉的那一半。
+    # 只查程序判得准的结构（空拍段 / 一拍多硬切 / 引号被切开 / Audio 槽位越界 / 拍数过密），
+    # 语言标签一律不碰：误报比不报更烦人。
+    if mode == "video":
+        audio_slots = 1 if (audio_mode in ("forced", "custom_file")
+                            and str(req.get("audio_file") or "").strip()) else 0
+        for one in promptcheck.check(prompt, frames=frames, audio_slots=audio_slots):
+            diags.append(Diagnosis(one["level"], one["code"], one["message"], params=one["params"]))
 
     # LoRA 模式：off/none 时整条栈不挂，避免页面留着旧 LoRA 却以为已经关掉
     lora_mode = str(req.get("lora_mode") or "auto").strip().lower()
