@@ -157,6 +157,37 @@
     gap: 10px;
   }
 
+  .lang-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 7px;
+    border: 1px solid var(--ph-hairline);
+    border-radius: 99px;
+    background: var(--ph-panel-soft);
+    color: var(--ph-text-dim);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .lang-toggle:hover {
+    border-color: var(--ph-hairline-strong);
+    color: var(--ph-text);
+  }
+  .lang-toggle .lang-opt {
+    padding: 2px 4px;
+    border-radius: 99px;
+  }
+  .lang-toggle .lang-opt.on {
+    background: var(--ph-panel);
+    color: var(--ph-text);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.1);
+  }
+  .lang-toggle .lang-sep { opacity: 0.45; }
+
   .logo {
     flex: 0 0 auto;
     width: 30px;
@@ -3185,24 +3216,28 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="nav-swap"
     class="task-tab active"
     title="角色替换"
+    data-i18n="nav.swap"
     onclick="setTask('swap')">角色替换</button>
     <button
     type="button"
     id="nav-video"
     class="task-tab"
     title="H3生视频"
+    data-i18n="nav.video"
     onclick="setTask('video')">H3生视频</button>
     <button
     type="button"
     id="nav-image"
     class="task-tab"
     title="H3生图片"
+    data-i18n="nav.image"
     onclick="setTask('image')">H3生图片</button>
     <button
     type="button"
     id="nav-assets"
     class="task-tab"
     title="资产库：人物与音色档案，四个页签共用"
+    data-i18n="nav.assets"
     onclick="setTask('assets')">资产库</button>
   </nav>
 
@@ -3211,18 +3246,20 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="btn qc-entry"
     onclick="qcToggle()"
     title="任务历史与队列">
-      <span>任务中心</span><span class="qc-badge" id="qcBadge">0</span>
+      <span data-i18n="top.tasks">任务中心</span><span class="qc-badge" id="qcBadge">0</span>
     </button>
-    <button class="btn" onclick="openModal('mdlModalBox')">模型体检</button>
+    <button class="btn" data-i18n="top.models" onclick="openModal('mdlModalBox')">模型体检</button>
     <button
     class="btn"
+    data-i18n="top.env"
     onclick="openEnvCheck()"
     title="驱动 / 引擎 / ffmpeg / 运行库 / 权重，缺哪项怎么补">环境体检</button>
     <button
     class="btn"
+    data-i18n="top.logs"
     onclick="openLogConsole()"
     title="查看运行日志（任务未运行时也能看）">日志</button>
-    <button class="btn" onclick="openModal('setModalBox')">设置</button>
+    <button class="btn" data-i18n="top.settings" onclick="openModal('setModalBox')">设置</button>
   </div>
 </header>
 
@@ -5598,8 +5635,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
 
       <div id="stgSwapEmptyBox" class="empty-stage">
-        <div class="stage-note">上传角色参考图与原动作视频，一键完成角色替换</div>
-        <div class="sub">双栏 / 拉幕双屏对照</div>
+        <div class="stage-note" data-i18n="empty.swap.title">上传角色参考图与原动作视频，一键完成角色替换</div>
+        <div class="sub" data-i18n="empty.swap.sub">双栏 / 拉幕双屏对照</div>
       </div>
 
       <div id="stgSwapMediaBox" class="hidden">
@@ -5690,8 +5727,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
 
       <div id="stgVidEmptyBox" class="empty-stage">
-        <div class="stage-note">文生 / 参考图 / 多参 / 首尾帧，任意长视频</div>
-        <div class="sub">自带 32kHz 立体声 · 支持 CZX 15 步渐进曲线</div>
+        <div class="stage-note" data-i18n="empty.video.title">文生 / 参考图 / 多参 / 首尾帧，任意长视频</div>
+        <div class="sub" data-i18n="empty.video.sub">自带 32kHz 立体声 · 支持 CZX 15 步渐进曲线</div>
       </div>
 
       <div id="stgVidMediaBox" class="stage-media-wrap hidden">
@@ -5736,8 +5773,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
 
       <div id="stgImgEmptyBox" class="empty-stage">
-        <div class="stage-note">H3-Image 6 步直出 4–16MP 图片</div>
-        <div class="sub">生成后可一键送去角色替换或作首帧</div>
+        <div class="stage-note" data-i18n="empty.image.title">H3-Image 6 步直出 4–16MP 图片</div>
+        <div class="sub" data-i18n="empty.image.sub">生成后可一键送去角色替换或作首帧</div>
       </div>
 
       <div id="stgImgMediaBox" class="stage-media-wrap stage-img-box hidden">
@@ -6077,22 +6114,27 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     onclick="if (event.target === this) closeModal('setModalBox')">
   <div class="modal" style="max-width: 560px;">
     <div class="modal-h">
-      <div class="sm-title">全局设置</div>
-      <button class="btn btn-sm" onclick="closeModal('setModalBox')">关闭</button>
+      <div class="sm-title" data-i18n="settings.title">全局设置</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="lang-toggle" id="langToggleBtn" type="button" onclick="toggleLang()" title="切换界面语言 / Switch UI language" aria-label="界面语言 / UI language">
+          <span class="lang-opt on" id="langZh">中文</span><span class="lang-sep">/</span><span class="lang-opt" id="langEn">EN</span>
+        </button>
+        <button class="btn btn-sm" data-i18n="btn.close" onclick="closeModal('setModalBox')">关闭</button>
+      </div>
     </div>
     <div class="modal-b">
       <div>
-        <div class="lbl">模型目录 (TELA_MODELS)</div>
+        <div class="lbl"><span data-i18n-html="settings.models_dir_html">模型目录 (<code class="mono">TELA_MODELS</code>)</span></div>
         <div style="display: flex; gap: 7px;">
           <input
     class="grow"
     id="setModelsDirInp"
     type="text"/>
-          <button class="btn btn-sm" onclick="browseFolder('setModelsDirInp')">浏览</button>
+          <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFolder('setModelsDirInp')">浏览</button>
         </div>
       </div>
       <div>
-        <div class="lbl">ComfyUI 回退目录（可选，给引擎只读回退，多个用 <code class="mono">;</code> 分隔）</div>
+        <div class="lbl"><span data-i18n-html="settings.comfy_fallback_html">ComfyUI 回退目录（可选，给引擎只读回退，多个用 <code class="mono">;</code> 分隔）</span></div>
         <input
     id="setComfyFallbackInp"
     type="text"
@@ -6101,14 +6143,14 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
       <div>
         <div class="lbl">
-          <span>运行显卡 (<code class="mono">--device</code>)</span>
+          <span data-i18n-html="settings.gpu_html">运行显卡 (<code class="mono">--device</code>)</span>
           <span id="setCudaVisNoteTxt" class="sub mono"></span>
         </div>
         <select id="setGpuSel" onchange="onSettingsGpuChange(this.value)"></select>
       </div>
       <div class="vbud" id="vbudBox">
         <div class="vbud-h">
-          <div class="lbl">显存调度</div>
+          <div class="lbl" data-i18n="settings.vram">显存调度</div>
           <div class="vbud-read">
             <strong class="mono" id="vbudBudgetVal">--</strong>
             <span>GB</span>
@@ -6117,7 +6159,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         </div>
 
         <div class="vbud-policy">
-          <span class="sub">预算倾向</span>
+          <span class="sub" data-i18n="settings.vram_policy">预算倾向</span>
           <div class="vbud-segs" id="vbudPolicySegs"></div>
           <!-- 真正的取值仍在这颗隐藏 select 上，按钮只做显示层 -->
           <select id="setVramPolicySel"></select>
@@ -6135,7 +6177,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         </div>
 
         <div class="vbud-ctl">
-          <span class="sub">安全缓冲</span>
+          <span class="sub" data-i18n="settings.vram_buffer">安全缓冲</span>
           <input
     type="range"
     id="vbudBufRange"
@@ -6170,18 +6212,18 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
       <div class="g2">
         <div>
-          <div class="lbl">换页目录 (<code class="mono">--spill-dir</code>)</div>
+          <div class="lbl"><span data-i18n-html="settings.spill_dir_html">换页目录 (<code class="mono">--spill-dir</code>)</span></div>
           <div class="in-row">
             <input
     class="grow"
     type="text"
     id="setSpillDirInp"
     placeholder="留空 = 引擎默认"/>
-            <button class="btn btn-sm" onclick="browseFolder('setSpillDirInp')">浏览</button>
+            <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFolder('setSpillDirInp')">浏览</button>
           </div>
         </div>
         <div>
-          <div class="lbl">注意力分块 (<code class="mono">--qkv-chunk</code>)</div>
+          <div class="lbl"><span data-i18n-html="settings.qkv_chunk_html">注意力分块 (<code class="mono">--qkv-chunk</code>)</span></div>
           <select id="cfgQkvChunk">
             <option value="">默认（引擎自己定）</option>
             <option value="auto">auto（按显存自动切）</option>
@@ -6193,7 +6235,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <div class="sub note-lh">长片段在小显存上爆 OOM 时，往下调小最有效；32G 卡通常留默认。</div>
         </div>
         <div>
-          <div class="lbl">文本精炼器驻留 (<code class="mono">--refiner-residency</code>)</div>
+          <div class="lbl"><span data-i18n-html="settings.refiner_residency_html">文本精炼器驻留 (<code class="mono">--refiner-residency</code>)</span></div>
           <select id="cfgRefinerResidency">
             <option value="auto">auto（引擎自己判断）</option>
             <option value="host">host（放内存：省约 1.5 GiB 显存，多吃 1.5 GiB 内存）</option>
@@ -6201,7 +6243,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <div class="sub note-lh">H3 专用。挂 LoRA 把显存挤爆、又不想降分辨率时选 host；正常跑留 auto。</div>
         </div>
         <div>
-          <div class="lbl">GPU 占用上限 (<code class="mono">--gpu-limit</code>)</div>
+          <div class="lbl"><span data-i18n-html="settings.gpu_limit_html">GPU 占用上限 (<code class="mono">--gpu-limit</code>)</span></div>
           <select id="setGpuLimitSel">
             <option value="auto">auto (引擎自动)</option>
             <option value="off">off (不限制)</option>
@@ -6216,7 +6258,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
       <div class="g2">
         <div>
-          <div class="lbl">实时预览 (<code class="mono">--preview</code>)</div>
+          <div class="lbl"><span data-i18n-html="settings.preview_html">实时预览 (<code class="mono">--preview</code>)</span></div>
           <select id="cfgPreview">
             <option value="auto">auto（只有终端才画，网页里等于关）</option>
             <option value="on">on（一直画，推荐）</option>
@@ -6225,7 +6267,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <div class="sub note-lh">网页抓的是管道、不是终端，所以 auto 实际不画——选它任务会一直停在「启动中」，看不到第几步。想出片时看得见进度就留 on；off 只是省一点开销，出片都不受影响。</div>
         </div>
         <div>
-          <div class="lbl">预览缩放 (<code class="mono">--preview-scale</code>)</div>
+          <div class="lbl"><span data-i18n-html="settings.preview_scale_html">预览缩放 (<code class="mono">--preview-scale</code>)</span></div>
           <input
     type="number"
     class="mono"
@@ -6239,33 +6281,33 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
       <div class="g2">
         <div>
-          <div class="lbl">柏拉图键文件 (<code class="mono">--plato-key</code>)</div>
+          <div class="lbl"><span data-i18n-html="settings.plato_key_html">柏拉图键文件 (<code class="mono">--plato-key</code>)</span></div>
           <div class="in-row">
             <input
     class="grow"
     type="text"
     id="cfgPlatoKey"
     placeholder="留空 = 不传"/>
-            <button class="btn btn-sm" onclick="browseFileInto('cfgPlatoKey')">浏览</button>
+            <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFileInto('cfgPlatoKey')">浏览</button>
           </div>
           <div class="sub note-lh">引擎的可选键文件，只有需要时填；填错会直接报错，不确定就留空。</div>
         </div>
         <div>
-          <div class="lbl">Hessian 捕获目录 (<code class="mono">--capture-hessians</code>)</div>
+          <div class="lbl"><span data-i18n-html="settings.hessians_html">Hessian 捕获目录 (<code class="mono">--capture-hessians</code>)</span></div>
           <div class="in-row">
             <input
     class="grow"
     type="text"
     id="cfgHessians"
     placeholder="留空 = 不捕获（调试用）"/>
-            <button class="btn btn-sm" onclick="browseFolder('cfgHessians')">浏览</button>
+            <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFolder('cfgHessians')">浏览</button>
           </div>
           <div class="sub note-lh">只给量化校准用，平时留空；开着会明显拖慢并写一堆文件。</div>
         </div>
       </div>
       <div class="g2">
         <div>
-          <div class="lbl">文本编码器精度 (<code class="mono">--quant text=</code>)</div>
+          <div class="lbl"><span data-i18n-html="settings.text_quant_html">文本编码器精度 (<code class="mono">--quant text=</code>)</span></div>
           <select id="setTextQuantSel">
             <option value="auto">auto（引擎自选，最稳）</option>
             <option value="int8">int8（约省 8GB 内存）</option>
@@ -6277,7 +6319,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <div class="sub note-lh">Qwen3-VL 32B 文本编码器；nvfp4 系列仅 50 系（sm_120），40 系请留 auto / int8 / int4（nvfp4 在 40 系本轮未实测）。</div>
         </div>
         <div>
-          <div class="lbl">内存预算 (<code class="mono">--ram-budget</code>)</div>
+          <div class="lbl"><span data-i18n-html="settings.ram_budget_html">内存预算 (<code class="mono">--ram-budget</code>)</span></div>
           <div class="in-row">
             <select class="grow" id="setRamBudgetModeSel">
               <option value="auto">auto（引擎自选）</option>
@@ -6298,7 +6340,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 
       <!-- AI 写词 / 图像识别接口：OpenAI 兼容，留空即可纯离线使用 -->
       <div style="display:flex; flex-direction:column; gap:9px; padding-top:12px; border-top:1px solid var(--line);">
-        <div class="lbl" style="margin:0;"><span>AI 写词与识图接口（OpenAI 兼容；留空则纯离线运行）</span></div>
+        <div class="lbl" style="margin:0;"><span data-i18n="settings.llm">AI 写词与识图接口（OpenAI 兼容；留空则纯离线运行）</span></div>
         <input
     id="setLlmBaseInp"
     type="text"
@@ -6316,7 +6358,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     placeholder="视觉模型名，比如 glm-4.5v"
     list="setLlmModelsDatalistBox"/>
             <datalist id="setLlmModelsDatalistBox"></datalist>
-            <button onclick="fetchLlmModels(this)" class="btn btn-sm">拉取</button>
+            <button onclick="fetchLlmModels(this)" class="btn btn-sm" data-i18n="btn.fetch">拉取</button>
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:8px; justify-content:space-between;">
@@ -6326,15 +6368,15 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     type="checkbox"
     checked/> 上传角色替换素材后自动触发 AI 识别
           </label>
-          <button class="btn btn-sm btn-blue" onclick="testLlmConn(this)">测试连通性</button>
+          <button class="btn btn-sm btn-blue" data-i18n="btn.test_llm" onclick="testLlmConn(this)">测试连通性</button>
         </div>
         <div class="sub" id="setLlmStatusBox"></div>
       </div>
       <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px;">
-        <div class="lbl" style="margin:0;">新建任务默认值</div>
+        <div class="lbl" style="margin:0;" data-i18n="settings.defaults">新建任务默认值</div>
         <div class="g2">
           <div>
-            <div class="lbl">默认画幅</div>
+            <div class="lbl" data-i18n="settings.default_aspect">默认画幅</div>
             <select id="cfgDefaultAspect">
               <option value="16:9">16:9 横屏</option>
               <option value="9:16">9:16 竖屏</option>
@@ -6347,7 +6389,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="sub note-lh">视频与角色替换页新建时的初值；生图页仍按 9:16 起，页面上改了以页面为准。</div>
           </div>
           <div>
-            <div class="lbl">默认分辨率 (MP)</div>
+            <div class="lbl" data-i18n="settings.default_mp">默认分辨率 (MP)</div>
             <input
     type="number"
     class="mono"
@@ -6360,14 +6402,14 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </div>
         </div>
         <div>
-          <div class="lbl">产物目录</div>
+          <div class="lbl" data-i18n="settings.output_dir">产物目录</div>
           <div class="in-row">
             <input
     class="grow"
     type="text"
     id="cfgOutputDir"
     placeholder="留空 = 工程内 outputs（改完重启服务生效）"/>
-            <button class="btn btn-sm" onclick="browseFolder('cfgOutputDir')">浏览</button>
+            <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFolder('cfgOutputDir')">浏览</button>
           </div>
           <div class="sub note-lh">成片、超分、上传中转都落这里；换盘后 <code class="mono">/media</code> 挂载跟着换，必须重启服务。</div>
           <div class="sub note-lh" id="cfgPortableNote" style="margin-top:6px;">正在检查能不能整个目录拷走…</div>
@@ -6382,26 +6424,26 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         </div>
       </div>
       <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
-        <div class="lbl" style="margin:0;">开跑核对（参数与显存的事前校验）</div>
+        <div class="lbl" style="margin:0;" data-i18n="settings.preflight">开跑核对（参数与显存的事前校验）</div>
         <div class="sub note-lh">提示类问题默认走生成条，不遮挡操作；阻断类问题无法启动，仅在弹窗内提供修正入口。</div>
         <div class="pf-opt" data-pfmode="always" onclick="setPreflightMode('always')">
           <span class="pf-radio"></span>
           <div>
-            <div class="pf-opt-t">每次开跑都弹窗</div>
+            <div class="pf-opt-t" data-i18n="settings.preflight_always">每次开跑都弹窗</div>
             <div class="pf-opt-s">提示与阻断均需弹窗确认，适用参数频繁变动的情况</div>
           </div>
         </div>
         <div class="pf-opt" data-pfmode="block_only" onclick="setPreflightMode('block_only')">
           <span class="pf-radio"></span>
           <div>
-            <div class="pf-opt-t">仅阻断时弹窗<span class="badge b-blue">默认</span></div>
+            <div class="pf-opt-t"><span data-i18n="settings.preflight_block_only">仅阻断时弹窗</span><span class="badge b-blue" data-i18n="settings.default_badge">默认</span></div>
             <div class="pf-opt-s">阻断类问题弹窗拦截，提示类问题调整为生成条提示带</div>
           </div>
         </div>
         <div class="pf-opt" data-pfmode="never" onclick="setPreflightMode('never')">
           <span class="pf-radio"></span>
           <div>
-            <div class="pf-opt-t">从不弹窗</div>
+            <div class="pf-opt-t" data-i18n="settings.preflight_never">从不弹窗</div>
             <div class="pf-opt-s">全部提示与阻断均在生成条呈现，阻断时直接拦截提交</div>
           </div>
         </div>
@@ -6411,7 +6453,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         </label>
       </div>
       <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px;">
-        <div class="lbl" style="margin:0;">版本与更新（从发布仓库取最新代码，只覆盖代码与文档）</div>
+        <div class="lbl" style="margin:0;" data-i18n="settings.update">版本与更新（从发布仓库取最新代码，只覆盖代码与文档）</div>
         <div
     class="sub mono"
     id="cfgVerLocal"
@@ -6421,13 +6463,15 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="cfgUpdateUrl"
     placeholder="可选：自定义 version.json 比对地址（留空则直连发布仓库）"/>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm btn-blue" onclick="checkUpdate(this)">检查更新</button>
+          <button class="btn btn-sm btn-blue" data-i18n="btn.check_update" onclick="checkUpdate(this)">检查更新</button>
           <button
     class="btn btn-sm"
+    data-i18n="btn.update_now"
     onclick="applyUpdate(this)"
     title="下载发布仓库最新代码，先备份再覆盖，不碰配置、素材与产物">立即更新</button>
           <button
     class="btn btn-sm"
+    data-i18n="btn.install_local"
     onclick="installLocalUpdate(this)"
     title="从本地 update/full 的 zip 安装：先校验 SHA256 与版本，再备份覆盖，失败按备份回滚">从本地包安装</button>
           <span class="sub" id="cfgVerRemote"></span>
@@ -6435,10 +6479,10 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <div class="sub" id="cfgUpdateProg" style="line-height:1.5;"></div>
       </div>
       <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px;">
-        <div class="lbl" style="margin:0;">AI 控制（MCP）：让 Claude Code / Cursor / Codex 直接驱动这个工作台</div>
+        <div class="lbl" style="margin:0;" data-i18n="settings.mcp">AI 控制（MCP）：让 Claude Code / Cursor / Codex 直接驱动这个工作台</div>
         <div class="sub" style="line-height:1.5;">只连本机 <span class="mono">127.0.0.1</span>；AI 改的参数在界面上立刻能看到，界面改的 AI 也读得到。用之前服务要开着。</div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm btn-blue" onclick="copyMcpConfig(this)">复制 MCP 配置</button>
+          <button class="btn btn-sm btn-blue" data-i18n="btn.copy_mcp" onclick="copyMcpConfig(this)">复制 MCP 配置</button>
           <span class="sub" id="cfgMcpNote"></span>
         </div>
       </div>
@@ -6448,15 +6492,18 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <div style="display:flex;gap:8px;align-items:center;">
         <button
     class="btn btn-sm"
+    data-i18n="btn.clear_session"
     onclick="clearLastSession()"
     title="清除浏览器记住的上次参数、提示词与参考素材">清除上次记录</button>
         <button
     class="btn btn-sm"
+    data-i18n="btn.export_package"
     onclick="exportBundle()"
     title="只打代码与文档，不带配置、历史与密钥">导出升级包</button>
         <button
     class="btn"
     style="background:var(--blue);color:var(--surface);border:none;padding:8px 18px;"
+    data-i18n="btn.save_settings"
     onclick="saveSettings()">保存设置</button>
       </div>
     </div>
@@ -6622,6 +6669,185 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 
 <script>
 /* PigHoush Tela 前端状态与接口编排 */
+
+/* 壳层 i18n PoC：中文是默认与兜底；T(key, fallback) 取词，英文缺失回退中文。
+   函数名用大写 T，避开页面里 21 处局部变量 t；不引构建步骤，也不另起文件。 */
+const I18N = {
+  zh: {
+    'nav.swap': '角色替换',
+    'nav.video': 'H3生视频',
+    'nav.image': 'H3生图片',
+    'nav.assets': '资产库',
+    'top.tasks': '任务中心',
+    'top.models': '模型体检',
+    'top.env': '环境体检',
+    'top.logs': '日志',
+    'top.settings': '设置',
+    'empty.swap.title': '上传角色参考图与原动作视频，一键完成角色替换',
+    'empty.swap.sub': '双栏 / 拉幕双屏对照',
+    'empty.video.title': '文生 / 参考图 / 多参 / 首尾帧，任意长视频',
+    'empty.video.sub': '自带 32kHz 立体声 · 支持 CZX 15 步渐进曲线',
+    'empty.image.title': 'H3-Image 6 步直出 4–16MP 图片',
+    'empty.image.sub': '生成后可一键送去角色替换或作首帧',
+    'settings.title': '全局设置',
+    'btn.close': '关闭',
+    'btn.browse': '浏览',
+    'settings.models_dir_html': '模型目录 (<code class="mono">TELA_MODELS</code>)',
+    'settings.comfy_fallback_html': 'ComfyUI 回退目录（可选，给引擎只读回退，多个用 <code class="mono">;</code> 分隔）',
+    'settings.gpu_html': '运行显卡 (<code class="mono">--device</code>)',
+    'settings.vram': '显存调度',
+    'settings.vram_policy': '预算倾向',
+    'settings.vram_buffer': '安全缓冲',
+    'settings.spill_dir_html': '换页目录 (<code class="mono">--spill-dir</code>)',
+    'settings.qkv_chunk_html': '注意力分块 (<code class="mono">--qkv-chunk</code>)',
+    'settings.refiner_residency_html': '文本精炼器驻留 (<code class="mono">--refiner-residency</code>)',
+    'settings.gpu_limit_html': 'GPU 占用上限 (<code class="mono">--gpu-limit</code>)',
+    'settings.preview_html': '实时预览 (<code class="mono">--preview</code>)',
+    'settings.preview_scale_html': '预览缩放 (<code class="mono">--preview-scale</code>)',
+    'settings.plato_key_html': '柏拉图键文件 (<code class="mono">--plato-key</code>)',
+    'settings.hessians_html': 'Hessian 捕获目录 (<code class="mono">--capture-hessians</code>)',
+    'settings.text_quant_html': '文本编码器精度 (<code class="mono">--quant text=</code>)',
+    'settings.ram_budget_html': '内存预算 (<code class="mono">--ram-budget</code>)',
+    'settings.llm': 'AI 写词与识图接口（OpenAI 兼容；留空则纯离线运行）',
+    'btn.fetch': '拉取',
+    'btn.test_llm': '测试连通性',
+    'settings.defaults': '新建任务默认值',
+    'settings.default_aspect': '默认画幅',
+    'settings.default_mp': '默认分辨率 (MP)',
+    'settings.output_dir': '产物目录',
+    'settings.preflight': '开跑核对（参数与显存的事前校验）',
+    'settings.preflight_always': '每次开跑都弹窗',
+    'settings.preflight_block_only': '仅阻断时弹窗',
+    'settings.default_badge': '默认',
+    'settings.preflight_never': '从不弹窗',
+    'settings.update': '版本与更新（从发布仓库取最新代码，只覆盖代码与文档）',
+    'btn.check_update': '检查更新',
+    'btn.update_now': '立即更新',
+    'btn.install_local': '从本地包安装',
+    'settings.mcp': 'AI 控制（MCP）：让 Claude Code / Cursor / Codex 直接驱动这个工作台',
+    'btn.copy_mcp': '复制 MCP 配置',
+    'btn.clear_session': '清除上次记录',
+    'btn.export_package': '导出升级包',
+    'btn.save_settings': '保存设置',
+    'err.load_status': '读取后端状态失败：',
+  },
+  en: {
+    'nav.swap': 'Swap',
+    'nav.video': 'H3 Video',
+    'nav.image': 'H3 Image',
+    'nav.assets': 'Assets',
+    'top.tasks': 'Tasks',
+    'top.models': 'Models',
+    'top.env': 'Env',
+    'top.logs': 'Logs',
+    'top.settings': 'Settings',
+    'empty.swap.title': 'Upload a character reference and a motion video to swap characters in one click',
+    'empty.swap.sub': 'Side-by-side / curtain comparison',
+    'empty.video.title': 'Text / reference / multi-ref / first-last frame, any length',
+    'empty.video.sub': '32 kHz stereo audio · CZX 15-step curve support',
+    'empty.image.title': 'H3-Image 6-step output at 4–16 MP',
+    'empty.image.sub': 'Send to Swap or use as first frame in one click',
+    'settings.title': 'Settings',
+    'btn.close': 'Close',
+    'btn.browse': 'Browse',
+    'settings.models_dir_html': 'Models folder (<code class="mono">TELA_MODELS</code>)',
+    'settings.comfy_fallback_html': 'ComfyUI fallback folders (optional, read-only fallback; separate multiple with <code class="mono">;</code>)',
+    'settings.gpu_html': 'GPU (<code class="mono">--device</code>)',
+    'settings.vram': 'VRAM budget',
+    'settings.vram_policy': 'Budget bias',
+    'settings.vram_buffer': 'Safety buffer',
+    'settings.spill_dir_html': 'Spill folder (<code class="mono">--spill-dir</code>)',
+    'settings.qkv_chunk_html': 'Attention chunking (<code class="mono">--qkv-chunk</code>)',
+    'settings.refiner_residency_html': 'Text refiner residency (<code class="mono">--refiner-residency</code>)',
+    'settings.gpu_limit_html': 'GPU usage limit (<code class="mono">--gpu-limit</code>)',
+    'settings.preview_html': 'Live preview (<code class="mono">--preview</code>)',
+    'settings.preview_scale_html': 'Preview scale (<code class="mono">--preview-scale</code>)',
+    'settings.plato_key_html': 'Plato key file (<code class="mono">--plato-key</code>)',
+    'settings.hessians_html': 'Hessian capture folder (<code class="mono">--capture-hessians</code>)',
+    'settings.text_quant_html': 'Text encoder precision (<code class="mono">--quant text=</code>)',
+    'settings.ram_budget_html': 'RAM budget (<code class="mono">--ram-budget</code>)',
+    'settings.llm': 'AI prompt & vision API (OpenAI-compatible; leave blank for offline use)',
+    'btn.fetch': 'Fetch',
+    'btn.test_llm': 'Test connection',
+    'settings.defaults': 'Defaults for new jobs',
+    'settings.default_aspect': 'Default aspect ratio',
+    'settings.default_mp': 'Default resolution (MP)',
+    'settings.output_dir': 'Output folder',
+    'settings.preflight': 'Pre-run checks (params & VRAM validation)',
+    'settings.preflight_always': 'Always show dialog',
+    'settings.preflight_block_only': 'Only on blockers',
+    'settings.default_badge': 'Default',
+    'settings.preflight_never': 'Never show dialog',
+    'settings.update': 'Version & updates (pull latest code/docs from release repo)',
+    'btn.check_update': 'Check updates',
+    'btn.update_now': 'Update now',
+    'btn.install_local': 'Install local zip',
+    'settings.mcp': 'AI control (MCP): let Claude Code / Cursor / Codex drive this workspace',
+    'btn.copy_mcp': 'Copy MCP config',
+    'btn.clear_session': 'Clear session',
+    'btn.export_package': 'Export package',
+    'btn.save_settings': 'Save settings',
+    'err.load_status': 'Failed to load backend status: ',
+  },
+};
+const LANG_STORAGE_KEY = 'pighoush_tela_lang';
+let uiLang = 'zh';
+try { uiLang = localStorage.getItem(LANG_STORAGE_KEY) === 'en' ? 'en' : 'zh'; } catch (e) {}
+
+/* 取词：当前语言缺失就拿中文，仍缺失再拿调用方给的兜底；返回空串时调用方不覆盖页面 */
+function T(key, fallback) {
+  const table = I18N[uiLang] || I18N.zh;
+  const hit = table && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : '';
+  if (hit) return hit;
+  const zhHit = I18N.zh && Object.prototype.hasOwnProperty.call(I18N.zh, key) ? I18N.zh[key] : '';
+  if (zhHit) return zhHit;
+  return fallback || '';
+}
+
+function syncLangToggle() {
+  const box = document.getElementById('langToggleBtn');
+  if (!box) return;
+  const zh = document.getElementById('langZh');
+  const en = document.getElementById('langEn');
+  if (zh) zh.classList.toggle('on', uiLang === 'zh');
+  if (en) en.classList.toggle('on', uiLang === 'en');
+  box.setAttribute('aria-pressed', uiLang === 'en' ? 'true' : 'false');
+}
+
+/* 扫描带 data-i18n 的节点；第一次先用原中文文本留底，回切中文或英文缺词都不丢文案 */
+function applyLang(root) {
+  const scope = root || document;
+  scope.querySelectorAll('[data-i18n]').forEach(el => {
+    if (!el.hasAttribute('data-i18n-zh')) el.setAttribute('data-i18n-zh', el.textContent.trim());
+    const fallback = el.getAttribute('data-i18n-zh') || '';
+    const text = T(el.getAttribute('data-i18n'), fallback);
+    if (text) el.textContent = text;
+  });
+  /* 带 <code> 的字段标题走 innerHTML：保留参数代码样式，同时让整个标题保持一个 flex 子项 */
+  scope.querySelectorAll('[data-i18n-html]').forEach(el => {
+    if (!el.hasAttribute('data-i18n-html-zh')) el.setAttribute('data-i18n-html-zh', el.innerHTML.trim());
+    const fallback = el.getAttribute('data-i18n-html-zh') || '';
+    const html = T(el.getAttribute('data-i18n-html'), fallback);
+    if (html) el.innerHTML = html;
+  });
+  document.documentElement.lang = uiLang === 'en' ? 'en' : 'zh-CN';
+  syncLangToggle();
+}
+
+function setUiLang(lang, persist) {
+  uiLang = lang === 'en' ? 'en' : 'zh';
+  if (persist) {
+    try { localStorage.setItem(LANG_STORAGE_KEY, uiLang); } catch (e) {}
+  }
+  applyLang(document);
+}
+
+function toggleLang() {
+  setUiLang(uiLang === 'en' ? 'zh' : 'en', true);
+}
+
+applyLang(document);
+
 const VIDEO_SIZES = {
   '0.2':  { '16:9':'608x352', '9:16':'352x608', '4:3':'544x416', '3:4':'416x544', '1:1':'448x448' },
   '0.3':  { '16:9':'736x416', '9:16':'416x736', '4:3':'640x480', '3:4':'480x640', '1:1':'544x544' },
@@ -7133,7 +7359,7 @@ async function loadStatus() {
     // 状态刚回来时如果设置页已经开着，把显存仪表按新的算术重画一遍
     if (document.getElementById('setModalBox')?.classList.contains('open')) refreshSettingsGpuAndVram();
   } catch (e) {
-    appToast('读取后端状态失败：' + e.message);
+    appToast(T('err.load_status', '读取后端状态失败：') + e.message);
   }
 }
 
@@ -7680,6 +7906,7 @@ function mountStage() {
   const host = document.getElementById('vidStageHost');
   if (!host) return;
   host.innerHTML = document.getElementById('appTplStage').innerHTML;
+  applyLang(host);
   const stgId = { swap: 'stgSwap', video: 'stgVid', image: 'stgImg' };
   ['swap', 'video', 'image'].forEach(k => {
     const el = document.getElementById(stgId[k]);
