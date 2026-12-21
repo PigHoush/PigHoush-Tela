@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.38" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.38" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.39" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.39" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -2936,7 +2936,22 @@ html.ph-ui .pv-fold-body{
 }
 html.ph-ui .pv-fold-body.pv-fold-on{
   display: block;
-  margin-top: 2px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(255, 255, 255, .09);
+}
+/* 展开时从字段格里拎出来整行显示：中文长句在半个卡片宽里会被折成三四行窄条 */
+html.ph-ui .pv-fold-span{
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+}
+html.ph-ui .pv-fold-span.pv-fold-on{
+  margin-top: 8px;
+  /* 素材头里的提示原本右对齐（贴标题右端），拎出来整行后要改成左对齐 */
+  text-align: left !important;
+  margin-left: 0 !important;
+  max-width: none !important;
 }
 /* 时长输入框在按钮撤掉后独占整行 */
 html.ph-ui input#pVidSec,
@@ -3216,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.38</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.39</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -15479,8 +15494,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.38"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.38" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.39"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.39" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -16779,6 +16794,10 @@ qcRefresh();
     if (pTab && typeof setTask === 'function') setTimeout(function(){ try { setTask(pTab); } catch(e){} }, 0);
     if (sp.get('groups')) setTimeout(function(){ try { openGroups(); } catch(e){} }, 0);
     if (sp.get('models')) setTimeout(function(){ try { openModal('mdlModalBox'); } catch(e){} }, 2500);
+    /* ?fold=on 把所有「ⓘ 说明」一次性展开（截图核对展开后的排版用） */
+    if (sp.get('fold') === 'on') setTimeout(function(){
+      document.querySelectorAll('.pv-fold-body').forEach(function(el){ if (typeof pvFoldSet === 'function') pvFoldSet(el, true); else el.classList.add('pv-fold-on'); });
+    }, 3000);
   } catch(e){}
 </script>
 
@@ -17121,7 +17140,7 @@ qcRefresh();
       btn.type = 'button';
       btn.className = 'pv-fold-btn';
       btn.textContent = 'ⓘ 说明';
-      btn.addEventListener('click', function(){ el.classList.toggle('pv-fold-on'); });
+      btn.addEventListener('click', function(){ pvFoldSet(el, !el.classList.contains('pv-fold-on')); });
       /* 紧跟在「这条片子 + 三个档位」那一行后面的长说明：ⓘ 就塞进那一行末尾，跟分拍叙事同一行 */
       var prev = el.previousElementSibling;
       if (prev && prev.classList.contains('vp-preset-row')) {
@@ -17149,6 +17168,44 @@ qcRefresh();
       el.dataset.pvFoldText = now;
       el.title = now;
     });
+  }
+
+  /* ⓘ 展开时把正文从字段格里拎出来占满整行，收起时放回原位。
+     字段常在两列 .sw-pair 里，正文留在格里只能折成窄条；素材头（.mref-head）
+     那种横行里，正文跟标题挤在同一行更难看。 */
+  function pvFoldHost(el){
+    var head = el.closest('.mref-head');
+    if (head && head.parentNode) return { node: head, parent: head.parentNode };
+    var field = el.closest('.sw-field');
+    if (field && field.parentNode) return { node: field, parent: field.parentNode };
+    var pair = el.closest('.sw-pair');
+    if (pair && pair.parentNode) return { node: pair, parent: pair.parentNode };
+    return null;
+  }
+  window.pvFoldSet = pvFoldSet;
+  function pvFoldSet(el, on){
+    var home = el.__pvHome;
+    if (on) {
+      if (!home) {
+        home = el.__pvHome = { parent: el.parentNode, next: el.nextElementSibling };
+      }
+      var host = pvFoldHost(el);
+      if (host) {
+        host.parent.insertBefore(el, host.node.nextElementSibling);
+        el.classList.add('pv-fold-span');
+      } else if (el.parentNode) {
+        /* 兜底：留在原地，但至少还原成自己的父节点 */
+      }
+      el.classList.add('pv-fold-on');
+    } else {
+      el.classList.remove('pv-fold-on');
+      el.classList.remove('pv-fold-span');
+      if (home && home.parent) {
+        if (home.next && home.next.parentNode === home.parent) home.parent.insertBefore(el, home.next);
+        else home.parent.appendChild(el);
+        el.__pvHome = null;
+      }
+    }
   }
 
   /* ⑫ 撤掉时长右侧「= 素材组合计」按钮（两颗都删）：读数交给下面那行小字，时长输入框独占整行 */
