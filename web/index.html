@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.40" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.40" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.41" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.41" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.40</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.41</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -7148,6 +7148,35 @@ const I18N = {
     'preset.empty_slot': '空档：面板调好后点「存当前参数到本档」',
     'sec.multi_tt': '多参模式：最多 9 图 + 3 视频 + 3 音频（多视频自动合并；多音频按 1→3 顺序成为 <Audio 1..3>）',
     'btn.lora_stack_title': '打开 LoRA 栈管理器：检索、排序、逐条调强度',
+    'pf.blocked_prefix': '存在阻断冲突，无法启动：',
+    'pf.more_infos_a': '另有 ',
+    'pf.more_infos_b': ' 条说明：主模型 / 量化按模型体检自动匹配',
+    'pf.hw_ready': '硬件就绪',
+    'pf.head_err_t': '开跑前核对：存在阻断冲突',
+    'pf.head_err_s': '以下冲突会导致引擎报错、画质异常或明显降速，请先按建议改一遍再启动。',
+    'pf.head_warn_t': '开跑前核对：发现风险提示',
+    'pf.head_warn_s': '没有阻断级错误，但存在性能或显存风险，可按建议改一遍或确认后照常开跑。',
+    'pf.head_ok_t': '参数核对通过，可立即开跑',
+    'pf.head_ok_s': '显存余量、帧数合法性、权重完整性均通过',
+    'pf.no_conflict': '参数无冲突，实时显存校验通过。',
+    'pf.proceed': '确认提示并开跑',
+    'pf.fix_hint': '请先按建议修正',
+    'pf.badge_hint': '提示',
+    'pf.btn_fix': '按建议修正',
+    'pf.btn_detail': '查看明细',
+    'pf.chip_base': '底座',
+    'pf.chip_canvas': '画布',
+    'pf.chip_window': '分窗',
+    'pf.chip_whole': '单次整段生成',
+    'pf.chip_stream': '按块流式',
+    'pf.chip_resident': '全块常驻',
+    'pf.no_prompt_vid': '请先填写画面与声音描述',
+    'pf.no_prompt_img': '请先填写出图提示词',
+    'pf.swap_missing': '角色参考图未上传与原动作视频',
+    'pf.layer.prompt': '提示词',
+    'pf.layer.weights': '权重',
+    'pf.layer.params': '参数',
+    'pf.layer.swap': '替换',
 },
 
 
@@ -7610,6 +7639,35 @@ const I18N = {
     'preset.empty_slot': 'Empty slot: tune the panel, then hit “Save current params to this preset”',
     'sec.multi_tt': 'Multi-ref mode: up to 9 images + 3 videos + 3 audio clips (videos merge automatically; audio becomes <Audio 1..3> in order)',
     'btn.lora_stack_title': 'Open the LoRA stack manager: search, reorder, tune each strength',
+    'pf.blocked_prefix': 'Blocking conflict, cannot start: ',
+    'pf.more_infos_a': 'Plus ',
+    'pf.more_infos_b': ' notes: main model / quantization follow the health check',
+    'pf.hw_ready': 'Hardware ready',
+    'pf.head_err_t': 'Pre-run check: blocking conflicts',
+    'pf.head_err_s': 'These conflicts cause engine errors, image quality problems or a clear slowdown. Fix them as suggested before starting.',
+    'pf.head_warn_t': 'Pre-run check: risks found',
+    'pf.head_warn_s': 'No blocking errors, but there are performance or VRAM risks. Fix them as suggested, or acknowledge and run anyway.',
+    'pf.head_ok_t': 'Checks passed, ready to run',
+    'pf.head_ok_s': 'VRAM headroom, frame validity and weight integrity all pass',
+    'pf.no_conflict': 'No conflicting parameters; the live VRAM check passed.',
+    'pf.proceed': 'Acknowledge and run',
+    'pf.fix_hint': 'Fix it as suggested first',
+    'pf.badge_hint': 'Notice',
+    'pf.btn_fix': 'Fix as suggested',
+    'pf.btn_detail': 'Show details',
+    'pf.chip_base': 'Base',
+    'pf.chip_canvas': 'Canvas',
+    'pf.chip_window': 'Windows',
+    'pf.chip_whole': 'Single pass over the whole clip',
+    'pf.chip_stream': 'Chunked streaming',
+    'pf.chip_resident': 'Whole block resident',
+    'pf.no_prompt_vid': 'Write the visual and audio description first',
+    'pf.no_prompt_img': 'Write the image prompt first',
+    'pf.swap_missing': 'Character reference image and motion video are not both uploaded',
+    'pf.layer.prompt': 'Prompt',
+    'pf.layer.weights': 'Weights',
+    'pf.layer.params': 'Params',
+    'pf.layer.swap': 'Swap',
 },
 
 
@@ -7678,6 +7736,11 @@ function applyLang(root) {
     el.textContent = T('btn.note', '说明') + (noteTa && noteTa.classList.contains('pv-open') ? ' \u25b4' : ' \u25be');
   });
   if (typeof mpRender === 'function') { try { mpRender(); } catch (e) {} }
+  const pfFix = document.getElementById('pfStripFixBtn');
+  if (pfFix) pfFix.textContent = T('pf.btn_fix', '按建议修正');
+  const pfDetail = document.getElementById('pfStripDetailBtn');
+  if (pfDetail) pfDetail.textContent = T('pf.btn_detail', '查看明细');
+  if (typeof window.__pfRepaint === 'function' && window.__pfPlan) { try { window.__pfRepaint(window.__pfPlan); } catch (e) {} }
   const stageCta = document.getElementById('vidRootBtn');
   if (stageCta) { const ctas = { swap: '开始生成', video: '开始生成', image: '开始生成', assets: '开始生成' }; stageCta.textContent = T('btn.start_generate', '开始生成'); }
 }
@@ -12764,7 +12827,12 @@ function paintVramPlanBar(vp) {
 }
 
 // 冲突族名对应界面上的中文标签
-const LAYER_CN = { prompt: '提示词', weights: '权重', params: '参数', swap: '替换' };
+/* 冲突条目左侧的层级标签：跟着语言走 */
+function layerCn(k){
+  const map = { prompt: 'pf.layer.prompt', weights: 'pf.layer.weights', params: 'pf.layer.params', swap: 'pf.layer.swap' };
+  const zh = { prompt: '提示词', weights: '权重', params: '参数', swap: '替换' };
+  return map[k] ? T(map[k], zh[k]) : '';
+}
 
 // 冲突渲染只有一处：核对弹窗的 preflightConflictRow（左下角那块列表已删，别再长回来）
 
@@ -12868,6 +12936,70 @@ function pfAck(plan) {
   try { localStorage.setItem(PF_ACK_KEY, JSON.stringify(map)); } catch (e) { /* 隐私模式写不进就算了 */ }
 }
 
+/* 后端诊断带 code：静态文案在这里按码翻；带插值的（数字、名字）仍回中文原文，
+   等后端把模板拆成 code + params 再统一。 */
+const DIAG_EN = {
+  'W_SHOT_CHAIN': 'Per-shot chain toggle is not supported by this engine; the storyboard runs one chain for the whole clip',
+  'E_PROMPT_EMPTY': 'Prompt is empty: write at least one line describing the shot',
+  'E_SHOTS_EMPTY': 'No usable shots in the storyboard: each shot needs at least one prompt line',
+  'W_INPAINT_NO_MASK': 'Inpainting without a mask: the engine repaints the whole frame. Paint a mask first if you only want a small change',
+  'W_SHOT_CFG': 'The engine\'s storyboard has a single CFG; per-shot CFG is not supported, so the whole clip uses the page CFG',
+  'E_SECONDS': 'Duration must be greater than 0 seconds',
+  'E_WINDOW_OVERLAP': 'Overlap frames must be fewer than the window length, otherwise the window never advances',
+  'W_NO_MODELS_DIR': 'No model folder configured; submission will be rejected',
+  'W_REF_PROMPT_ALL': 'Every reference image is set to prompt-encoder-only: they only shape prompt understanding, the reference subject or framing will not appear',
+  'E_SWAP_CKPT_MISSING': 'Base checkpoint for this swap engine not found; download the matching Remake base in the model check first',
+  'E_NO_CKPT': 'No usable base model; pick one in Settings first',
+  'W_FIRST_LAST': 'First and last frames together make the engine interpolate between them; long clips tend to look stiff',
+  'E_AUDIO_FILE': 'Custom audio selected but no file given',
+  'W_SWAP_AUDIO_NONE': 'The guiding clip has no audio track; audio mode fell back from \'reuse original\' to \'no audio\'',
+  'E_LORA_TYPE': 'The LoRA stack must be a list',
+  'E_STEPS': 'Sampling steps must be between 4 and 100 (0 = native)',
+  'W_CFG_WINDOW': 'With windows, CFG should be 1.0, otherwise the segments jump',
+  'E_FACEFIX_REMAKE': 'Face fix and Remake are mutually exclusive; pick one',
+  'E_FACEFIX_PINS': 'Face fix cannot be combined with pinned frames, first frame or last frame (--facefix repaints the whole clip)',
+  'E_MASK_NO_CANVAS': 'A mask was given without a base image: inpainting needs --canvas too',
+  'E_DWD_CFG': 'The DWD adapter does not support CFG > 1.0: set CFG back to 1.0 or remove DWD',
+  'W_CFG_NO_NEG': 'CFG is set but there is no negative prompt: the engine pushes CFG back to 1.0 and guidance / slg stop working',
+  'W_WINDOW_REF_MASK': 'Reference masks are not supported when windowing; running without a mask',
+  'W_REFTK_WINDOW': 'With windows, reference tokens can only be \'full\'; fell back automatically',
+  'E_SWAP_NO_REF': 'Swap needs at least one reference: a character reference image or a guiding clip',
+  'W_SWAP_VIGGLE_FIXED': 'Viggle models are fixed to euler / 6 steps / CFG 1.0, no LoRA, reference tokens on \'full\'',
+  'W_SWAP_REFTK_WINDOW': 'With windows on a long clip, reference tokens can only be \'full\'; fell back automatically',
+  'E_WINDOW_REF_CACHE': 'Windowing and reference cache are mutually exclusive; pick one',
+  'E_PINS_REF_CACHE': 'Pinned frames and reference cache are mutually exclusive; pick one',
+  'E_WINDOW_DWD': 'The DWD adapter is not supported when windowing: use a single window or remove DWD',
+};
+const FIX_EN = {
+  'E_SECONDS': 'Set to 5 s',
+  'W_SECONDS_LONG': 'Set to 30 s',
+  'E_STEPS': 'Set to 25 steps',
+  'E_QUANT_INT4_CKPT': 'Quantization to w4a8',
+  'W_WINDOW_SNAP': 'Snap to a valid window',
+  'W_WINDOW_LONGER': 'Fit inside the clip',
+  'W_CFG_WINDOW': 'CFG to 1.0',
+  'E_WINDOW_REF_CACHE': 'Turn off reference cache',
+  'E_PINS_REF_CACHE': 'Turn off reference cache',
+  'E_FACEFIX_REMAKE': 'Turn off face fix',
+  'E_FACEFIX_PINS': 'Turn off face fix',
+  'E_DWD_CFG': 'CFG to 1.0',
+  'E_WINDOW_DWD': 'Switch to a single window',
+  'E_SWAP_PINS_COUNT': 'Fill in from the reference image',
+  'W_SWAP_REFTK_WINDOW': 'Set to full',
+  'E_PRESET_NOT_IMAGE': 'Clear the preset',
+};
+/* 一条诊断的显示文案与修复按钮：英文态优先按 code 取，取不到用后端原文 */
+function diagMsg(c){
+  if (!c) return '';
+  const en = DIAG_EN[String(c.code || '')];
+  return (uiLang === 'en' && en) ? en : (c.message || '');
+}
+function diagFixLabel(c){
+  if (!c) return '';
+  const en = FIX_EN[String(c.code || '')];
+  return (uiLang === 'en' && en) ? en : (c.fix_label || '');
+}
+
 /* 提示带：挂在生成入口上方，随参数实时刷新。
    三类内容都只在这条带上说：阻断（红）、风险（黄）、以及常态的显存口径（绿）。 */
 function paintPreflightStrip(plan) {
@@ -12880,7 +13012,7 @@ function paintPreflightStrip(plan) {
   const errs = all.filter(c => c.severity === 'error');
   const warns = all.filter(c => c.severity === 'warn');
   const vp = (plan && plan.vram_plan) || {};
-  const vramTxt = String(vp.summary || '').trim();
+  const vramTxt = String((uiLang === 'en' && vp.summary_en) ? vp.summary_en : (vp.summary || '')).trim();
 
   strip.classList.remove('hidden');
   strip.classList.toggle('err', !!errs.length);
@@ -12890,22 +13022,22 @@ function paintPreflightStrip(plan) {
   const sub = document.getElementById('pfStripSub');
   const subText = vramTxt;
   if (errs.length) {
-    if (badge) { badge.className = 'badge b-red'; badge.textContent = errs.length + ' 条阻断'; }
-    if (txt) txt.textContent = '存在阻断冲突，无法启动：' + (errs[0].message || '');
+    if (badge) { badge.className = 'badge b-red'; badge.textContent = uiLang === 'en' ? (errs.length + (errs.length > 1 ? ' blockers' : ' blocker')) : (errs.length + ' 条阻断'); }
+    if (txt) txt.textContent = T('pf.blocked_prefix', '存在阻断冲突，无法启动：') + diagMsg(errs[0]);
     if (sub) sub.textContent = subText;          // 第二行常驻显存口径，别让绿信息随报错一起消失
   } else if (warns.length) {
-    if (badge) { badge.className = 'badge b-amber'; badge.textContent = warns.length + ' 条提示'; }
+    if (badge) { badge.className = 'badge b-amber'; badge.textContent = uiLang === 'en' ? (warns.length + (warns.length > 1 ? ' warnings' : ' warning')) : (warns.length + ' 条提示'); }
     if (txt) {
-      txt.textContent = (warns[0].message || '')
-        + (warns.length > 1 ? '（另 ' + (warns.length - 1) + ' 条）' : '');
+      txt.textContent = diagMsg(warns[0])
+        + (warns.length > 1 ? (uiLang === 'en' ? ' · ' + (warns.length - 1) + ' more' : '（另 ' + (warns.length - 1) + ' 条）') : '');
     }
     if (sub) sub.textContent = subText;
   } else {
-    if (badge) { badge.className = 'badge b-green'; badge.textContent = '就绪'; }
-    if (txt) txt.textContent = (vramTxt || '硬件就绪');
+    if (badge) { badge.className = 'badge b-green'; badge.textContent = T('status.ready', '就绪'); }
+    if (txt) txt.textContent = (vramTxt || T('pf.hw_ready', '硬件就绪'));
     if (sub) {
       sub.textContent = infos.length
-        ? '另有 ' + infos.length + ' 条说明：主模型 / 量化按模型体检自动匹配'
+        ? T('pf.more_infos_a', '另有 ') + infos.length + T('pf.more_infos_b', ' 条说明：主模型 / 量化按模型体检自动匹配')
         : '';
     }
   }
@@ -12919,7 +13051,7 @@ async function preflightFixAllFromStrip() {
   const patches = pendingFixPatches(lastPreviewPlan?.conflicts);
   if (!patches.length) return;
   patches.forEach(p => applyFixPatch(p));
-  appToast('已按建议修正 ' + patches.length + ' 处');
+  appToast(uiLang === 'en' ? ('Fixed ' + patches.length + ' item(s) as suggested') : ('已按建议修正 ' + patches.length + ' 处'));
 }
 
 /* 「查看明细」：只做核对与修正，不给提交出口 */
@@ -12931,26 +13063,26 @@ function openPreflightDetail() {
 // 弹窗顶部那句结论：错误优先，其次风险，最后才是全通过
 function preflightHeadline(plan) {
   if (plan.has_errors) {
-    return { title: '开跑前核对：存在阻断冲突',
-             sub: '以下冲突会导致引擎报错、画质异常或明显降速，请先按建议改一遍再启动。' };
+    return { title: T('pf.head_err_t', '开跑前核对：存在阻断冲突'),
+             sub: T('pf.head_err_s', '以下冲突会导致引擎报错、画质异常或明显降速，请先按建议改一遍再启动。') };
   }
   if (plan.has_warnings) {
-    return { title: '开跑前核对：发现风险提示',
-             sub: '没有阻断级错误，但存在性能或显存风险，可按建议改一遍或确认后照常开跑。' };
+    return { title: T('pf.head_warn_t', '开跑前核对：发现风险提示'),
+             sub: T('pf.head_warn_s', '没有阻断级错误，但存在性能或显存风险，可按建议改一遍或确认后照常开跑。') };
   }
-  return { title: '参数核对通过，可立即开跑',
-           sub: '显存余量、帧数合法性、权重完整性均通过' };
+  return { title: T('pf.head_ok_t', '参数核对通过，可立即开跑'),
+           sub: T('pf.head_ok_s', '显存余量、帧数合法性、权重完整性均通过') };
 }
 
 // 顶部小标签条：多卡、底座、LoRA、画布、分窗、显存策略
 function preflightChips(eff) {
   const out = [];
   if (eff.gpu_count > 1 || eff.gpu_device > 0) out.push(`GPU #${eff.gpu_device}`);
-  out.push(`底座: ${eff.checkpoint || 'auto'}`);
+  out.push(`${T('pf.chip_base', '底座')}: ${eff.checkpoint || 'auto'}`);
   out.push(`LoRA: ${eff.lora_display || eff.lora || 'none'}`);
-  out.push(`画布: ${eff.size || '-'} · ${eff.frames || 1}f`);
-  out.push(eff.use_window ? `分窗: ${eff.actual_windows || 2}窗 (${eff.window_frames}/${eff.window_overlap}f)` : '单次整段生成');
-  out.push(eff.vram_budget ? `按块流式: ${eff.vram_budget}` : '全块常驻');
+  out.push(`${T('pf.chip_canvas', '画布')}: ${eff.size || '-'} · ${eff.frames || 1}f`);
+  out.push(eff.use_window ? `${T('pf.chip_window', '分窗')}: ${eff.actual_windows || 2}${uiLang === 'en' ? ' win' : '窗'} (${eff.window_frames}/${eff.window_overlap}f)` : T('pf.chip_whole', '单次整段生成'));
+  out.push(eff.vram_budget ? `${T('pf.chip_stream', '按块流式')}: ${eff.vram_budget}` : T('pf.chip_resident', '全块常驻'));
   return out;
 }
 
@@ -12960,8 +13092,8 @@ function preflightConflictRow(c, idx) {
   const icon = '';
   const fixable = c.fix_label && c.fix_patch && Object.keys(c.fix_patch).length > 0;
   return `<div class="conflict-item ${cls}">
-        <div class="conflict-msg"><span class="layer-tag mono">${esc(LAYER_CN[c.layer] || '参数')}</span><span>${icon} ${esc(c.message)}</span></div>
-        ${fixable ? `<button class="btn btn-sm" onclick="preflightFixOne(${idx})">${esc(c.fix_label)}</button>` : ''}
+        <div class="conflict-msg"><span class="layer-tag mono">${esc(layerCn(c.layer) || T('pf.layer.params', '参数'))}</span><span>${icon} ${esc(diagMsg(c))}</span></div>
+        ${fixable ? `<button class="btn btn-sm" onclick="preflightFixOne(${idx})">${esc(diagFixLabel(c))}</button>` : ''}
       </div>`;
 }
 
@@ -12978,20 +13110,20 @@ function openPreflightModal(plan, opts = {}) {
 
   const listEl = document.getElementById('preListBox');
   if (!conflicts.length) {
-    listEl.innerHTML = `<div class="conflict-item info"><div class="conflict-msg"><span class="layer-tag mono">OK</span><span>参数无冲突，实时显存校验通过。</span></div></div>`;
+    listEl.innerHTML = `<div class="conflict-item info"><div class="conflict-msg"><span class="layer-tag mono">OK</span><span>${esc(T('pf.no_conflict', '参数无冲突，实时显存校验通过。'))}</span></div></div>`;
   } else {
     listEl.innerHTML = conflicts.map(preflightConflictRow).join('');
   }
 
   document.getElementById('preVramBar').className = 'oom-bar' + (vp.level === 'err' ? ' err' : (vp.level === 'warn' ? ' warn' : ''));
-  document.getElementById('preVramTxt').textContent = vp.summary || '硬件就绪';
+  document.getElementById('preVramTxt').textContent = ((uiLang === 'en' && vp.summary_en) ? vp.summary_en : (vp.summary || T('pf.hw_ready', '硬件就绪')));
 
   const canFix = pendingFixPatches(conflicts).length > 0;
   document.getElementById('preBtnFixAllBtn').classList.toggle('hidden', !canFix);
   const btnProceed = document.getElementById('preBtnProceedBtn');
   // 阻断冲突不提供继续运行入口；明细模式同样只用于核对与修正
   btnProceed.classList.toggle('hidden', !!(plan.has_errors || opts.detail));
-  btnProceed.textContent = '确认提示并开跑';
+  btnProceed.textContent = T('pf.proceed', '确认提示并开跑');
 
   openModal('preModalBox');
 }
@@ -13033,9 +13165,9 @@ function confirmPreflightRun() {
 
 async function submitGeneration(skipWarningConfirm = false) {
   try {
-    if (task === 'swap' && (!state.swap.rolePath || !state.swap.vidPath)) return appToast('角色参考图未上传与原动作视频');
-    if (task === 'video' && !state.video.prompt.trim()) return appToast('请先填写画面与声音描述');
-    if (task === 'image' && !state.image.prompt.trim()) return appToast('请先填写出图提示词');
+    if (task === 'swap' && (!state.swap.rolePath || !state.swap.vidPath)) return appToast(T('pf.swap_missing', '角色参考图未上传与原动作视频'));
+    if (task === 'video' && !state.video.prompt.trim()) return appToast(T('pf.no_prompt_vid', '请先填写画面与声音描述'));
+    if (task === 'image' && !state.image.prompt.trim()) return appToast(T('pf.no_prompt_img', '请先填写出图提示词'));
 
     // 每次开跑前都现算一遍参数与显存：有阻断或风险先摊开给用户看
     const pre = await apiJson('/api/preview-cmd', {
@@ -13048,7 +13180,7 @@ async function submitGeneration(skipWarningConfirm = false) {
     if (pre.has_errors) {
       if (pfMode() === 'never') {
         const first = (pre.conflicts || []).find(c => c && c.severity === 'error');
-        return appToast('存在阻断冲突，无法启动：' + (first ? first.message : '请先按建议修正'));
+        return appToast(T('pf.blocked_prefix', '存在阻断冲突，无法启动：') + (first ? diagMsg(first) : T('pf.fix_hint', '请先按建议修正')));
       }
       openPreflightModal(pre);
       return;
@@ -15544,8 +15676,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.40"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.40" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.41"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.41" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -16910,13 +17042,13 @@ qcRefresh();
         pf.id = 'pfStrip';
         pf.className = 'pf-strip hidden';
         pf.innerHTML = '<div class="pf-strip-main">' +
-          '<span class="badge b-amber" id="pfStripBadge">提示</span>' +
+          '<span class="badge b-amber" id="pfStripBadge">' + T('pf.badge_hint', '提示') + '</span>' +
           '<div class="pf-strip-col">' +
           '<span class="pf-strip-txt" id="pfStripTxt"></span>' +
           '<span class="pf-strip-sub" id="pfStripSub"></span></div></div>' +
           '<div class="pf-strip-act">' +
-          '<button class="btn btn-sm" id="pfStripFixBtn" onclick="preflightFixAllFromStrip()">按建议修正</button>' +
-          '<button class="btn btn-sm" onclick="openPreflightDetail()">查看明细</button></div>';
+          '<button class="btn btn-sm" id="pfStripFixBtn" onclick="preflightFixAllFromStrip()">' + T('pf.btn_fix', '按建议修正') + '</button>' +
+          '<button class="btn btn-sm" id="pfStripDetailBtn" onclick="openPreflightDetail()">' + T('pf.btn_detail', '查看明细') + '</button></div>';
         (sec.querySelector('.pv-pf-host') || head.parentNode).appendChild(pf);
         if (window.__pfPlan && typeof window.__pfRepaint === 'function') window.__pfRepaint(window.__pfPlan);
       }

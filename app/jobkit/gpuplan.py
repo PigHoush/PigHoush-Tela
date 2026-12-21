@@ -307,6 +307,8 @@ def commit_need_gb(precision: str, text_quant: str = "auto") -> float:
 
 
 _MODE_CN = {"low": "余量最宽", "recommended": "按推荐", "high": "余量最紧", "custom": "手动自定义"}
+# 同一句摘要的英文版：中文版留着给日志与接口兜底，页面按语言自己取
+_MODE_CN_EN = {"low": "widest headroom", "recommended": "recommended", "high": "tightest headroom", "custom": "manual custom"}
 
 
 def judge(
@@ -414,6 +416,7 @@ def judge(
     commit_tight = bool(avail_commit > 0 and avail_commit < need_commit)
 
     mode_cn = _MODE_CN.get(bmode, "按推荐")
+    mode_en = _MODE_CN_EN.get(bmode, "recommended")
     size = f"{width}x{height}"
     mp_sec = round(mp * dur, 2) if not is_image else round(mp, 2)
 
@@ -421,53 +424,81 @@ def judge(
         level = "err"
         summary = (f"提交内存偏紧：当前可用提交 {avail_commit} GB（预计需 ~{need_commit:.0f} GB），"
                    f"建议在设置开启 text=int4 或调大虚拟内存。")
+        summary_en = (f"Commit memory is tight: {avail_commit} GB available (about {need_commit:.0f} GB needed). "
+                      f"Turn on text=int4 in Settings or raise the page file.")
     elif floor_tight:
         level = "warn"
         summary = (f"流式预算偏紧：当前安全线 ({mode_cn}) = {flag}，但本任务全流式底噪约 ~{floor}G"
                    f"（建议降分辨率档位、调高安全线或用 || 分段）。")
+        summary_en = (f"Streaming budget is tight: current safety line ({mode_en}) = {flag}, "
+                      f"but this job's streaming floor is about {floor}G. "
+                      f"Lower the resolution tier, raise the safety line, or split with || .")
     elif custom_near_ceiling:
         level = "warn"
         summary = (f"自定义安全线偏高：已设定 --vram-budget {flag}"
                    f"（接近 {card_gb:.0f}G 物理上限，若开浏览器等可能触碰共享内存）。")
+        summary_en = (f"Custom safety line is high: --vram-budget {flag} is close to the "
+                      f"{card_gb:.0f}G physical limit, so a browser or similar can push into shared memory.")
     elif not is_image and not is_swap and auto_windowed:
         level = "ok"
         note = f" + 按块流式 --vram-budget {flag}({mode_cn})" if flag else ""
+        note_en = f" + chunked streaming --vram-budget {flag} ({mode_en})" if flag else ""
         summary = (f"按 || 提示词自动分窗：检测到 {beats} 段剧情，对齐 {windows} 窗"
                    f"（每窗 {wf}f≈{wf / float(fps or 24):.1f}s，重叠 {wo}f）{note}。")
+        summary_en = (f"Auto windowed from the || prompt beats: {beats} beats aligned to {windows} windows "
+                      f"({wf}f ≈ {wf / float(fps or 24):.1f}s each, {wo}f overlap){note_en}.")
     elif anti_wddm:
         if not use_window and not is_swap and dur <= 22.0:
             level = "ok"
             summary = (f"单次整段直出 + 按块流式护航：预计峰值 ~{active}G，"
                        f"已按「{mode_cn}」注入 --vram-budget {flag}（不分窗、剧情不重复）。")
+            summary_en = (f"Single pass over the whole clip with chunked streaming: peak about {active}G, "
+                          f"--vram-budget {flag} injected in {mode_en} mode (no windows, no repeated beats).")
         elif use_window:
             level = "warn"
             summary = (f"防击穿流式保护：单窗峰值约 {active}G > 安全显存 {safe}G，"
                        f"已启用滑窗 ({wf}/{wo}帧·{windows}窗) + --vram-budget {flag}。")
+            summary_en = (f"OOM protection: one window peaks at about {active}G, above the {safe}G safe line, "
+                          f"so windows are on ({wf}/{wo} frames, {windows} windows) with --vram-budget {flag}.")
         else:
             level = "warn"
             summary = (f"防击穿流式保护：单次直出峰值约 {active}G > 安全显存 {safe}G，"
                        f"已按「{mode_cn}」注入 --vram-budget {flag}。")
+            summary_en = (f"OOM protection: a single pass peaks at about {active}G, above the {safe}G safe line, "
+                          f"so --vram-budget {flag} is injected in {mode_en} mode.")
     elif auto_windowed:
         level = "warn"
         summary = (f"长片自动滑窗：{mp:.2f}MP × {dur:.1f}s 单次预计 {single_pass}G，"
                    f"已自动启用滑窗 ({wf}/{wo}帧·{windows}窗)，单窗约 {window_pass}G。")
+        summary_en = (f"Long clip, auto windowed: {mp:.2f}MP × {dur:.1f}s would take {single_pass}G in one pass, "
+                      f"so windows are on ({wf}/{wo} frames, {windows} windows), about {window_pass}G per window.")
     elif flag:
         level = "ok"
         mode_lbl = (f"{mp:.1f}MP 单帧" if is_image
                     else (f"手动滑窗 ({windows}窗)" if use_window else "单次整段直出"))
+        mode_lbl_en = (f"single {mp:.1f}MP frame" if is_image
+                       else (f"manual windows ({windows})" if use_window else "single pass over the whole clip"))
         preload = " + 按需卸载编解码" if (vram_policy == "low_vram" or (0 < card_gb <= 13.5)) else ""
+        preload_en = " + codecs unloaded on demand" if (vram_policy == "low_vram" or (0 < card_gb <= 13.5)) else ""
         summary = (f"按块流式护航 ({mode_cn})：{card_gb:.0f}G 显存 · 预算 {flag}{preload}"
                    f" · 提交 {avail_commit}G · {mode_lbl}。")
+        summary_en = (f"Chunked streaming ({mode_en}): {card_gb:.0f}G VRAM · budget {flag}{preload_en}"
+                      f" · commit {avail_commit}G · {mode_lbl_en}.")
     else:
         level = "ok"
         mode_lbl = (f"{mp:.1f}MP 单帧直出" if is_image
                     else (f"手动滑窗 ({windows}窗)" if use_window else "单次整段直出"))
+        mode_lbl_en = (f"single {mp:.1f}MP frame" if is_image
+                       else (f"manual windows ({windows})" if use_window else "single pass over the whole clip"))
         summary = (f"显存充裕 · {card_gb}G 显存 (安全可用 ~{safe}G · 预计峰值 ~{active}G)"
                    f" · 提交 {avail_commit}G · {mode_lbl}")
+        summary_en = (f"Plenty of VRAM · {card_gb}G card (about {safe}G safely usable · peak about {active}G)"
+                      f" · commit {avail_commit}G · {mode_lbl_en}")
 
     return {
         "level": level,
         "summary": summary,
+        "summary_en": summary_en,
         "budget": flag or "auto",
         "size": size,
         "frames": int(frames or 1),
