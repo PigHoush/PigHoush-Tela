@@ -14,6 +14,41 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.35 · 2026-12-21
+
+i18n Phase 3b：下拉选项、占位符、aria-label 接上双语（并补出属性类机制）。
+
+### 现象
+
+3a 之后正文标签已英文，但下拉框里仍是 `跟随底座判定 / 不使用 DWD / 按模型体检自动匹配 / 无`，输入框提示仍是 `写外观，或点 AI 识别 / 单人镜头不用填`。
+
+### 根因
+
+两个独立问题：
+
+1. `<option>` 元素不在 3a 的映射里（分类时就归到 3b），没有 key。
+2. `applyLang()` 只处理 `data-i18n`（`textContent`）与 `data-i18n-html`（`innerHTML`），**改不到 `placeholder` / `aria-label` / `title` 这类属性**——之前给这些控件挂 `data-i18n` 是静默无效的。
+
+### 改法
+
+1. `applyLang()` 增加属性通道：`data-i18n-ph → placeholder`、`data-i18n-al → aria-label`、`data-i18n-tt → title`，写法与文本通道一致（首次把原值存进 `*-zh` 作兜底，之后按当前语言回填）。`title` 通道本轮先建好，接线留给 3c。
+2. 3b 映射 138 条唯一文本，前缀 `optv.*`（下拉值）与 `ph.*`（占位符）。带拉丁前缀的选项保留原文、只译括号里的说明，例如 `auto（有卡走显卡·无卡回落)` → `auto (GPU when present, otherwise fall back)`；`liteca（≥10 步确定性 ODE，提速 1.7–1.8×）` → `liteca (deterministic ODE at ≥10 steps, 1.7–1.8× faster)`。
+3. 接线：`<option>` 132 处挂 `data-i18n`；`placeholder` 32 处挂 `data-i18n-ph`；`aria-label` 14 处挂 `data-i18n-al`。词表 286 → 424。
+
+### 验证
+
+- JS 语法闸：把 9 个内联 `<script>` 逐块抽出来跑 `node --check`，0 失败（这是 0.15.34 踩过裸引号坑之后新增的闸，比看截图可靠）。
+- 英文态截图（`i18n5_video_en / i18n5_swap_en`）：`Follow the base`、`auto (int8 by default)`、`int8 (recommended default)`、`auto` 等下拉值已生效；输入框提示改英文。
+- `pytest` 462 通过、`ruff` 全过。
+
+### 回滚
+
+`_backup/2026-12-21-01534-i18n3b/index.html`（0.15.34 状态）。
+
+### 遗留
+
+选项里还剩 `按模型体检自动匹配 / 随底座自动配 / 不使用 DWD / 无 / Qwen3-VL 32B INT8（默认）` 这类中文——它们**不是静态 HTML**，是 `renderGpuOptions()` / LoRA 选项等 JS 函数拼进 `innerHTML` 的，静态挂 `data-i18n` 无论怎么挂都不生效，必须在拼字符串时走 `T()`，属 3c。
+
 ## 0.15.34 · 2026-12-21
 
 i18n Phase 3a：主页正文的分节标题、字段名、按钮全部接上双语。

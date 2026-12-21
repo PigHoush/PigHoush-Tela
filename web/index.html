@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.34" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.34" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.35" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.35" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3216,7 +3216,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.34</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.35</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3384,9 +3384,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidDitQuantSel"
     onchange="markProCustom();schedulePreview()"
     class="mv-grow">
-                  <option value="auto">跟随底座判定</option>
-                  <option value="nvfp4">nvfp4（50 系）</option>
-                  <option value="nvfp4a8">nvfp4a8 · 8 位激活</option>
+                  <option value="auto" data-i18n="optv.follow_base">跟随底座判定</option>
+                  <option value="nvfp4" data-i18n="optv.nvfp4_fw">nvfp4（50 系）</option>
+                  <option value="nvfp4a8" data-i18n="optv.nvfp4a8">nvfp4a8 · 8 位激活</option>
                   <option value="w4a8">w4a8（INT4）</option>
                   <option value="int8">int8</option>
                   <option value="bf16">bf16</option>
@@ -3395,7 +3395,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidAttnQuantSel"
     onchange="markProCustom();schedulePreview()"
     class="mv-dup-narrow">
-                  <option value="auto">Attn（自动）</option>
+                  <option value="auto" data-i18n="optv.attn_auto">Attn（自动）</option>
                   <option value="fp8">attn=fp8</option>
                   <option value="int8">attn=int8</option>
                 </select>
@@ -3469,9 +3469,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="mv-field">
                 <div class="mv-lab" data-i18n="fld.lora_mode">LoRA 挂载模式</div>
                 <select id="vidLoraModeSel" onchange="markProCustom();schedulePreview()">
-                  <option value="auto">auto（自动）</option>
-                  <option value="branch">branch（低比特）</option>
-                  <option value="fold">fold（INT8 融合）</option>
+                  <option value="auto" data-i18n="optv.auto_auto">auto（自动）</option>
+                  <option value="branch" data-i18n="optv.branch">branch（低比特）</option>
+                  <option value="fold" data-i18n="optv.fold">fold（INT8 融合）</option>
                 </select>
               </div>
               <div class="mv-field">
@@ -3481,9 +3481,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="mv-field">
                 <div class="mv-lab" data-i18n="fld.vae_enc">VAE 编码（enc）</div>
                 <select id="vidVaeEncSel" onchange="schedulePreview()">
-                  <option value="auto">auto（默认 int8）</option>
-                  <option value="int8">int8（视频编解码 VAE 编码）</option>
-                  <option value="fp16">fp16（视频编解码 VAE 编码）</option>
+                  <option value="auto" data-i18n="optv.auto_int8">auto（默认 int8）</option>
+                  <option value="int8" data-i18n="optv.vae_int8">int8（视频编解码 VAE 编码）</option>
+                  <option value="fp16" data-i18n="optv.vae_fp16">fp16（视频编解码 VAE 编码）</option>
                 </select>
               </div>
               <div class="mv-field">
@@ -3492,8 +3492,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidVaeDecSel"
     title="成片解码精度"
     onchange="schedulePreview()">
-                  <option value="int8">int8（默认推荐）</option>
-                  <option value="int4">int4（仅 30 系省显存）</option>
+                  <option value="int8" data-i18n="optv.int8_default">int8（默认推荐）</option>
+                  <option value="int4" data-i18n="optv.int4">int4（仅 30 系省显存）</option>
                 </select>
               </div>
             </div>
@@ -3515,7 +3515,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidControlnetSel"
     list="cnPatchList"
     placeholder="补丁名:0.8:0:1"
-    oninput="syncControlOpts()"/>
+    oninput="syncControlOpts()"/ data-i18n-ph="ph.patch_spec">
                   <datalist id="cnPatchList"></datalist>
                   <div class="mv-dup">
                     <button class="btn btn-sm" type="button" onclick="pickFile('vidControl')" data-i18n="sec.control_media">控制媒体</button>
@@ -3526,7 +3526,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 <div class="mv-field">
                   <div class="mv-lab">steering 向量（--dial，可多条）</div>
                   <div class="mv-dup">
-                    <input class="in sm mono mv-grow" id="vidDialInp" list="dialNameList" placeholder="名字:强度[:hold]" aria-label="steering 向量"/>
+                    <input class="in sm mono mv-grow" id="vidDialInp" list="dialNameList" placeholder="名字:强度[:hold]" aria-label="steering 向量"/ data-i18n-ph="ph.lora_spec" data-i18n-al="optv.steering">
                     <datalist id="dialNameList"></datalist>
                     <button class="btn btn-sm" type="button" onclick="addDial()" data-i18n="btn.add_one">加一条</button>
                   </div>
@@ -3613,7 +3613,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="mono"
     id="vidRefWinInp"
     placeholder="例如 1=0-3; 3=5"
-    oninput="updateCli()"/>
+    oninput="updateCli()"/ data-i18n-ph="ph.plan_example">
                   <div class="sub sv-tip">按槽位号写，<code class="mono">1=0-3</code> 表示 Picture 1 只在第 0–3 窗生效；多个用分号隔开；留空即全段生效。窗号从 0 数起。</div>
                 </div>
                 <div class="sv-f">
@@ -3623,7 +3623,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="mono"
     id="vidAudioSpanInp"
     placeholder="例如 12.5-18"
-    oninput="updateCli()"/>
+    oninput="updateCli()"/ data-i18n-ph="ph.seg_len_example">
                   <div class="sub sv-tip">单位秒，只切音频、不改画面时长；留空即整条。需音频轨模式选「自定义音频」才生效。</div>
                 </div>
                 <div class="sv-f">
@@ -3633,7 +3633,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="mono"
     id="vidRefSizeInp"
     placeholder="例如 0.92mp 或 768x1344"
-    oninput="updateCli()"/>
+    oninput="updateCli()"/ data-i18n-ph="ph.size_example">
                   <div class="sub sv-tip">参考图先缩到这个像素档再送进模型：多图参考吃显存就往下调，画面要细就往上抬；留空即引擎默认。</div>
                 </div>
                 <div class="sv-f">
@@ -3643,7 +3643,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="mono"
     id="vidRefPromptInp"
     placeholder="例如 2 或 1,3"
-    oninput="updateCli()"/>
+    oninput="updateCli()"/ data-i18n-ph="ph.segs_example">
                   <div class="sub sv-tip">写槽位号：这几张只喂提示词编码器、不落 VAE latent，省显存，也不会把参考内容画进画面；留空即全部照常进画面。</div>
                 </div>
               </div>
@@ -3710,8 +3710,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="sv-f">
                 <div class="lbl">面部修复 (--facefix)</div>
                 <select id="vidFacefixSel" onchange="updateCli()">
-                  <option value="off" selected>关</option>
-                  <option value="on">开</option>
+                  <option value="off" selected data-i18n="optv.off_zh">关</option>
+                  <option value="on" data-i18n="optv.on_zh">开</option>
                 </select>
               </div>
             </div>
@@ -3742,7 +3742,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     max="256"
     step="1"
     placeholder="留空不加"
-    oninput="updateCli()"/>
+    oninput="updateCli()"/ data-i18n-ph="ph.blank_none">
               </div>
             </div>
             <div class="hint sv-mt6">上面三项会按顺序拼到 <span class="mono">--mask</span> 后面，文件名不用改。</div>
@@ -3792,7 +3792,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     type="text"
     id="vidNegInp"
     placeholder="负面词可以这么写：blurry, distorted face, low quality"
-    oninput="syncGuideHints();updateCli()"/>
+    oninput="syncGuideHints();updateCli()"/ data-i18n-ph="ph.negative_hint">
           </div>
 
           <!-- 音频：生成 / 继承原声 / 外部音轨 / 静音，选外部音轨才出上传按钮 -->
@@ -3800,10 +3800,10 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div>
               <div class="lbl" data-i18n="fld.audio_mode">音频轨模式</div>
               <select onchange="syncVidField('audio', this.value)" id="vidAudioSel">
-                <option value="generate" selected>AI 生成 · 32kHz 立体声</option>
-                <option value="forced">沿用参考视频原声</option>
-                <option value="custom_file">用使用外部音轨作为驱动</option>
-                <option value="none">静音输出</option>
+                <option value="generate" selected data-i18n="optv.audio_gen">AI 生成 · 32kHz 立体声</option>
+                <option value="forced" data-i18n="optv.audio_from_ref">沿用参考视频原声</option>
+                <option value="custom_file" data-i18n="optv.audio_external_drive">用使用外部音轨作为驱动</option>
+                <option value="none" data-i18n="optv.mute_output">静音输出</option>
               </select>
               <div class="sub">挂了参考音频槽（1→3 条）时这一项固定按 generate 发；要整段外部原声就走右边那个上传槽</div>
             </div>
@@ -3840,7 +3840,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <div class="ast-card">
           <h4 data-i18n="sec.asset_lib_global">资产库 · 全局一层</h4>
           <div class="ast-side">
-            <input id="astQ" class="ast-input" placeholder="搜名字 / 标签 / id" oninput="phAssetsFilter()">
+            <input id="astQ" class="ast-input" placeholder="搜名字 / 标签 / id" oninput="phAssetsFilter()" data-i18n-ph="ph.search_assets">
             <div class="ast-seg" id="astKindSeg">
               <button type="button" class="on" data-k="" onclick="phAssetsKind('')" data-i18n="opt.all">全部</button>
               <button type="button" data-k="char" onclick="phAssetsKind('char')" data-i18n="sec.person">人物</button>
@@ -3887,14 +3887,14 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <p class="sw-pick-note" style="margin:8px 0 0">把参考素材预编译成 .safetensors，用时装 --refmod。展开后可编译、看列表、删；编译完在视频页/角色替换页/生图页的 RefMod 挂载里勾选使用。</p>
             <div class="ast-rm-body">
               <div class="ast-rm-form">
-                <input id="astRmName" class="ast-input" placeholder="模块名，例如 hero_v1">
+                <input id="astRmName" class="ast-input" placeholder="模块名，例如 hero_v1" data-i18n-ph="ph.module_name">
                 <div class="ast-rm-pair">
                   <select id="astRmConcept" class="ast-input">
-                    <option value="character" selected>character 角色</option>
-                    <option value="object">object 物体</option>
-                    <option value="scene">scene 场景</option>
-                    <option value="motion">motion 动作</option>
-                    <option value="audio">audio 音频</option>
+                    <option value="character" selected data-i18n="optv.mode_character">character 角色</option>
+                    <option value="object" data-i18n="optv.mode_object">object 物体</option>
+                    <option value="scene" data-i18n="optv.mode_scene">scene 场景</option>
+                    <option value="motion" data-i18n="optv.mode_motion">motion 动作</option>
+                    <option value="audio" data-i18n="optv.mode_audio">audio 音频</option>
                   </select>
                   <select id="astRmDtype" class="ast-input">
                     <option value="bf16" selected>bf16</option>
@@ -3902,7 +3902,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                     <option value="f32">f32</option>
                   </select>
                 </div>
-                <input id="astRmDesc" class="ast-input" placeholder="描述，例如 红披风女将，短发">
+                <input id="astRmDesc" class="ast-input" placeholder="描述，例如 红披风女将，短发" data-i18n-ph="ph.person_desc">
                 <div class="ast-rm-acts">
                   <button type="button" class="ast-btn" onclick="pickFile('refmodItems')" data-i18n="sec.pick_material">挑选素材</button>
                   <button type="button" class="ast-btn" onclick="window.__refmodItems=[];renderRefModItems()" data-i18n="btn.clear_material">清空素材</button>
@@ -3941,9 +3941,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <div class="sw-field">
             <div class="lbl" data-i18n="sec.swap_engine">角色替换引擎</div>
             <select id="swpEngineSel" onchange="onSwapEngineChange()">
-              <option value="ref2va">参考切片 · 角色图对齐原片（可挂 LoRA）</option>
-              <option value="viggle_swap">重制换人 · 6 步固定档（Remake swap 底座 11.78G）</option>
-              <option value="viggle_edit">重制改戏 · 6 步固定档（Remake edit 底座 11.78G）</option>
+              <option value="ref2va" data-i18n="optv.swap_slice">参考切片 · 角色图对齐原片（可挂 LoRA）</option>
+              <option value="viggle_swap" data-i18n="optv.remake_swap">重制换人 · 6 步固定档（Remake swap 底座 11.78G）</option>
+              <option value="viggle_edit" data-i18n="optv.remake_edit">重制改戏 · 6 步固定档（Remake edit 底座 11.78G）</option>
             </select>
             <div class="field-hint" id="swpEngineHintBox">参考系底座：角色图与原片都走参考通道，可挂角色 LoRA；步数自填（快速档 4–6 步），分窗与参考缓存可调。</div>
           </div>
@@ -3987,9 +3987,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <!-- 量化档位：auto 跟随底座判定，其余为强制项 -->
               <select id="swpDitQuantSel"
                       onchange="schedulePreview()">
-                <option value="auto">跟随底座判定</option>
-                <option value="nvfp4">nvfp4 · 50 系</option>
-                <option value="nvfp4a8">nvfp4a8 · 8 位激活</option>
+                <option value="auto" data-i18n="optv.follow_base">跟随底座判定</option>
+                <option value="nvfp4" data-i18n="optv.nvfp4">nvfp4 · 50 系</option>
+                <option value="nvfp4a8" data-i18n="optv.nvfp4a8">nvfp4a8 · 8 位激活</option>
                 <option value="w4a8">w4a8 · INT4</option>
                 <option value="int8">int8</option>
               </select>
@@ -4003,9 +4003,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <!-- 参考图 token 裁剪：codec 提速、pcrg 动态，改动要重跑防呆 -->
               <select id="swpRefTokensSel"
                       onchange="enforceManualFoolproofing();schedulePreview()">
-                <option value="full">full · 完整参考</option>
-                <option value="codec">codec · 提速 1.8×</option>
-                <option value="pcrg">pcrg · 动态裁剪</option>
+                <option value="full" data-i18n="optv.ref_full">full · 完整参考</option>
+                <option value="codec" data-i18n="optv.codec_speed">codec · 提速 1.8×</option>
+                <option value="pcrg" data-i18n="optv.pcrg">pcrg · 动态裁剪</option>
               </select>
               <div class="field-hint hidden" id="swpRefTokHintBox"></div>
             </div>
@@ -4016,8 +4016,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="swpRefCacheSel"
     onchange="schedulePreview()"
     title="角色替换时角色图/原视频固定可缓存其编码结果；tela 0.4.9+ 的 DnA 档约 1.45× 加速">
-              <option value="off" selected>off (关闭)</option>
-              <option value="dna">dna (DnA 缓存)</option>
+              <option value="off" selected data-i18n="optv.off_ascii">off (关闭)</option>
+              <option value="dna" data-i18n="optv.dna_cache">dna (DnA 缓存)</option>
               <option value="dna:4">dna:4 (4 步)</option>
               <option value="dna:8">dna:8 (8 步)</option>
               <option value="dna:16">dna:16 (16 步)</option>
@@ -4067,7 +4067,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     type="text"
     id="pSwapPins"
     placeholder="如 12,184 或 none,0（项数必须=参考图张数）"
-    oninput="schedulePreview()"/>
+    oninput="schedulePreview()"/ data-i18n-ph="ph.ref_trim_spec">
               <div class="field-hint">每张参考图一个 0-based 帧号，none = 该图不锚定；留空 = 三视图自由角色替换。</div>
             </div>
             <div class="sw-field">
@@ -4091,7 +4091,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     type="text"
     id="swpTargetInp"
     placeholder="单人镜头不用填"
-    oninput="syncSwapField('target', this.value)"/>
+    oninput="syncSwapField('target', this.value)"/ data-i18n-ph="ph.camera_note">
             </div>
             <div class="sw-field">
               <div class="lbl"><span data-i18n="fld.new_identity">新角色特征 </span><button class="btn btn-sm btn-blue sw-lbl-btn" onclick="aiAnalyzeSwap('role', this)" data-i18n="btn.ai_detect">AI 识别</button></div>
@@ -4099,23 +4099,23 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     type="text"
     id="swpRoleDescInp"
     placeholder="写外观，或点 AI 识别"
-    oninput="syncSwapField('role', this.value)"/>
+    oninput="syncSwapField('role', this.value)"/ data-i18n-ph="ph.swap_prompt">
             </div>
           </div>
           <div class="sw-pair">
             <div class="sw-field">
               <div class="lbl" data-i18n="fld.character_type">角色类型</div>
               <select id="swpCharTypeSel" onchange="setSwapCharType(this.value)">
-                <option value="realistic">真人写实</option>
+                <option value="realistic" data-i18n="optv.style_real">真人写实</option>
                 <option value="cartoon_3d">3D 卡通 / Q 版（精细度自动提高）</option>
-                <option value="anime">二次元动漫</option>
+                <option value="anime" data-i18n="optv.style_anime">二次元动漫</option>
               </select>
             </div>
             <div class="sw-field">
               <div class="lbl" data-i18n="fld.instr_structure">指令结构</div>
               <select id="swpStyleSel" onchange="updateSwapCustomPreview()">
-                <option value="concise">简洁单句（推荐）</option>
-                <option value="h3_6section">H3 六段式（强锁结构）</option>
+                <option value="concise" data-i18n="optv.short_sentence">简洁单句（推荐）</option>
+                <option value="h3_6section" data-i18n="optv.h3_six">H3 六段式（强锁结构）</option>
               </select>
             </div>
           </div>
@@ -4378,7 +4378,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     max="600"
     step="0.1"
     placeholder="如 2.5 / 27"
-    oninput="onSecInput('p', this.value)"/>
+    oninput="onSecInput('p', this.value)"/ data-i18n-ph="ph.two_values">
               <button
     class="btn btn-sm"
     type="button"
@@ -4426,9 +4426,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="vp-field">
                 <div class="lbl" data-i18n="fld.need_split">要不要拆段</div>
                 <select id="vidWinModeSel" onchange="onWinModeChange('vid')">
-                  <option value="auto" selected>自动（推荐）：能一段出就一段，太长才拆</option>
-                  <option value="off">不拆：一条出到底（超长会爆显存）</option>
-                  <option value="manual">自己定每段多长（要配 || 分拍）</option>
+                  <option value="auto" selected data-i18n="optv.auto_split">自动（推荐）：能一段出就一段，太长才拆</option>
+                  <option value="off" data-i18n="optv.no_split">不拆：一条出到底（超长会爆显存）</option>
+                  <option value="manual" data-i18n="optv.seg_len_manual_beat">自己定每段多长（要配 || 分拍）</option>
                 </select>
               </div>
               <div class="vp-field">
@@ -4439,18 +4439,18 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     onchange="onWinBlendChange('vid')"
     class="vp-flex"
     title="接缝融合方式：warmup 预热续接（0.4.33 起，推荐）；pin 锁上一帧硬接；average 重叠区取平均；auto 交引擎判断（0.4.22 旧行为）">
-                    <option value="auto">交给引擎（旧版行为）</option>
-                    <option value="pin">锁上一帧硬接（最紧）</option>
-                    <option value="average">重叠区取平均（较柔）</option>
-                    <option value="warmup">预热续接（推荐）</option>
+                    <option value="auto" data-i18n="optv.engine_legacy">交给引擎（旧版行为）</option>
+                    <option value="pin" data-i18n="optv.hard_cut">锁上一帧硬接（最紧）</option>
+                    <option value="average" data-i18n="optv.blend_avg">重叠区取平均（较柔）</option>
+                    <option value="warmup" data-i18n="optv.warm_continue">预热续接（推荐）</option>
                   </select>
                   <select
     id="vidWinRopeSel"
     onchange="updateCli()"
     class="vp-w120"
     title="位置编码范围：local 只按当前段算（长片必须用这个）；global 按整条算，超过 22 秒容易乱">
-                    <option value="local">只看本段</option>
-                    <option value="global">看整条</option>
+                    <option value="local" data-i18n="optv.only_this_seg">只看本段</option>
+                    <option value="global" data-i18n="optv.whole_film">看整条</option>
                   </select>
                 </div>
               </div>
@@ -4468,7 +4468,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="8"
     aria-label="每段多长（帧）"
     onchange="clampNum(this);snapWindowInputs('vid')"
-    oninput="schedulePreview()"/>
+    oninput="schedulePreview()"/ data-i18n-al="optv.seg_len_frames">
               </div>
               <div class="vp-field">
                 <div class="lbl" title="相邻两段重叠多少帧，同样按 17k+5 吸附；39 帧≈1.6 秒，调大接缝更软但更慢" data-i18n="fld.seg_overlap_frames">段间重叠（帧）</div>
@@ -4482,7 +4482,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="8"
     aria-label="段间重叠（帧）"
     onchange="clampNum(this);snapWindowInputs('vid')"
-    oninput="schedulePreview()"/>
+    oninput="schedulePreview()"/ data-i18n-al="optv.seg_overlap_frames_opt">
               </div>
             </div>
             <div class="vp-plan-row" id="vidPlanRow">
@@ -4518,7 +4518,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     title="从上一窗硬带到下一窗的帧数：5 最松、39 等同 pin；留空用 5"
     aria-label="承载帧 carry（默认 5）"
     oninput="updateCli()"
-    onchange="clampNum(this)"/>
+    onchange="clampNum(this)"/ data-i18n-al="optv.carry">
               </div>
             </div>
           </details>
@@ -4544,8 +4544,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidPixFmtSel"
     title="色彩格式（对应 --pix-fmt）"
     onchange="updateCli()">
-                  <option value="yuv420p" selected>yuv420p（通用兼容）</option>
-                  <option value="yuv444p">yuv444p（无损色度·后期）</option>
+                  <option value="yuv420p" selected data-i18n="optv.yuv420p_fw">yuv420p（通用兼容）</option>
+                  <option value="yuv444p" data-i18n="optv.yuv444p_fw">yuv444p（无损色度·后期）</option>
                 </select>
               </div>
               <div class="vp-field">
@@ -4554,9 +4554,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidVideoCodecSel"
     title="输出编码器：默认 auto（有显卡就挑 h264_nvenc、没有回落 libx264）；libx264 逐帧稳定可复现；h264_nvenc 纯显卡编码（官方对比 47.23 dB PSNR）"
     onchange="onVideoCodecChange()">
-                  <option value="auto" selected>auto（有卡走显卡·无卡回落）</option>
-                  <option value="libx264">libx264（逐帧稳定·可复现）</option>
-                  <option value="h264_nvenc">h264_nvenc（显卡编码·更快）</option>
+                  <option value="auto" selected data-i18n="optv.auto_gpu_fallback">auto（有卡走显卡·无卡回落）</option>
+                  <option value="libx264" data-i18n="optv.libx264">libx264（逐帧稳定·可复现）</option>
+                  <option value="h264_nvenc" data-i18n="optv.nvenc">h264_nvenc（显卡编码·更快）</option>
                 </select>
               </div>
               <div class="vp-field">
@@ -4565,23 +4565,23 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidVideoPresetSel"
     title="仅 h264_nvenc / auto 生效：p1 最快、p7 最慢最清，p4 是官方示例档"
     onchange="updateCli()">
-                  <option value="" selected>不指定（引擎默认）</option>
-                  <option value="p1">p1（最快）</option>
+                  <option value="" selected data-i18n="optv.unspecified">不指定（引擎默认）</option>
+                  <option value="p1" data-i18n="optv.p1">p1（最快）</option>
                   <option value="p2">p2</option>
                   <option value="p3">p3</option>
-                  <option value="p4">p4（官方示例）</option>
+                  <option value="p4" data-i18n="optv.p4">p4（官方示例）</option>
                   <option value="p5">p5</option>
                   <option value="p6">p6</option>
-                  <option value="p7">p7（最慢最清）</option>
+                  <option value="p7" data-i18n="optv.p7">p7（最慢最清）</option>
                 </select>
               </div>
               <div class="vp-field">
                 <div class="lbl">成片元数据 (--metadata)</div>
                 <select id="vidMetadataSel" onchange="syncMetadata()">
-                  <option value="auto">跟随设置（默认 embed）</option>
-                  <option value="embed">embed（写进成片，可 1:1 复现）</option>
-                  <option value="sidecar">sidecar（旁边放 .json）</option>
-                  <option value="none">none（投稿去元数据）</option>
+                  <option value="auto" data-i18n="optv.follow_settings">跟随设置（默认 embed）</option>
+                  <option value="embed" data-i18n="optv.embed">embed（写进成片，可 1:1 复现）</option>
+                  <option value="sidecar" data-i18n="optv.sidecar">sidecar（旁边放 .json）</option>
+                  <option value="none" data-i18n="optv.none_meta">none（投稿去元数据）</option>
                 </select>
               </div>
               <div class="vp-field" style="grid-column:1 / -1">
@@ -4595,18 +4595,18 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="vp-field">
                 <div class="lbl">CUDA Graph</div>
                 <select id="vidCudaGraphSel" onchange="updateCli()">
-                  <option value="auto" selected>auto（自动）</option>
-                  <option value="on">on（强制开启）</option>
-                  <option value="off">off（关闭）</option>
+                  <option value="auto" selected data-i18n="optv.auto_auto">auto（自动）</option>
+                  <option value="on" data-i18n="optv.on_forced">on（强制开启）</option>
+                  <option value="off" data-i18n="optv.off">off（关闭）</option>
                 </select>
               </div>
             </div>
             <div class="vp-field vp-mt8">
               <div class="lbl">Ref VLM Drop (--ref-vlm-drop)</div>
               <select id="vidRefVlmDropSel" onchange="updateCli()">
-                <option value="auto" selected>auto（引擎默认）</option>
-                <option value="off">off（保留全部 VLM 参考 Token）</option>
-                <option value="on">on（丢弃冗余 VLM Token 省显存）</option>
+                <option value="auto" selected data-i18n="optv.auto_engine">auto（引擎默认）</option>
+                <option value="off" data-i18n="optv.off_full_vlm">off（保留全部 VLM 参考 Token）</option>
+                <option value="on" data-i18n="optv.on_trim_vlm">on（丢弃冗余 VLM Token 省显存）</option>
               </select>
             </div>
             <div class="vp-field vp-mt8">
@@ -4615,9 +4615,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidRefCacheSel"
     onchange="updateCli()"
     title="参考图/视频固定时缓存其编码结果；tela 0.4.9+ 的 DnA 档约 1.45× 加速">
-                <option value="off" selected>off（关闭）</option>
+                <option value="off" selected data-i18n="optv.off">off（关闭）</option>
                 <option value="auto" data-i18n="opt.ram_auto">auto（引擎自选）</option>
-                <option value="dna">dna（DnA 缓存）</option>
+                <option value="dna" data-i18n="optv.dna_cache_fw">dna（DnA 缓存）</option>
                 <option value="dna:4">dna:4（4 步）</option>
                 <option value="dna:8">dna:8（8 步）</option>
                 <option value="dna:16">dna:16（16 步）</option>
@@ -4655,12 +4655,12 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="lbl" data-i18n="fld.sampler">采样器</div>
               <select id="vidSamplerSel" onchange="onSamplerChange()">
                 <option value="auto" data-i18n="opt.auto">自动</option>
-                <option value="euler">euler（通用）</option>
-                <option value="lcm">lcm（少步）</option>
-                <option value="piflow">piflow（流匹配）</option>
-                <option value="euler_ancestral">euler ancestral（有噪声感）</option>
+                <option value="euler" data-i18n="optv.euler">euler（通用）</option>
+                <option value="lcm" data-i18n="optv.lcm">lcm（少步）</option>
+                <option value="piflow" data-i18n="optv.piflow">piflow（流匹配）</option>
+                <option value="euler_ancestral" data-i18n="optv.euler_a">euler ancestral（有噪声感）</option>
                 <option value="res_multistep">res multistep</option>
-                <option value="res_2s">res 2s（二阶）</option>
+                <option value="res_2s" data-i18n="optv.res2s">res 2s（二阶）</option>
                 <option value="er_sde">er sde</option>
                 <option value="dpmpp_2m">dpm++ 2m</option>
                 <option value="dpmpp_2m_sde">dpm++ 2m sde</option>
@@ -4686,7 +4686,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="mono"
     id="vidShiftInp"
     placeholder="比如 6/3"
-    oninput="markProCustom();schedulePreview()"/>
+    oninput="markProCustom();schedulePreview()"/ data-i18n-ph="ph.group_example">
             </div>
           </div>
 
@@ -4714,7 +4714,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidGuidanceInp"
     placeholder="linear（默认）或 off"
     aria-label="合成引导"
-    oninput="state.video.guidance=this.value;syncGuideHints();schedulePreview()"/>
+    oninput="state.video.guidance=this.value;syncGuideHints();schedulePreview()"/ data-i18n-ph="optv.linear_default" data-i18n-al="optv.guidance_fused">
               <div class="field-hint" id="vidGuidanceHint">apg/zero-star/tcfg/norm=&lt;f&gt; 需 CFG&gt;1 且填负向，否则 CFG 被忽略；裸写 norm 被拒</div>
             </div>
             <div class="sm-field" style="grid-column:1 / -1" data-cfg-gate="1">
@@ -4724,7 +4724,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidSlgInp"
     placeholder="12:scale=1.0"
     aria-label="跳层引导"
-    oninput="state.video.slg=this.value;syncGuideHints();schedulePreview()"/>
+    oninput="state.video.slg=this.value;syncGuideHints();schedulePreview()"/ data-i18n-al="optv.slg">
               <div class="field-hint" id="vidSlgHint">只认整数 0..49；需 CFG&gt;1；默认窗口 σ0.85–0.99，步数少就不生效</div>
             </div>
             <div class="sm-field">
@@ -4739,18 +4739,18 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="1"
     aria-label="随机种子（-1 随机）"
     oninput="schedulePreview()"
-    onchange="clampNum(this)"/>
+    onchange="clampNum(this)"/ data-i18n-al="optv.seed_random">
             </div>
             <!-- 步间缓存：引擎 0.5.20 起有 --step-cache，0.5.24 新增 liteca（≥10 步确定性 ODE 提速 1.7~1.8×） -->
             <div class="sm-field">
               <div class="lbl">步间缓存 (--step-cache)</div>
               <select id="vidStepCacheSel" onchange="onStepCacheChange()">
-                <option value="off">关闭</option>
-                <option value="liteca">liteca（≥10 步确定性 ODE，提速 1.7–1.8×）</option>
-                <option value="tea">tea（≥15 步推荐）</option>
+                <option value="off" data-i18n="optv.close">关闭</option>
+                <option value="liteca" data-i18n="optv.liteca">liteca（≥10 步确定性 ODE，提速 1.7–1.8×）</option>
+                <option value="tea" data-i18n="optv.tea">tea（≥15 步推荐）</option>
                 <option value="taylor">taylor</option>
                 <option value="reuse">reuse</option>
-                <option value="reuse+tea">reuse+tea · 复用 + TEA</option>
+                <option value="reuse+tea" data-i18n="optv.reuse_tea">reuse+tea · 复用 + TEA</option>
                 <option value="reuse+taylor">reuse+taylor</option>
               </select>
             </div>
@@ -4771,9 +4771,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="sm-field">
               <div class="lbl" data-i18n="fld.batch_seed_rule">批量种子规则</div>
               <select id="vidSeedModeSel" onchange="schedulePreview()">
-                <option value="increment" selected>种子递增</option>
-                <option value="same">同种子重复</option>
-                <option value="random">每条随机</option>
+                <option value="increment" selected data-i18n="optv.seed_increment">种子递增</option>
+                <option value="same" data-i18n="optv.seed_repeat">同种子重复</option>
+                <option value="random" data-i18n="optv.seed_per_item">每条随机</option>
               </select>
             </div>
             <div class="sm-field">
@@ -4796,7 +4796,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="mono sm-knots"
     id="vidKnotsInp"
     placeholder="比如 1,0.99,0.975,0.95,0.915,0.87,0.81,0.735,0.645,0.545,0.435,0.325,0.22,0.13,0.055,0"
-    oninput="onKnotsInput()"/>
+    oninput="onKnotsInput()"/ data-i18n-ph="ph.sigmas">
               <div class="field-hint hidden" id="vidKnotsHintBox"></div>
             </div>
           </details>
@@ -4806,9 +4806,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="sm-field">
               <div class="lbl" data-i18n="fld.spark_chunk_reuse">Spark 分块复用</div>
               <select id="vidSparkReblockSel" onchange="markProCustom();schedulePreview()">
-                <option value="auto">跟随预设</option>
-                <option value="on">开</option>
-                <option value="off">关</option>
+                <option value="auto" data-i18n="optv.follow_preset">跟随预设</option>
+                <option value="on" data-i18n="optv.on_zh">开</option>
+                <option value="off" data-i18n="optv.off_zh">关</option>
               </select>
             </div>
             <div class="sm-field">
@@ -4821,9 +4821,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="sm-field">
               <div class="lbl" data-i18n="fld.spark_sparse">Spark 稀疏注意力</div>
               <select id="vidSparkSel" onchange="markProCustom();enforceManualFoolproofing();schedulePreview()">
-                <option value="auto">自动 (推荐开)</option>
-                <option value="on">强制开启</option>
-                <option value="off">关闭 (Dense)</option>
+                <option value="auto" data-i18n="optv.auto_on_rec">自动 (推荐开)</option>
+                <option value="on" data-i18n="optv.force_on">强制开启</option>
+                <option value="off" data-i18n="optv.close_dense">关闭 (Dense)</option>
               </select>
             </div>
             <div class="sm-field">
@@ -4839,7 +4839,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="0.1"
     aria-label="Spark tau（默认 1.3）"
     oninput="markProCustom();schedulePreview()"
-    onchange="clampNum(this)"/>
+    onchange="clampNum(this)"/ data-i18n-al="optv.spark_tau">
                 <input
     type="number"
     class="mono"
@@ -4850,7 +4850,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="0.05"
     aria-label="Spark warmup（0–1，默认 0.2）"
     oninput="markProCustom();enforceManualFoolproofing();schedulePreview()"
-    onchange="clampNum(this)"/>
+    onchange="clampNum(this)"/ data-i18n-al="optv.spark_warmup">
               </div>
             </div>
             <div class="sm-field">
@@ -4865,7 +4865,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="1024"
     aria-label="Spark min-rows（默认 12288，上限 197632）"
     oninput="markProCustom();schedulePreview()"
-    onchange="clampNum(this)"/>
+    onchange="clampNum(this)"/ data-i18n-al="optv.spark_minrows">
             </div>
           </div>
           <div class="field-hint hidden sm-hint-up" id="vidSparkHintBox"></div>
@@ -4876,7 +4876,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="mono"
     id="vidExtraInp"
     placeholder="比如 --cuda-graph on"
-    oninput="schedulePreview()"/>
+    oninput="schedulePreview()"/ data-i18n-ph="ph.cuda_graph">
           </div>
         </div>
       </section>
@@ -4913,7 +4913,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="0.1"
     placeholder="如 2.5 / 27"
     oninput="syncSwapField('durSec', this.value)"
-    onchange="clampNum(this);syncSwapField('durSec', this.value)"/>
+    onchange="clampNum(this);syncSwapField('durSec', this.value)"/ data-i18n-ph="ph.two_values">
               <button
     class="btn btn-sm"
     type="button"
@@ -4930,7 +4930,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <select id="swpGuideMpSel"
                       title="按角色类型自己定精细度：卡通 0.46，其它 0.23"
                       onchange="updateCli()">
-                <option value="auto">自动（卡通 0.46）</option>
+                <option value="auto" data-i18n="optv.auto_cartoon">自动（卡通 0.46）</option>
                 <option value="0.23">0.23MP · 极速（默认）</option>
                 <option value="0.46">0.46MP · 保轮廓（推荐）</option>
                 <option value="0.7">0.70MP · 高精</option>
@@ -4942,9 +4942,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <select id="swpBlurSel"
                       title="不柔化的话只编码一遍"
                       onchange="updateCli()">
-                <option value="none">不柔化 · 单次编码（推荐）</option>
-                <option value="head_only">只柔化头部</option>
-                <option value="full_body">全身柔化</option>
+                <option value="none" data-i18n="optv.no_soften">不柔化 · 单次编码（推荐）</option>
+                <option value="head_only" data-i18n="optv.soften_head">只柔化头部</option>
+                <option value="full_body" data-i18n="optv.soften_full">全身柔化</option>
               </select>
             </div>
           </div>
@@ -4952,17 +4952,17 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="sw-field">
               <div class="lbl" data-i18n="fld.audio_strategy">音轨策略</div>
               <select id="swpAudioSel" onchange="schedulePreview()">
-                <option value="auto">默认继承原声</option>
-                <option value="generate">AI 重新配音（重生成音轨）</option>
-                <option value="none">静音</option>
+                <option value="auto" data-i18n="optv.audio_inherit">默认继承原声</option>
+                <option value="generate" data-i18n="optv.audio_redub">AI 重新配音（重生成音轨）</option>
+                <option value="none" data-i18n="optv.muted">静音</option>
               </select>
             </div>
             <div class="sw-field">
               <div class="lbl" data-i18n="fld.need_split">要不要拆段</div>
               <select id="swpWinModeSel" onchange="onWinModeChange('swp')">
-                <option value="auto" selected>自动（推荐）· 交给引擎</option>
-                <option value="off">不拆：一条出到底（超长会爆显存）</option>
-                <option value="manual">自己定每段多长</option>
+                <option value="auto" selected data-i18n="optv.auto_rec_engine">自动（推荐）· 交给引擎</option>
+                <option value="off" data-i18n="optv.no_split">不拆：一条出到底（超长会爆显存）</option>
+                <option value="manual" data-i18n="optv.seg_len_manual">自己定每段多长</option>
               </select>
             </div>
           </div>
@@ -4996,18 +4996,18 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     onchange="onWinBlendChange('swp')"
     style="flex:1 1 auto"
     title="接缝融合方式：warmup 预热续接（推荐）；pin 锁上一帧硬接；average 重叠区取平均；auto 交引擎判断">
-                    <option value="auto">交给引擎（旧版行为）</option>
-                    <option value="pin">锁上一帧硬接（最紧）</option>
-                    <option value="average">重叠区取平均（较柔）</option>
-                    <option value="warmup">预热续接（推荐）</option>
+                    <option value="auto" data-i18n="optv.engine_legacy">交给引擎（旧版行为）</option>
+                    <option value="pin" data-i18n="optv.hard_cut">锁上一帧硬接（最紧）</option>
+                    <option value="average" data-i18n="optv.blend_avg">重叠区取平均（较柔）</option>
+                    <option value="warmup" data-i18n="optv.warm_continue">预热续接（推荐）</option>
                   </select>
                   <select
     id="swpWinRopeSel"
     onchange="schedulePreview()"
     style="width:118px;flex:0 0 auto"
     title="位置编码范围：local 只按当前段算（长片必须用这个）；global 按整条算，超过 22 秒容易乱">
-                    <option value="local">只看本段</option>
-                    <option value="global">看整条</option>
+                    <option value="local" data-i18n="optv.only_this_seg">只看本段</option>
+                    <option value="global" data-i18n="optv.whole_film">看整条</option>
                   </select>
                 </div>
               </div>
@@ -5025,7 +5025,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="8"
     aria-label="每段多长（帧）"
     onchange="clampNum(this);snapWindowInputs('swp')"
-    oninput="schedulePreview()"/>
+    oninput="schedulePreview()"/ data-i18n-al="optv.seg_len_frames">
             </div>
             <div class="sw-field">
               <div class="lbl" title="相邻两段重叠多少帧，用来接动作；默认 39 帧≈1.6 秒，同样按 17k+5 吸附" data-i18n="fld.seg_overlap_frames">段间重叠（帧）</div>
@@ -5039,7 +5039,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="8"
     aria-label="段间重叠（帧）"
     onchange="clampNum(this);snapWindowInputs('swp')"
-    oninput="schedulePreview()"/>
+    oninput="schedulePreview()"/ data-i18n-al="optv.seg_overlap_frames_opt">
             </div>
           </div>
             <div class="sw-pair hidden" id="swpWinWarmRow">
@@ -5085,10 +5085,10 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="pSwapViews"
     class="swv-views-sel"
     onchange="syncSwapField('views', this.value)">
-                <option value="single" selected>单视图</option>
-                <option value="dual">双视图</option>
-                <option value="triple">三视图</option>
-                <option value="multi">多视图</option>
+                <option value="single" selected data-i18n="optv.view_single">单视图</option>
+                <option value="dual" data-i18n="optv.view_double">双视图</option>
+                <option value="triple" data-i18n="optv.view_triple">三视图</option>
+                <option value="multi" data-i18n="optv.view_multi">多视图</option>
               </select>
             </label>
           </div>
@@ -5122,8 +5122,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="sw-field">
                 <div class="lbl" data-i18n="fld.color_format">色彩格式</div>
                 <select id="swpPixFmtSel" onchange="updateCli()">
-                  <option value="yuv420p" selected>yuv420p · 通用</option>
-                  <option value="yuv444p">yuv444p · 后期无损</option>
+                  <option value="yuv420p" selected data-i18n="optv.yuv420p">yuv420p · 通用</option>
+                  <option value="yuv444p" data-i18n="optv.yuv444p">yuv444p · 后期无损</option>
                 </select>
               </div>
               <div class="sw-field">
@@ -5141,9 +5141,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="sw-field">
                 <div class="lbl">Ref VLM Drop (--ref-vlm-drop)</div>
                 <select id="swpRefVlmDropSel" onchange="updateCli()">
-                  <option value="auto" selected>auto（引擎默认）</option>
-                  <option value="off">off（保留全部 VLM 参考 Token）</option>
-                  <option value="on">on（丢弃冗余 VLM Token 省显存）</option>
+                  <option value="auto" selected data-i18n="optv.auto_engine">auto（引擎默认）</option>
+                  <option value="off" data-i18n="optv.off_full_vlm">off（保留全部 VLM 参考 Token）</option>
+                  <option value="on" data-i18n="optv.on_trim_vlm">on（丢弃冗余 VLM Token 省显存）</option>
                 </select>
               </div>
               </div>
@@ -5186,7 +5186,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="1"
     aria-label="随机种子（-1 随机）"
     oninput="schedulePreview()"
-    onchange="clampNum(this)"/>
+    onchange="clampNum(this)"/ data-i18n-al="optv.seed_random">
             </div>
           </div>
           <div class="sw-pair">
@@ -5204,9 +5204,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="sw-field">
               <div class="lbl" data-i18n="fld.batch_seed_rule">批量种子规则</div>
               <select id="swpSeedModeSel" onchange="schedulePreview()">
-                <option value="increment" selected>种子递增</option>
-                <option value="same">同种子重复</option>
-                <option value="random">每条随机</option>
+                <option value="increment" selected data-i18n="optv.seed_increment">种子递增</option>
+                <option value="same" data-i18n="optv.seed_repeat">同种子重复</option>
+                <option value="random" data-i18n="optv.seed_per_item">每条随机</option>
               </select>
             </div>
           </div>
@@ -5216,9 +5216,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <!-- Spark 稀疏注意力开关 -->
               <select id="swpSparkSel"
                       onchange="schedulePreview()">
-                <option value="auto">自动 (推荐开)</option>
-                <option value="on">强制开启</option>
-                <option value="off">关闭 (Dense)</option>
+                <option value="auto" data-i18n="optv.auto_on_rec">自动 (推荐开)</option>
+                <option value="on" data-i18n="optv.force_on">强制开启</option>
+                <option value="off" data-i18n="optv.close_dense">关闭 (Dense)</option>
               </select>
             </div>
             <div class="sw-field">
@@ -5228,7 +5228,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="mono"
     id="swpExtraInp"
     placeholder="附加参数，可以留空"
-    oninput="updateCli()"/>
+    oninput="updateCli()"/ data-i18n-ph="ph.extra_args">
             </div>
           </div>
         </div>
@@ -5246,9 +5246,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="ip-cell"><div class="lbl" data-i18n="fld.aspect">画面比例</div>
               <select id="imgAspectSel" onchange="syncImgField('aspect', this.value)">
                 <option value="9:16" data-i18n="opt.aspect_916">9:16 竖屏</option>
-                <option value="3:4">3:4 写真</option>
-                <option value="16:9">16:9 宽幅</option>
-                <option value="1:1">1:1 方形</option>
+                <option value="3:4" data-i18n="optv.aspect_34">3:4 写真</option>
+                <option value="16:9" data-i18n="optv.aspect_169">16:9 宽幅</option>
+                <option value="1:1" data-i18n="optv.aspect_11">1:1 方形</option>
               </select>
             </div>
             <div class="ip-cell"><div class="lbl" data-i18n="fld.pixel_level">像素级别</div>
@@ -5293,7 +5293,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="1"
     aria-label="随机种子（-1 随机）"
     oninput="updateCli()"
-    onchange="clampNum(this)"/>
+    onchange="clampNum(this)"/ data-i18n-al="optv.seed_random">
             </div>
             <div class="ip-cell"><div class="lbl" data-i18n="fld.extra_cli">附加 CLI 参数</div>
               <input
@@ -5301,7 +5301,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="mono"
     id="imgExtraInp"
     placeholder="可选"
-    oninput="updateCli()"/>
+    oninput="updateCli()"/ data-i18n-ph="optv.optional">
             </div>
           </div>
 
@@ -5318,9 +5318,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
             <div class="ip-cell"><div class="lbl" data-i18n="fld.batch_seed_rule">批量种子规则</div>
               <select id="imgSeedModeSel" onchange="updateCli()">
-                <option value="increment" selected>种子递增</option>
-                <option value="same">同种子重复</option>
-                <option value="random">每条随机</option>
+                <option value="increment" selected data-i18n="optv.seed_increment">种子递增</option>
+                <option value="same" data-i18n="optv.seed_repeat">同种子重复</option>
+                <option value="random" data-i18n="optv.seed_per_item">每条随机</option>
               </select>
             </div>
             <div class="ip-cell"></div>
@@ -5373,7 +5373,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               </div>
               <div class="ip-cell"><div class="lbl" data-i18n="fld.diff_diffusion">差分扩散</div>
                 <select id="imgDiffDiffSel" onchange="updateCli()">
-                  <option value="auto" selected>auto（有遮罩才开）</option>
+                  <option value="auto" selected data-i18n="optv.auto_with_mask">auto（有遮罩才开）</option>
                   <option value="on">on</option>
                   <option value="off">off</option>
                 </select>
@@ -5407,7 +5407,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     max="256"
     step="1"
     placeholder="留空不加"
-    oninput="updateCli()"/>
+    oninput="updateCli()"/ data-i18n-ph="ph.blank_none">
               </div>
             </div>
           </details>
@@ -5439,7 +5439,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <div>
             <div class="lbl" data-i18n="hint.from_history">免上传直接从生成历史里选</div>
             <select id="pupFromGal" onchange="pupTakeGallery(this.value)">
-              <option value="">— 或直接从生成历史里选 —</option>
+              <option value="" data-i18n="optv.from_history">— 或直接从生成历史里选 —</option>
             </select>
           </div>
 
@@ -5496,7 +5496,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div>
               <div class="lbl" data-i18n="fld.color_match">色彩匹配</div>
               <select id="pupColorFix">
-                <option value="lab" selected>lab（默认）</option>
+                <option value="lab" selected data-i18n="optv.lab">lab（默认）</option>
                 <option value="wavelet">wavelet</option>
                 <option value="adain">adain</option>
                 <option value="off">off</option>
@@ -5510,20 +5510,20 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="pupBatch"
     placeholder="0 自动"
     min="0"
-    step="4"/>
+    step="4"/ data-i18n-ph="optv.zero_auto">
             </div>
           </div>
           <div class="g2 hidden" id="pupSeedRow2">
             <div><div class="lbl" data-i18n="fld.temporal_overlap">时域重叠</div><input type="number" class="mono" id="pupOverlap" placeholder="2" min="0" max="32" /></div>
-            <div><div class="lbl"><span data-i18n="fld.slice_px">切片像素 </span><span class="sub" data-i18n="hint.smaller_if_vram">显存紧就调小</span></div><input type="number" class="mono" id="pupTile" placeholder="0 自动" min="0" step="64" /></div>
+            <div><div class="lbl"><span data-i18n="fld.slice_px">切片像素 </span><span class="sub" data-i18n="hint.smaller_if_vram">显存紧就调小</span></div><input type="number" class="mono" id="pupTile" placeholder="0 自动" min="0" step="64" / data-i18n-ph="optv.zero_auto"></div>
           </div>
           <div class="g2 hidden" id="pupSeedRow3">
-            <div><div class="lbl"><span data-i18n="fld.slice_overlap">切片重叠 </span><span class="sub">像素，留空自动</span></div><input type="number" class="mono" id="pupTileOverlap" placeholder="0 自动" min="0" step="16" /></div>
-            <div><div class="lbl"><span data-i18n="fld.noise">噪声 </span><span class="sub">0–1，越大越敢补细节</span></div><input type="number" class="mono" id="pupNoise" placeholder="默认" min="0" max="1" step="0.05" /></div>
+            <div><div class="lbl"><span data-i18n="fld.slice_overlap">切片重叠 </span><span class="sub">像素，留空自动</span></div><input type="number" class="mono" id="pupTileOverlap" placeholder="0 自动" min="0" step="16" / data-i18n-ph="optv.zero_auto"></div>
+            <div><div class="lbl"><span data-i18n="fld.noise">噪声 </span><span class="sub">0–1，越大越敢补细节</span></div><input type="number" class="mono" id="pupNoise" placeholder="默认" min="0" max="1" step="0.05" / data-i18n-ph="optv.default"></div>
           </div>
           <div class="g2 hidden" id="pupSeedRow4">
-            <div><div class="lbl"><span data-i18n="fld.seed">种子 </span><span class="sub" data-i18n="hint.blank_random">留空随机</span></div><input type="number" class="mono" id="pupSeed" placeholder="-1 随机" min="-1" /></div>
-            <div><div class="lbl">VAE <span class="sub" data-i18n="hint.engine_default">留空用引擎默认</span></div><input type="text" class="mono" id="pupVae" placeholder="留空默认，或填权重文件名" /></div>
+            <div><div class="lbl"><span data-i18n="fld.seed">种子 </span><span class="sub" data-i18n="hint.blank_random">留空随机</span></div><input type="number" class="mono" id="pupSeed" placeholder="-1 随机" min="-1" / data-i18n-ph="optv.seed_minus1"></div>
+            <div><div class="lbl">VAE <span class="sub" data-i18n="hint.engine_default">留空用引擎默认</span></div><input type="text" class="mono" id="pupVae" placeholder="留空默认，或填权重文件名" / data-i18n-ph="ph.weight_file"></div>
           </div>
 
           <div>
@@ -5532,7 +5532,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     type="text"
     class="mono"
     id="pupOutName"
-    placeholder="留空自动：up2x 或 up4x_时间_原名"/>
+    placeholder="留空自动：up2x 或 up4x_时间_原名"/ data-i18n-ph="ph.out_name_auto">
           </div>
 
           <div class="in-row">
@@ -6012,13 +6012,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         </div>
         <div class="mm3-tbody hidden" id="mm3Tool-refmod">
           <div class="mm3-tline" style="margin-bottom: 8px;">
-            <input id="mdlRmName" placeholder="模块名，例如 hero_v1" style="flex: 1;"/>
+            <input id="mdlRmName" placeholder="模块名，例如 hero_v1" style="flex: 1;"/ data-i18n-ph="ph.module_name">
             <select id="mdlRmConcept">
-              <option value="character" selected>character 角色</option>
-              <option value="object">object 物体</option>
-              <option value="scene">scene 场景</option>
-              <option value="motion">motion 动作</option>
-              <option value="audio">audio 音频</option>
+              <option value="character" selected data-i18n="optv.mode_character">character 角色</option>
+              <option value="object" data-i18n="optv.mode_object">object 物体</option>
+              <option value="scene" data-i18n="optv.mode_scene">scene 场景</option>
+              <option value="motion" data-i18n="optv.mode_motion">motion 动作</option>
+              <option value="audio" data-i18n="optv.mode_audio">audio 音频</option>
             </select>
             <select id="mdlRmDtype">
               <option value="bf16" selected>bf16</option>
@@ -6027,7 +6027,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </select>
           </div>
           <div class="mm3-tline" style="margin-bottom: 8px;">
-            <input id="mdlRmDesc" placeholder="描述，例如 红披风女将，短发" style="flex: 1;"/>
+            <input id="mdlRmDesc" placeholder="描述，例如 红披风女将，短发" style="flex: 1;"/ data-i18n-ph="ph.person_desc">
             <button class="mm3-btn" onclick="pickFile('refmodItems')">挑选素材</button>
             <button class="mm3-btn" onclick="window.__refmodItems=[];renderRefModItems()">清空素材</button>
             <span class="mm3-n" id="rmItemsHint">未选择</span>
@@ -6961,6 +6961,144 @@ const I18N = {
     'sec.voice': '音色',
     'status.no_asset': '还没选资产',
     'status.none_selected': '未选择',
+    'optv.seed_minus1': '-1 随机',
+    'optv.zero_auto': '0 自动',
+    'optv.aspect_169': '16:9 宽幅',
+    'optv.aspect_11': '1:1 方形',
+    'optv.aspect_34': '3:4 写真',
+    'optv.audio_gen': 'AI 生成 · 32kHz 立体声',
+    'optv.audio_redub': 'AI 重新配音（重生成音轨）',
+    'optv.attn_auto': 'Attn（自动）',
+    'optv.h3_six': 'H3 六段式（强锁结构）',
+    'optv.spark_minrows': 'Spark min-rows（默认 12288，上限 197632）',
+    'optv.spark_tau': 'Spark tau（默认 1.3）',
+    'optv.spark_warmup': 'Spark warmup（0–1，默认 0.2）',
+    'optv.mode_audio': 'audio 音频',
+    'optv.auto_engine': 'auto（引擎默认）',
+    'optv.auto_gpu_fallback': 'auto（有卡走显卡·无卡回落）',
+    'optv.auto_with_mask': 'auto（有遮罩才开）',
+    'optv.auto_auto': 'auto（自动）',
+    'optv.auto_int8': 'auto（默认 int8）',
+    'optv.branch': 'branch（低比特）',
+    'optv.mode_character': 'character 角色',
+    'optv.codec_speed': 'codec · 提速 1.8×',
+    'optv.dna_cache': 'dna (DnA 缓存)',
+    'optv.dna_cache_fw': 'dna（DnA 缓存）',
+    'optv.embed': 'embed（写进成片，可 1:1 复现）',
+    'optv.euler_a': 'euler ancestral（有噪声感）',
+    'optv.euler': 'euler（通用）',
+    'optv.fold': 'fold（INT8 融合）',
+    'optv.vae_fp16': 'fp16（视频编解码 VAE 编码）',
+    'optv.ref_full': 'full · 完整参考',
+    'optv.nvenc': 'h264_nvenc（显卡编码·更快）',
+    'optv.int4': 'int4（仅 30 系省显存）',
+    'optv.vae_int8': 'int8（视频编解码 VAE 编码）',
+    'optv.int8_default': 'int8（默认推荐）',
+    'optv.lab': 'lab（默认）',
+    'optv.lcm': 'lcm（少步）',
+    'optv.libx264': 'libx264（逐帧稳定·可复现）',
+    'optv.linear_default': 'linear（默认）或 off',
+    'optv.liteca': 'liteca（≥10 步确定性 ODE，提速 1.7–1.8×）',
+    'optv.mode_motion': 'motion 动作',
+    'optv.none_meta': 'none（投稿去元数据）',
+    'optv.nvfp4': 'nvfp4 · 50 系',
+    'optv.nvfp4a8': 'nvfp4a8 · 8 位激活',
+    'optv.nvfp4_fw': 'nvfp4（50 系）',
+    'optv.mode_object': 'object 物体',
+    'optv.off_ascii': 'off (关闭)',
+    'optv.off_full_vlm': 'off（保留全部 VLM 参考 Token）',
+    'optv.off': 'off（关闭）',
+    'optv.on_trim_vlm': 'on（丢弃冗余 VLM Token 省显存）',
+    'optv.on_forced': 'on（强制开启）',
+    'optv.p1': 'p1（最快）',
+    'optv.p4': 'p4（官方示例）',
+    'optv.p7': 'p7（最慢最清）',
+    'optv.pcrg': 'pcrg · 动态裁剪',
+    'optv.piflow': 'piflow（流匹配）',
+    'optv.res2s': 'res 2s（二阶）',
+    'optv.reuse_tea': 'reuse+tea · 复用 + TEA',
+    'optv.mode_scene': 'scene 场景',
+    'optv.sidecar': 'sidecar（旁边放 .json）',
+    'optv.steering': 'steering 向量',
+    'optv.tea': 'tea（≥15 步推荐）',
+    'optv.yuv420p': 'yuv420p · 通用',
+    'optv.yuv420p_fw': 'yuv420p（通用兼容）',
+    'optv.yuv444p': 'yuv444p · 后期无损',
+    'optv.yuv444p_fw': 'yuv444p（无损色度·后期）',
+    'optv.from_history': '— 或直接从生成历史里选 —',
+    'optv.view_triple': '三视图',
+    'optv.no_split': '不拆：一条出到底（超长会爆显存）',
+    'optv.unspecified': '不指定（引擎默认）',
+    'optv.no_soften': '不柔化 · 单次编码（推荐）',
+    'optv.style_anime': '二次元动漫',
+    'optv.engine_legacy': '交给引擎（旧版行为）',
+    'ph.size_example': '例如 0.92mp 或 768x1344',
+    'ph.seg_len_example': '例如 12.5-18',
+    'ph.plan_example': '例如 1=0-3; 3=5',
+    'ph.segs_example': '例如 2 或 1,3',
+    'optv.soften_full': '全身柔化',
+    'optv.off_zh': '关',
+    'optv.close': '关闭',
+    'optv.close_dense': '关闭 (Dense)',
+    'ph.swap_prompt': '写外观，或点 AI 识别',
+    'ph.camera_note': '单人镜头不用填',
+    'optv.view_single': '单视图',
+    'optv.swap_slice': '参考切片 · 角色图对齐原片（可挂 LoRA）',
+    'optv.view_double': '双视图',
+    'optv.soften_head': '只柔化头部',
+    'optv.only_this_seg': '只看本段',
+    'optv.optional': '可选',
+    'optv.guidance_fused': '合成引导',
+    'optv.seed_repeat': '同种子重复',
+    'ph.lora_spec': '名字:强度[:hold]',
+    'optv.view_multi': '多视图',
+    'ph.ref_trim_spec': '如 12,184 或 none,0（项数必须=参考图张数）',
+    'ph.two_values': '如 2.5 / 27',
+    'optv.on_zh': '开',
+    'optv.force_on': '强制开启',
+    'optv.carry': '承载帧 carry（默认 5）',
+    'ph.person_desc': '描述，例如 红披风女将，短发',
+    'ph.search_assets': '搜名字 / 标签 / id',
+    'ph.module_name': '模块名，例如 hero_v1',
+    'optv.seg_overlap_frames_opt': '段间重叠（帧）',
+    'optv.seed_per_item': '每条随机',
+    'optv.seg_len_frames': '每段多长（帧）',
+    'ph.cuda_graph': '比如 --cuda-graph on',
+    'ph.sigmas': '比如 1,0.99,0.975,0.95,0.915,0.87,0.81,0.735,0.645,0.545,0.435,0.325,0.22,0.13,0.055,0',
+    'ph.group_example': '比如 6/3',
+    'optv.audio_from_ref': '沿用参考视频原声',
+    'optv.audio_external_drive': '用使用外部音轨作为驱动',
+    'ph.blank_none': '留空不加',
+    'ph.out_name_auto': '留空自动：up2x 或 up4x_时间_原名',
+    'ph.weight_file': '留空默认，或填权重文件名',
+    'optv.whole_film': '看整条',
+    'optv.style_real': '真人写实',
+    'optv.seed_increment': '种子递增',
+    'optv.short_sentence': '简洁单句（推荐）',
+    'optv.auto_word': '自动',
+    'optv.auto_on_rec': '自动 (推荐开)',
+    'optv.auto_cartoon': '自动（卡通 0.46）',
+    'optv.auto_rec_engine': '自动（推荐）· 交给引擎',
+    'optv.auto_split': '自动（推荐）：能一段出就一段，太长才拆',
+    'optv.seg_len_manual': '自己定每段多长',
+    'optv.seg_len_manual_beat': '自己定每段多长（要配 || 分拍）',
+    'ph.patch_spec': '补丁名:0.8:0:1',
+    'ph.negative_hint': '负面词可以这么写：blurry, distorted face, low quality',
+    'optv.follow_base': '跟随底座判定',
+    'optv.follow_settings': '跟随设置（默认 embed）',
+    'optv.follow_preset': '跟随预设',
+    'optv.slg': '跳层引导',
+    'optv.remake_swap': '重制换人 · 6 步固定档（Remake swap 底座 11.78G）',
+    'optv.remake_edit': '重制改戏 · 6 步固定档（Remake edit 底座 11.78G）',
+    'optv.blend_avg': '重叠区取平均（较柔）',
+    'optv.hard_cut': '锁上一帧硬接（最紧）',
+    'ph.extra_args': '附加参数，可以留空',
+    'optv.seed_random': '随机种子（-1 随机）',
+    'optv.muted': '静音',
+    'optv.mute_output': '静音输出',
+    'optv.warm_continue': '预热续接（推荐）',
+    'optv.default': '默认',
+    'optv.audio_inherit': '默认继承原声',
 },
   en: {
     'nav.swap': 'Swap',
@@ -7249,6 +7387,144 @@ const I18N = {
     'sec.voice': 'Voice',
     'status.no_asset': 'No asset picked yet',
     'status.none_selected': 'Not selected',
+    'optv.seed_minus1': '-1 random',
+    'optv.zero_auto': '0 = auto',
+    'optv.aspect_169': '16:9 widescreen',
+    'optv.aspect_11': '1:1 square',
+    'optv.aspect_34': '3:4 portrait',
+    'optv.audio_gen': 'AI generated · 32 kHz stereo',
+    'optv.audio_redub': 'AI re-dub (regenerate track)',
+    'optv.attn_auto': 'Attn (auto)',
+    'optv.h3_six': 'H3 six-part (locked structure)',
+    'optv.spark_minrows': 'Spark min-rows (default 12288, max 197632)',
+    'optv.spark_tau': 'Spark tau (default 1.3)',
+    'optv.spark_warmup': 'Spark warmup (0–1, default 0.2)',
+    'optv.mode_audio': 'audio',
+    'optv.auto_engine': 'auto (engine default)',
+    'optv.auto_gpu_fallback': 'auto (GPU when present, otherwise fall back)',
+    'optv.auto_with_mask': 'auto (only when a mask exists)',
+    'optv.auto_auto': 'auto',
+    'optv.auto_int8': 'auto (int8 by default)',
+    'optv.branch': 'branch (low bit)',
+    'optv.mode_character': 'character',
+    'optv.codec_speed': 'codec · 1.8× faster',
+    'optv.dna_cache': 'dna (DnA cache)',
+    'optv.dna_cache_fw': 'dna (DnA cache)',
+    'optv.embed': 'embed (baked into the output, 1:1 reproducible)',
+    'optv.euler_a': 'euler ancestral (noisier)',
+    'optv.euler': 'euler (general)',
+    'optv.fold': 'fold (INT8 fused)',
+    'optv.vae_fp16': 'fp16 (video codec VAE encode)',
+    'optv.ref_full': 'full · complete reference',
+    'optv.nvenc': 'h264_nvenc (GPU encode · faster)',
+    'optv.int4': 'int4 (30-series only, saves VRAM)',
+    'optv.vae_int8': 'int8 (video codec VAE encode)',
+    'optv.int8_default': 'int8 (recommended default)',
+    'optv.lab': 'lab (default)',
+    'optv.lcm': 'lcm (few steps)',
+    'optv.libx264': 'libx264 (frame-stable · reproducible)',
+    'optv.linear_default': 'linear (default) or off',
+    'optv.liteca': 'liteca (deterministic ODE at ≥10 steps, 1.7–1.8× faster)',
+    'optv.mode_motion': 'motion',
+    'optv.none_meta': 'none (strips metadata for uploading)',
+    'optv.nvfp4': 'nvfp4 · 50-series',
+    'optv.nvfp4a8': 'nvfp4a8 · 8-bit activations',
+    'optv.nvfp4_fw': 'nvfp4 (50-series)',
+    'optv.mode_object': 'object',
+    'optv.off_ascii': 'off',
+    'optv.off_full_vlm': 'off (keep all VLM reference tokens)',
+    'optv.off': 'off',
+    'optv.on_trim_vlm': 'on (drop redundant VLM tokens, saves VRAM)',
+    'optv.on_forced': 'on (forced)',
+    'optv.p1': 'p1 (fastest)',
+    'optv.p4': 'p4 (official example)',
+    'optv.p7': 'p7 (slowest, cleanest)',
+    'optv.pcrg': 'pcrg · dynamic crop',
+    'optv.piflow': 'piflow (flow matching)',
+    'optv.res2s': 'res 2s (second order)',
+    'optv.reuse_tea': 'reuse+tea · reuse + TEA',
+    'optv.mode_scene': 'scene',
+    'optv.sidecar': 'sidecar (.json beside the file)',
+    'optv.steering': 'steering vector',
+    'optv.tea': 'tea (recommended at ≥15 steps)',
+    'optv.yuv420p': 'yuv420p · universal',
+    'optv.yuv420p_fw': 'yuv420p (widely compatible)',
+    'optv.yuv444p': 'yuv444p · lossless for post',
+    'optv.yuv444p_fw': 'yuv444p (lossless chroma · for post)',
+    'optv.from_history': '— or pick straight from history —',
+    'optv.view_triple': 'Three views',
+    'optv.no_split': 'No split: one take to the end (very long may OOM)',
+    'optv.unspecified': 'Unspecified (engine default)',
+    'optv.no_soften': 'No softening · single encode (recommended)',
+    'optv.style_anime': 'Anime',
+    'optv.engine_legacy': 'Leave to engine (legacy behavior)',
+    'ph.size_example': 'e.g. 0.92mp or 768x1344',
+    'ph.seg_len_example': 'e.g. 12.5-18',
+    'ph.plan_example': 'e.g. 1=0-3; 3=5',
+    'ph.segs_example': 'e.g. 2 or 1,3',
+    'optv.soften_full': 'Whole body',
+    'optv.off_zh': 'Off',
+    'optv.close': 'Off',
+    'optv.close_dense': 'Off (Dense)',
+    'ph.swap_prompt': 'Describe the look, or click AI detect',
+    'ph.camera_note': 'Leave blank for a single-shot camera',
+    'optv.view_single': 'Single view',
+    'optv.swap_slice': 'Reference slice · identity aligned to source (LoRA optional)',
+    'optv.view_double': 'Two views',
+    'optv.soften_head': 'Head only',
+    'optv.only_this_seg': 'This segment only',
+    'optv.optional': 'Optional',
+    'optv.guidance_fused': 'Fused guidance',
+    'optv.seed_repeat': 'Same seed repeated',
+    'ph.lora_spec': 'name:strength[:hold]',
+    'optv.view_multi': 'Multiple views',
+    'ph.ref_trim_spec': 'e.g. 12,184 or none,0 (count must equal the number of reference images)',
+    'ph.two_values': 'e.g. 2.5 / 27',
+    'optv.on_zh': 'On',
+    'optv.force_on': 'Force on',
+    'optv.carry': 'Carry frames (default 5)',
+    'ph.person_desc': 'Describe it, e.g. a general in a red cape, short hair',
+    'ph.search_assets': 'Search name / tag / id',
+    'ph.module_name': 'Module name, e.g. hero_v1',
+    'optv.seg_overlap_frames_opt': 'Segment overlap (frames)',
+    'optv.seed_per_item': 'Random per item',
+    'optv.seg_len_frames': 'Length per segment (frames)',
+    'ph.cuda_graph': 'e.g. --cuda-graph on',
+    'ph.sigmas': 'e.g. 1,0.99,0.975,0.95,0.915,0.87,0.81,0.735,0.645,0.545,0.435,0.325,0.22,0.13,0.055,0',
+    'ph.group_example': 'e.g. 6/3',
+    'optv.audio_from_ref': 'Keep the reference video\'s audio',
+    'optv.audio_external_drive': 'Use the external track as driver',
+    'ph.blank_none': 'Leave blank for none',
+    'ph.out_name_auto': 'Blank = auto: up2x or up4x_time_original',
+    'ph.weight_file': 'Blank for default, or a weight filename',
+    'optv.whole_film': 'Whole film',
+    'optv.style_real': 'Photoreal',
+    'optv.seed_increment': 'Seed incremented',
+    'optv.short_sentence': 'Short single sentence (recommended)',
+    'optv.auto_word': 'Auto',
+    'optv.auto_on_rec': 'Auto (recommended on)',
+    'optv.auto_cartoon': 'Auto (cartoon 0.46)',
+    'optv.auto_rec_engine': 'Auto (recommended) · leave to engine',
+    'optv.auto_split': 'Auto (recommended): one take when it fits, split only when too long',
+    'optv.seg_len_manual': 'Set length per segment yourself',
+    'optv.seg_len_manual_beat': 'Set it yourself (pair with || beats)',
+    'ph.patch_spec': 'patch_name:0.8:0:1',
+    'ph.negative_hint': 'Negative prompt, e.g. blurry, distorted face, low quality',
+    'optv.follow_base': 'Follow the base model',
+    'optv.follow_settings': 'Follow settings (embed by default)',
+    'optv.follow_preset': 'Follow preset',
+    'optv.slg': 'Skip-layer guidance',
+    'optv.remake_swap': 'Remake swap · fixed 6 steps (base 11.78G)',
+    'optv.remake_edit': 'Remake edit · fixed 6 steps (base 11.78G)',
+    'optv.blend_avg': 'Average the overlap (softer)',
+    'optv.hard_cut': 'Hard cut on the last frame (tightest)',
+    'ph.extra_args': 'Extra args, may be blank',
+    'optv.seed_random': 'Random seed (-1 = random)',
+    'optv.muted': 'Muted',
+    'optv.mute_output': 'Mute output',
+    'optv.warm_continue': 'Warm continuation (recommended)',
+    'optv.default': 'Default',
+    'optv.audio_inherit': 'Inherit source audio by default',
 },
 };
 const LANG_STORAGE_KEY = 'pighoush_tela_lang';
@@ -7290,6 +7566,19 @@ function applyLang(root) {
     const fallback = el.getAttribute('data-i18n-html-zh') || '';
     const html = T(el.getAttribute('data-i18n-html'), fallback);
     if (html) el.innerHTML = html;
+  });
+  /* 属性类：data-i18n 只改可见文本，改不到 placeholder / aria-label / title */
+  [['data-i18n-ph', 'placeholder', 'data-i18n-ph-zh'],
+   ['data-i18n-al', 'aria-label', 'data-i18n-al-zh'],
+   ['data-i18n-tt', 'title', 'data-i18n-tt-zh']].forEach(([attr, target, keep]) => {
+    scope.querySelectorAll('[' + attr + ']').forEach(el => {
+      if (!el.hasAttribute(keep)) {
+        const raw = el.getAttribute(target) || '';
+        if (raw) el.setAttribute(keep, raw);
+      }
+      const text = T(el.getAttribute(attr), el.getAttribute(keep) || '');
+      if (text) el.setAttribute(target, text);
+    });
   });
   document.documentElement.lang = uiLang === 'en' ? 'en' : 'zh-CN';
   syncLangToggle();
@@ -10347,7 +10636,7 @@ async function pupLoadGallery() {
       .slice(0, 30);
     const sel = document.getElementById('pupFromGal');
     if (!sel) return;
-    sel.innerHTML = '<option value="">— 或直接从生成历史里选 —</option>' +
+    sel.innerHTML = '<option value="" data-i18n="optv.from_history">— 或直接从生成历史里选 —</option>' +
       items.map(x => `<option value="${esc(x.path)}" data-kind="${esc(x.kind)}">${esc(x.name)}</option>`).join('');
   } catch (e) { /* 画廊接口异常时保持仅手动选文件 */ }
 }
@@ -14907,8 +15196,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.34"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.34" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.35"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.35" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
