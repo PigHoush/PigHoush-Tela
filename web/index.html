@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.32" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.32" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.33" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.33" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3216,7 +3216,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.32</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.33</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3857,7 +3857,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px">
             <span style="font-size:12px;opacity:.66">资产清单</span>
-            <button type="button" class="ast-btn" style="height:26px;font-size:11.5px" onclick="phAssetsLoad(true)">刷新</button>
+            <button type="button" class="ast-btn" style="height:26px;font-size:11.5px" onclick="phAssetsLoad(true)" data-i18n="btn.refresh">刷新</button>
           </div>
           <div id="astGrid" class="ast-grid"></div>
         </div>
@@ -3881,7 +3881,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <span>RefMod 潜空间模块</span>
               <span class="mono" id="astRmCount" style="font-size:11.5px;font-weight:400;opacity:.6">0 个</span>
               <span style="flex:1"></span>
-              <button type="button" class="ast-btn" style="height:24px;font-size:11px;padding:0 8px" onclick="event.stopPropagation();astRmLoad(true)">刷新</button>
+              <button type="button" class="ast-btn" style="height:24px;font-size:11px;padding:0 8px" onclick="event.stopPropagation();astRmLoad(true)" data-i18n="btn.refresh">刷新</button>
               <span class="chev">▾</span>
             </div>
             <p class="sw-pick-note" style="margin:8px 0 0">把参考素材预编译成 .safetensors，用时装 --refmod。展开后可编译、看列表、删；编译完在视频页/角色替换页/生图页的 RefMod 挂载里勾选使用。</p>
@@ -4616,7 +4616,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     onchange="updateCli()"
     title="参考图/视频固定时缓存其编码结果；tela 0.4.9+ 的 DnA 档约 1.45× 加速">
                 <option value="off" selected>off（关闭）</option>
-                <option value="auto">auto（引擎自选）</option>
+                <option value="auto" data-i18n="opt.ram_auto">auto（引擎自选）</option>
                 <option value="dna">dna（DnA 缓存）</option>
                 <option value="dna:4">dna:4（4 步）</option>
                 <option value="dna:8">dna:8（8 步）</option>
@@ -5245,7 +5245,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <div class="g3">
             <div class="ip-cell"><div class="lbl">画面比例</div>
               <select id="imgAspectSel" onchange="syncImgField('aspect', this.value)">
-                <option value="9:16">9:16 竖屏</option>
+                <option value="9:16" data-i18n="opt.aspect_916">9:16 竖屏</option>
                 <option value="3:4">3:4 写真</option>
                 <option value="16:9">16:9 宽幅</option>
                 <option value="1:1">1:1 方形</option>
@@ -6226,28 +6226,28 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <div>
           <div class="lbl"><span data-i18n-html="settings.qkv_chunk_html">注意力分块 (<code class="mono">--qkv-chunk</code>)</span></div>
           <select id="cfgQkvChunk">
-            <option value="">默认（引擎自己定）</option>
-            <option value="auto">auto（按显存自动切）</option>
-            <option value="off">off（不切块：最快，也最吃显存）</option>
-            <option value="1024">1024 帧一块</option>
-            <option value="2048">2048 帧一块</option>
-            <option value="4096">4096 帧一块</option>
+            <option value="" data-i18n="opt.engine_default">默认（引擎自己定）</option>
+            <option value="auto" data-i18n="opt.qkv_auto">auto（按显存自动切）</option>
+            <option value="off" data-i18n="opt.qkv_off">off（不切块：最快，也最吃显存）</option>
+            <option value="1024" data-i18n="opt.qkv_1024">1024 帧一块</option>
+            <option value="2048" data-i18n="opt.qkv_2048">2048 帧一块</option>
+            <option value="4096" data-i18n="opt.qkv_4096">4096 帧一块</option>
           </select>
           <div class="sub note-lh">长片段在小显存上爆 OOM 时，往下调小最有效；32G 卡通常留默认。</div>
         </div>
         <div>
           <div class="lbl"><span data-i18n-html="settings.refiner_residency_html">文本精炼器驻留 (<code class="mono">--refiner-residency</code>)</span></div>
           <select id="cfgRefinerResidency">
-            <option value="auto">auto（引擎自己判断）</option>
-            <option value="host">host（放内存：省约 1.5 GiB 显存，多吃 1.5 GiB 内存）</option>
+            <option value="auto" data-i18n="opt.refiner_auto">auto（引擎自己判断）</option>
+            <option value="host" data-i18n="opt.refiner_host">host（放内存：省约 1.5 GiB 显存，多吃 1.5 GiB 内存）</option>
           </select>
           <div class="sub note-lh">H3 专用。挂 LoRA 把显存挤爆、又不想降分辨率时选 host；正常跑留 auto。</div>
         </div>
         <div>
           <div class="lbl"><span data-i18n-html="settings.gpu_limit_html">GPU 占用上限 (<code class="mono">--gpu-limit</code>)</span></div>
           <select id="setGpuLimitSel">
-            <option value="auto">auto (引擎自动)</option>
-            <option value="off">off (不限制)</option>
+            <option value="auto" data-i18n="opt.gpu_auto">auto (引擎自动)</option>
+            <option value="off" data-i18n="opt.gpu_off">off (不限制)</option>
             <option value="100">100%</option>
             <option value="90">90%</option>
             <option value="80">80%</option>
@@ -6261,9 +6261,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <div>
           <div class="lbl"><span data-i18n-html="settings.preview_html">实时预览 (<code class="mono">--preview</code>)</span></div>
           <select id="cfgPreview">
-            <option value="auto">auto（只有终端才画，网页里等于关）</option>
-            <option value="on">on（一直画，推荐）</option>
-            <option value="off">off（不画，省一点开销）</option>
+            <option value="auto" data-i18n="opt.preview_auto">auto（只有终端才画，网页里等于关）</option>
+            <option value="on" data-i18n="opt.preview_on">on（一直画，推荐）</option>
+            <option value="off" data-i18n="opt.preview_off">off（不画，省一点开销）</option>
           </select>
           <div class="sub note-lh">网页抓的是管道、不是终端，所以 auto 实际不画——选它任务会一直停在「启动中」，看不到第几步。想出片时看得见进度就留 on；off 只是省一点开销，出片都不受影响。</div>
         </div>
@@ -6310,12 +6310,12 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <div>
           <div class="lbl"><span data-i18n-html="settings.text_quant_html">文本编码器精度 (<code class="mono">--quant text=</code>)</span></div>
           <select id="setTextQuantSel">
-            <option value="auto">auto（引擎自选，最稳）</option>
-            <option value="int8">int8（约省 8GB 内存）</option>
-            <option value="int4">int4（低内存保护，约省 12GB）</option>
-            <option value="w4a8">w4a8（4bit 权重 + 8bit 激活）</option>
-            <option value="nvfp4">nvfp4（仅 50 系 sm_120）</option>
-            <option value="nvfp4a8">nvfp4a8（仅 50 系 sm_120）</option>
+            <option value="auto" data-i18n="opt.quant_auto">auto（引擎自选，最稳）</option>
+            <option value="int8" data-i18n="opt.quant_int8">int8（约省 8GB 内存）</option>
+            <option value="int4" data-i18n="opt.quant_int4">int4（低内存保护，约省 12GB）</option>
+            <option value="w4a8" data-i18n="opt.quant_w4a8">w4a8（4bit 权重 + 8bit 激活）</option>
+            <option value="nvfp4" data-i18n="opt.quant_nvfp4">nvfp4（仅 50 系 sm_120）</option>
+            <option value="nvfp4a8" data-i18n="opt.quant_nvfp4a8">nvfp4a8（仅 50 系 sm_120）</option>
           </select>
           <div class="sub note-lh">Qwen3-VL 32B 文本编码器；nvfp4 系列仅 50 系（sm_120），40 系请留 auto / int8 / int4（nvfp4 在 40 系本轮未实测）。</div>
         </div>
@@ -6323,8 +6323,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <div class="lbl"><span data-i18n-html="settings.ram_budget_html">内存预算 (<code class="mono">--ram-budget</code>)</span></div>
           <div class="in-row">
             <select class="grow" id="setRamBudgetModeSel">
-              <option value="auto">auto（引擎自选）</option>
-              <option value="custom">自定义上限</option>
+              <option value="auto" data-i18n="opt.ram_auto">auto（引擎自选）</option>
+              <option value="custom" data-i18n="opt.ram_custom">自定义上限</option>
             </select>
             <input
     type="number"
@@ -6367,7 +6367,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <input
     id="setLlmAutoInp"
     type="checkbox"
-    checked/> 上传角色替换素材后自动触发 AI 识别
+    checked/ data-i18n="settings.llm_auto_vision"> 上传角色替换素材后自动触发 AI 识别
           </label>
           <button class="btn btn-sm btn-blue" data-i18n="btn.test_llm" onclick="testLlmConn(this)">测试连通性</button>
         </div>
@@ -6379,13 +6379,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <div>
             <div class="lbl" data-i18n="settings.default_aspect">默认画幅</div>
             <select id="cfgDefaultAspect">
-              <option value="16:9">16:9 横屏</option>
-              <option value="9:16">9:16 竖屏</option>
-              <option value="1:1">1:1 方图</option>
+              <option value="16:9" data-i18n="opt.aspect_169">16:9 横屏</option>
+              <option value="9:16" data-i18n="opt.aspect_916">9:16 竖屏</option>
+              <option value="1:1" data-i18n="opt.aspect_11">1:1 方图</option>
               <option value="4:3">4:3</option>
               <option value="3:2">3:2</option>
               <option value="2:3">2:3</option>
-              <option value="21:9">21:9 宽银幕</option>
+              <option value="21:9" data-i18n="opt.aspect_219">21:9 宽银幕</option>
             </select>
             <div class="sub note-lh">视频与角色替换页新建时的初值；生图页仍按 9:16 起，页面上改了以页面为准。</div>
           </div>
@@ -6415,11 +6415,11 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <div class="sub note-lh">成片、超分、上传中转都落这里；换盘后 <code class="mono">/media</code> 挂载跟着换，必须重启服务。</div>
           <div class="sub note-lh" id="cfgPortableNote" style="margin-top:6px;">正在检查能不能整个目录拷走…</div>
           <div class="in-row" id="cfgPortableRow" style="margin-top:6px;display:none;">
-            <button class="btn btn-sm" id="btnMigrateOutputs" onclick="migrateOutputs()">把产物搬回工程内</button>
+            <button class="btn btn-sm" id="btnMigrateOutputs" onclick="migrateOutputs()" data-i18n="btn.migrate_outputs">把产物搬回工程内</button>
             <span class="sub" id="cfgPortableHint">只复制不删原件，搬完重启服务生效</span>
           </div>
           <details id="cfgPortableRows" class="sub note-lh" style="margin-top:6px;">
-            <summary style="cursor:pointer;">换机器还要重指的配置（点开看）</summary>
+            <summary style="cursor:pointer;" data-i18n="settings.rebind_summary">换机器还要重指的配置（点开看）</summary>
             <div id="cfgPortableList" style="margin-top:6px;line-height:1.75;"></div>
           </details>
         </div>
@@ -6547,13 +6547,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div class="modal-f">
       <div class="qc-sub" id="qdFoot"></div>
       <div style="display:flex;gap:8px;">
-        <button class="btn btn-sm" onclick="qdRerun()" title="按这条的参数直接重新入队（会占用显卡，先确认）">↻ 重跑</button>
-        <button class="btn btn-sm" onclick="qdCopyPrompt()">复制提示词</button>
-        <button class="btn btn-sm" onclick="qdCopyParams()">复制参数</button>
+        <button class="btn btn-sm" onclick="qdRerun()" title="按这条的参数直接重新入队（会占用显卡，先确认）" data-i18n="btn.qd_rerun">↻ 重跑</button>
+        <button class="btn btn-sm" onclick="qdCopyPrompt()" data-i18n="btn.qd_copy_prompt">复制提示词</button>
+        <button class="btn btn-sm" onclick="qdCopyParams()" data-i18n="btn.qd_copy_params">复制参数</button>
         <button
     class="btn btn-sm btn-primary"
     onclick="qdApply()"
-    title="只把参数回填到主页，不自动开跑">⤓ 套用到主页</button>
+    title="只把参数回填到主页，不自动开跑" data-i18n="btn.qd_apply">⤓ 套用到主页</button>
       </div>
     </div>
   </div>
@@ -6570,7 +6570,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <span
     class="qc-name"
     id="qcPlayTitle"
-    style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">预览</span>
+    style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-i18n="qc.preview">预览</span>
       </div>
       <button
     class="qc-x"
@@ -6584,7 +6584,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <button
     class="btn btn-sm"
     onclick="qcPlayExternal()"
-    title="实在要外部查看再用这个">外部打开</button>
+    title="实在要外部查看再用这个" data-i18n="btn.qc_open_ext">外部打开</button>
         <button class="btn btn-sm btn-primary" onclick="qcPlayClose()">关闭</button>
       </div>
     </div>
@@ -6597,15 +6597,15 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <button
     class="qc-tab active"
     id="qcTabHistory"
-    onclick="qcSetTab('history')">历史</button>
+    onclick="qcSetTab('history')" data-i18n="qc.tab_history">历史</button>
       <button
     class="qc-tab"
     id="qcTabQueue"
-    onclick="qcSetTab('queue')">队列</button>
+    onclick="qcSetTab('queue')" data-i18n="qc.tab_queue">队列</button>
       <button
     class="qc-tab"
     id="qcTabPrompts"
-    onclick="qcSetTab('prompts')">提示词</button>
+    onclick="qcSetTab('prompts')" data-i18n="qc.tab_prompts">提示词</button>
     </div>
     <button
     class="qc-x"
@@ -6622,20 +6622,20 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     style="margin:0 0 6px;">作品统计读取中…</div>
       <div class="qc-card" id="qcHistList"></div>
       <div style="display:flex;gap:8px;">
-        <button class="btn btn-sm" onclick="qcRefresh(true)">刷新</button>
+        <button class="btn btn-sm" onclick="qcRefresh(true)" data-i18n="btn.refresh">刷新</button>
         <button
     class="btn btn-sm btn-red"
     style="margin-left:auto;"
-    onclick="qcClearHistory()">清空历史</button>
+    onclick="qcClearHistory()" data-i18n="btn.clear_history">清空历史</button>
       </div>
     </div>
     <div class="qc-pane hidden" id="qcPaneQueue">
-      <div class="qc-sec-h"><span>正在执行</span><span class="n" id="qcRunHint">—</span></div>
+      <div class="qc-sec-h"><span data-i18n="qc.section_running">正在执行</span><span class="n" id="qcRunHint">—</span></div>
       <div id="qcRunBox"></div>
-      <div class="qc-sec-h"><span>待跑队列</span><label class="qc-sw" id="qcPauseSw" onclick="qcTogglePause()"><i></i><span id="qcPauseTxt">运行中</span></label></div>
+      <div class="qc-sec-h"><span data-i18n="qc.section_pending">待跑队列</span><label class="qc-sw" id="qcPauseSw" onclick="qcTogglePause()"><i></i><span id="qcPauseTxt">运行中</span></label></div>
       <div class="qc-card" id="qcQueueList"></div>
       <div style="display:flex;gap:8px;">
-        <button class="btn btn-sm" onclick="qcRefresh(true)">刷新</button>
+        <button class="btn btn-sm" onclick="qcRefresh(true)" data-i18n="btn.refresh">刷新</button>
         <button
     class="btn btn-sm"
     style="margin-left:auto;"
@@ -6654,7 +6654,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <option value="swap">角色替换</option>
           <option value="image">图片</option>
         </select>
-        <button class="btn btn-sm" onclick="qcRefreshPrompts(true)">刷新</button>
+        <button class="btn btn-sm" onclick="qcRefreshPrompts(true)" data-i18n="btn.refresh">刷新</button>
       </div>
       <div class="qc-sec-h"><span>本次会话</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px;"><span class="n" id="qcTempCount">0 条</span><button class="btn btn-sm" onclick="qcDedupePrompts()" title="同一段文字只留最新一条">去重</button><button class="btn btn-sm" onclick="qcClearTempPrompts()" title="清空本次会话攒的临时词，收藏不动">清空</button></span></div>
       <div class="qc-card" id="qcTempList"></div>
@@ -6739,7 +6739,69 @@ const I18N = {
     'btn.export_package': '导出升级包',
     'btn.save_settings': '保存设置',
     'err.load_status': '读取后端状态失败：',
-  },
+      'btn.clear_history': '清空历史',
+    'btn.migrate_outputs': '把产物搬回工程内',
+    'btn.qc_open_ext': '外部打开',
+    'btn.qd_apply': '⤓ 套用到主页',
+    'btn.qd_copy_params': '复制参数',
+    'btn.qd_copy_prompt': '复制提示词',
+    'btn.qd_rerun': '↻ 重跑',
+    'btn.refresh': '刷新',
+    'opt.aspect_11': '1:1 方图',
+    'opt.aspect_169': '16:9 横屏',
+    'opt.aspect_219': '21:9 宽银幕',
+    'opt.aspect_916': '9:16 竖屏',
+    'opt.engine_default': '默认（引擎自己定）',
+    'opt.gpu_auto': 'auto (引擎自动)',
+    'opt.gpu_off': 'off (不限制)',
+    'opt.preview_auto': 'auto（只有终端才画，网页里等于关）',
+    'opt.preview_off': 'off（不画，省一点开销）',
+    'opt.preview_on': 'on（一直画，推荐）',
+    'opt.qkv_1024': '1024 帧一块',
+    'opt.qkv_2048': '2048 帧一块',
+    'opt.qkv_4096': '4096 帧一块',
+    'opt.qkv_auto': 'auto（按显存自动切）',
+    'opt.qkv_off': 'off（不切块：最快，也最吃显存）',
+    'opt.quant_auto': 'auto（引擎自选，最稳）',
+    'opt.quant_int4': 'int4（低内存保护，约省 12GB）',
+    'opt.quant_int8': 'int8（约省 8GB 内存）',
+    'opt.quant_nvfp4': 'nvfp4（仅 50 系 sm_120）',
+    'opt.quant_nvfp4a8': 'nvfp4a8（仅 50 系 sm_120）',
+    'opt.quant_w4a8': 'w4a8（4bit 权重 + 8bit 激活）',
+    'opt.ram_auto': 'auto（引擎自选）',
+    'opt.ram_custom': '自定义上限',
+    'opt.refiner_auto': 'auto（引擎自己判断）',
+    'opt.refiner_host': 'host（放内存：省约 1.5 GiB 显存，多吃 1.5 GiB 内存）',
+    'qc.preview': '预览',
+    'qc.section_pending': '待跑队列',
+    'qc.section_running': '正在执行',
+    'qc.tab_history': '历史',
+    'qc.tab_prompts': '提示词',
+    'qc.tab_queue': '队列',
+    'settings.llm_auto_vision': '上传角色替换素材后自动触发 AI 识别',
+    'settings.rebind_summary': '换机器还要重指的配置（点开看）',
+    'status.cancelled': '已取消',
+    'status.cancelled_dropped': '已取消，半截产物已清掉',
+    'status.cancelled_manual': '任务已取消（手动）',
+    'status.cont_next_started': '下一条已开跑',
+    'status.cont_prefix': '队列继续：',
+    'status.cont_waiting': '队列继续：等待下一条启动…',
+    'status.done_prefix': '任务完成：',
+    'status.done_toast': '任务已完成',
+    'status.failed_prefix': '任务失败：',
+    'status.idle': '空闲',
+    'status.none_running': '当前没有在跑的任务',
+    'status.paused': '已暂停',
+    'status.pending_n': '还有 {n} 条待跑',
+    'status.queued': '排队等待中...',
+    'status.queued_short': '排队中',
+    'status.running': '运行中',
+    'status.running_short': '正在跑',
+    'status.serial': '串行运行',
+    'status.starting': '正在启动...',
+    'status.system_busy': '系统任务占用中',
+    'status.task_running': '任务执行中',
+},
   en: {
     'nav.swap': 'Swap',
     'nav.video': 'H3 Video',
@@ -6805,7 +6867,69 @@ const I18N = {
     'btn.export_package': 'Export package',
     'btn.save_settings': 'Save settings',
     'err.load_status': 'Failed to load backend status: ',
-  },
+      'btn.clear_history': 'Clear history',
+    'btn.migrate_outputs': 'Move outputs into project',
+    'btn.qc_open_ext': 'Open externally',
+    'btn.qd_apply': '⤓ Apply to main page',
+    'btn.qd_copy_params': 'Copy params',
+    'btn.qd_copy_prompt': 'Copy prompt',
+    'btn.qd_rerun': '↻ Re-run',
+    'btn.refresh': 'Refresh',
+    'opt.aspect_11': '1:1 square',
+    'opt.aspect_169': '16:9 landscape',
+    'opt.aspect_219': '21:9 widescreen',
+    'opt.aspect_916': '9:16 portrait',
+    'opt.engine_default': 'Default (engine decides)',
+    'opt.gpu_auto': 'auto (engine decides)',
+    'opt.gpu_off': 'off (no limit)',
+    'opt.preview_auto': 'auto (terminal only; equals off in web UI)',
+    'opt.preview_off': 'off (no drawing, saves a little overhead)',
+    'opt.preview_on': 'on (always draw, recommended)',
+    'opt.qkv_1024': '1024 frames per chunk',
+    'opt.qkv_2048': '2048 frames per chunk',
+    'opt.qkv_4096': '4096 frames per chunk',
+    'opt.qkv_auto': 'auto (chunk by VRAM)',
+    'opt.qkv_off': 'off (no chunking: fastest, most VRAM)',
+    'opt.quant_auto': 'auto (engine picks, safest)',
+    'opt.quant_int4': 'int4 (low-RAM fallback, saves ~12 GB)',
+    'opt.quant_int8': 'int8 (saves ~8 GB RAM)',
+    'opt.quant_nvfp4': 'nvfp4 (50-series sm_120 only)',
+    'opt.quant_nvfp4a8': 'nvfp4a8 (50-series sm_120 only)',
+    'opt.quant_w4a8': 'w4a8 (4-bit weights + 8-bit activations)',
+    'opt.ram_auto': 'auto (engine decides)',
+    'opt.ram_custom': 'Custom limit',
+    'opt.refiner_auto': 'auto (engine decides)',
+    'opt.refiner_host': 'host (in RAM: saves ~1.5 GiB VRAM, uses ~1.5 GiB RAM)',
+    'qc.preview': 'Preview',
+    'qc.section_pending': 'Pending queue',
+    'qc.section_running': 'Running',
+    'qc.tab_history': 'History',
+    'qc.tab_prompts': 'Prompts',
+    'qc.tab_queue': 'Queue',
+    'settings.llm_auto_vision': 'Auto-run AI recognition after uploading swap assets',
+    'settings.rebind_summary': 'Config to re-point after moving machines (expand)',
+    'status.cancelled': 'Cancelled',
+    'status.cancelled_dropped': 'Cancelled, partial output removed',
+    'status.cancelled_manual': 'Task cancelled (manual)',
+    'status.cont_next_started': 'Next job already started',
+    'status.cont_prefix': 'Queue continuing: ',
+    'status.cont_waiting': 'Queue continuing: waiting for the next job…',
+    'status.done_prefix': 'Task finished: ',
+    'status.done_toast': 'Task finished',
+    'status.failed_prefix': 'Task failed: ',
+    'status.idle': 'Idle',
+    'status.none_running': 'No task running right now',
+    'status.paused': 'Paused',
+    'status.pending_n': '{n} more queued',
+    'status.queued': 'Waiting in queue...',
+    'status.queued_short': 'Queued',
+    'status.running': 'Running',
+    'status.running_short': 'Running',
+    'status.serial': 'Serial (one at a time)',
+    'status.starting': 'Starting...',
+    'status.system_busy': 'System task running',
+    'status.task_running': 'Task running',
+},
 };
 const LANG_STORAGE_KEY = 'pighoush_tela_lang';
 let uiLang = 'zh';
@@ -12164,8 +12288,8 @@ function markCtasIdle() {
 function showRunningTask(t) {
   ['tskBannerBox', 'tskSpinBox', 'tskCancelTaskBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
   document.getElementById('tskDismissTaskBtn').classList.add('hidden');
-  document.getElementById('tskTitleBox').textContent = t.title || '任务执行中';
-  document.getElementById('tskProgTxt').textContent = t.progress_text || '正在启动...';
+  document.getElementById('tskTitleBox').textContent = t.title || T('status.task_running', '任务执行中');
+  document.getElementById('tskProgTxt').textContent = t.progress_text || T('status.starting', '正在启动...');
   markCtasQueuing();
 }
 
@@ -12290,7 +12414,7 @@ function startTaskWatch(ownIds = []) {
       const st = await apiJson('/api/task');
       pollFails = 0;
       if (st.running) seenRunning = true;
-      document.getElementById('tskTitleBox').textContent = st.title || '任务执行中';
+      document.getElementById('tskTitleBox').textContent = st.title || T('status.task_running', '任务执行中');
       document.getElementById('tskProgTxt').textContent = (st.progress_text) || '';
       if (st.running) return;
       // 刚入队还没轮到跑：队列里仍有本次提交的活就继续等，别把“排队中”误判成“已完成”
@@ -12299,7 +12423,7 @@ function startTaskWatch(ownIds = []) {
         const mine = q && ((q.active && own.indexOf(String(q.active.id)) >= 0) ||
           (q.pending || []).some(t => own.indexOf(String(t.id)) >= 0));
         if (mine) {
-          document.getElementById('tskProgTxt').textContent = '排队等待中...';
+          document.getElementById('tskProgTxt').textContent = T('status.queued', '排队等待中...');
           return;
         }
       }
@@ -12309,11 +12433,11 @@ function startTaskWatch(ownIds = []) {
       if (stillQueued) {
         seenRunning = true;
         document.getElementById('tskTitleBox').textContent = qLive.active
-          ? ('队列继续：' + (qLive.active.title || '下一条已开跑'))
-          : '队列继续：等待下一条启动…';
+          ? (T('status.cont_prefix', '队列继续：') + (qLive.active.title || T('status.cont_next_started', '下一条已开跑')))
+          : T('status.cont_waiting', '队列继续：等待下一条启动…');
         document.getElementById('tskProgTxt').textContent = qLive.active
-          ? '正在跑'
-          : ('还有 ' + (((qLive.pending || []).length) || qLive.pending_count || 0) + ' 条待跑');
+          ? T('status.running_short', '正在跑')
+          : T('status.pending_n', '还有 {n} 条待跑').replace('{n}', (((qLive.pending || []).length) || qLive.pending_count || 0));
         return;
       }
 
@@ -12330,17 +12454,17 @@ function startTaskWatch(ownIds = []) {
 
       if (st.cancelled) {
         // 手动取消：不走失败分支，不弹错误；半截产物后端已经清掉了
-        document.getElementById('tskTitleBox').textContent = (st.progress_text || '任务已取消（手动）');
+        document.getElementById('tskTitleBox').textContent = (st.progress_text || T('status.cancelled_manual', '任务已取消（手动）'));
         document.getElementById('appLogPane').classList.remove('hidden');
-        appToast(st.dropped ? '已取消，半截产物已清掉' : '已取消');
+        appToast(st.dropped ? T('status.cancelled_dropped', '已取消，半截产物已清掉') : T('status.cancelled', '已取消'));
         await loadStatus();
       } else if (st.last_error) {
-        document.getElementById('tskTitleBox').textContent = '任务失败：' + st.last_error;
+        document.getElementById('tskTitleBox').textContent = T('status.failed_prefix', '任务失败：') + st.last_error;
         document.getElementById('appLogPane').classList.remove('hidden');
         appToast(st.last_error);
       } else {
-        document.getElementById('tskTitleBox').textContent = '任务完成：' + st.title;
-        appToast('任务已完成');
+        document.getElementById('tskTitleBox').textContent = T('status.done_prefix', '任务完成：') + st.title;
+        appToast(T('status.done_toast', '任务已完成'));
         if (st.last_result && ['swap', 'video', 'image'].includes(st.last_result.kind) && st.last_result.url) {
           await loadGallery();
           const found = galleryItems.find(x => x.name === st.last_result.name) || st.last_result;
@@ -13346,7 +13470,7 @@ function mmPaintTask(st) {
   const title = document.getElementById('mgrProgTitle');
   if (title) {
     const kind = MM_TASK_KIND[st.kind] || '后台任务';
-    title.textContent = kind + (st.running ? '中' : (st.error ? '出错' : (st.cancel ? '已取消' : '收尾')));
+    title.textContent = kind + (st.running ? '中' : (st.error ? '出错' : (st.cancel ? T('status.cancelled', '已取消') : '收尾')));
   }
   const bar = document.getElementById('mgrProgBar');
   if (bar) bar.style.width = mmTaskPct(st).toFixed(1) + '%';
@@ -14463,8 +14587,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.32"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.32" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.33"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.33" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -15350,7 +15474,7 @@ function qcHistRow(it){
     ? '<span class="ok">完成 ' + esc(it.elapsed_text || qcDur(it.elapsed_sec)) + '</span>'
     : st === 'failed'
       ? '<span class="bad">失败' + (it.error ? '：' + esc(String(it.error).slice(0, 28)) : '') + '</span>'
-      : '<span class="mid">已取消</span>';
+      : '<span class="mid">' + esc(T('status.cancelled', '已取消')) + '</span>';
   const out = it.output_url
     ? '<button class="qc-ico" title="打开产物" onclick="qcOpenOut(\'' + esc(it.output_url) + '\')">▶</button>'
     : '<button class="qc-ico" disabled title="没有产物">▶</button>';
@@ -15389,7 +15513,7 @@ function qcChainBar(){
   if (!c.running) return '';
   const total = Number(c.total) || 0;
   const idx = Number(c.index) || 0;
-  const phaseMap = { starting:'准备中', submit:'提交中', running:'这一组在生成', done:'这一组完成', cancelled:'已取消' };
+  const phaseMap = { starting:'准备中', submit:'提交中', running:'这一组在生成', done:'这一组完成', cancelled:T('status.cancelled', '已取消') };
   const phase = phaseMap[c.phase] || c.phase || '';
   const pct = total ? Math.max(0, Math.min(100, Math.round(idx / total * 100))) : 0;
   return '<div class="qc-card qc-run" style="border-color:var(--blue-l);">'
@@ -15412,7 +15536,7 @@ function qcActiveCard(a){
     + '<span class="qc-run-title" title="' + esc(a.title) + '">' + esc(a.title) + '</span>'
     + '<button class="btn btn-sm btn-red" style="margin-left:auto;" onclick="cancelTask()">停止</button></div>'
     + '<div class="qc-run-meta"><span>已跑 ' + esc(ran) + '</span><span class="qc-mono">' + esc(qcClock(a.started_at)) + ' 起</span></div>'
-    + '<div class="qc-run-prog">' + esc(a.progress_text || '正在启动...') + '</div></div>';
+    + '<div class="qc-run-prog">' + esc(a.progress_text || T('status.starting', '正在启动...')) + '</div></div>';
 }
 function qcQueueRow(it, i, total){
   const seed = (it.seed !== undefined && it.seed !== null && Number(it.seed) >= 0) ? '<span class="qc-mono">seed ' + esc(it.seed) + '</span>' : '';
@@ -15421,7 +15545,7 @@ function qcQueueRow(it, i, total){
   return '<div class="qc-row qc-clickable" onclick="qdOpen(\'queue\',\'' + esc(it.id) + '\')" title="点击看这条的提示词与全部参数">'
     + '<span class="qc-idx">' + (i + 1) + '</span>' + qcKindChip(it.kind)
     + '<span class="qc-main"><span class="qc-name" title="' + esc(it.title) + '">' + esc(it.title) + '</span>'
-    + '<span class="qc-sub"><span>排队中</span>' + seed + spec + '<span class="qc-mono">' + esc(qcClock(it.created_at)) + '</span></span>'
+    + '<span class="qc-sub"><span>' + esc(T('status.queued_short', '排队中')) + '</span>' + seed + spec + '<span class="qc-mono">' + esc(qcClock(it.created_at)) + '</span></span>'
     + (vid ? '<span class="qc-pv">' + esc(vid) + '</span>' : '')
     + '</span>'
     + '<span class="qc-acts" onclick="event.stopPropagation()">'
@@ -15439,9 +15563,9 @@ function qcRenderQueue(){
   const sw = document.getElementById('qcPauseSw');
   const swTxt = document.getElementById('qcPauseTxt');
   if(sw) sw.classList.toggle('on', !!q.paused);
-  if(swTxt) swTxt.textContent = q.paused ? '已暂停' : '运行中';
-  if(hint) hint.textContent = q.system_busy ? '系统任务占用中' : (q.active ? '串行运行' : '空闲');
-  if(runBox) runBox.innerHTML = qcChainBar() + (q.active ? qcActiveCard(q.active) : '<div class="qc-empty">当前没有在跑的任务</div>');
+  if(swTxt) swTxt.textContent = q.paused ? T('status.paused', '已暂停') : T('status.running', '运行中');
+  if(hint) hint.textContent = q.system_busy ? T('status.system_busy', '系统任务占用中') : (q.active ? T('status.serial', '串行运行') : T('status.idle', '空闲'));
+  if(runBox) runBox.innerHTML = qcChainBar() + (q.active ? qcActiveCard(q.active) : '<div class="qc-empty">' + esc(T('status.none_running', '当前没有在跑的任务')) + '</div>');
   const pend = q.pending || [];
   if(listBox){
     listBox.innerHTML = pend.length

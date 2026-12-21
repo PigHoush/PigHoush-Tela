@@ -14,6 +14,35 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.33 · 2026-12-21
+
+i18n Phase 2 固化：设置页与任务/队列状态的中英双语从预览件搬进正式 `index.html`。
+
+### 现象
+
+切到 `EN` 之后，顶栏与页签标题已经是英文，但打开「设置」仍是 `模型目录 / 运行显卡 / 显存调度 / 保存设置 / 清除会话`，任务中心里仍是 `历史 / 队列 / 提示词 / 清空历史 / 排队中 / 运行中`，状态栏仍是「任务完成：…」「任务已取消（手动）」。
+
+### 根因
+
+Phase 1 只覆盖壳层（`nav.* / top.* / empty.* / settings.* / btn.*` 这一层），设置弹窗的字段标题、下拉选项，以及任务中心与状态的动态串，全都没有 key，也没有 `data-i18n` / `T()` 接线；这批改动此前只存在于预览副本 `preview_i18n2.html`，没进正式文件。
+
+### 改法
+
+1. 词表：把预览件里的 62 条（`opt.*` 24、`qc.*` 6、`btn.*` 11、`settings.*` 2、`status.*` 18、`btn.migrate_outputs`）合并进 `I18N.zh/en`，按字母序追加，词表 64 → 126 条。
+2. 静态属性：48 处 `data-i18n` 按「预览元素 id → index 同 id」优先、「元素内文本唯一 → 按文本」兜底搬到 index；三处同一中文出现在多个元素（`刷新` 5、`9:16 竖屏` 2、`auto（引擎自选）` 2）逐个补挂。`top.models` / `top.env` 两条不搬（0.15.31 已把顶栏两个体检按钮并成一个「体检」）。
+3. 动态串：21 处 `T()` 调用落到 `tskTitleBox` / `tskProgTxt` / `appToast` / 队列抽屉 / `phaseMap`，其中 `status.pending_n` 的 `{n}` 用 `.replace('{n}', …)` 填数。`phaseMap.starting` 保持原文「准备中」，不拿 `status.starting`（那一条是「正在启动...」，换掉会改中文文案）。
+
+### 验证
+
+- 属性接线计数：`data-i18n` 66 → 113（61 → 102 keys），`T()` 调用 1 → 27（22 keys），与预览件（111 / 26）对齐。
+- 无头 Edge 英文态截图三张：设置弹窗（`Settings / Close / Models folder / ComfyUI fallback folders / GPU / VRAM budget / Safety buffer / Attention chunking / Text refiner residency / GPU usage limit / Clear session / Export package / Save settings` 全部英文，下拉选项 `Default (engine decides)`、`auto (engine decides)` 生效）；体检-模型页签（`Health check / PH · CHK / Model / Env / Close`）；体检-环境页签（`Re-check / Fix what can be fixed / Close`）。
+- 仍未英：设置页的长段说明与浮点刻度标签（`桌面占用 / 安全缓冲 / 引擎可用` 属于 3b/3c）、体检弹窗的动态正文（`装配结论 / 显卡 / 引擎 / 运行库 / 权重目录 / 重新扫描 / 互补运行库`）——归后续批次。
+- `pytest tests/unit`、`ruff check`、`compileall` 全过（本次只改前端词表与调用点）。
+
+### 回滚
+
+`_backup/2026-12-21-01532-fixes/index.html`（0.15.32 状态）与 `_backup/2026-12-21-01530-i18n2/preview_i18n2.html`（Phase 2 预览原件，已归档不再随仓库分发）。
+
 ## 0.15.32 · 2026-12-21
 
 社区报的两条 issue（#13 / #14）一起修：底部信息栏按页签各算各的、顶栏硬件状态拆成三态。
