@@ -14,6 +14,44 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.26 · 2026-12-21
+
+生成历史删除改成「只摘列表记录，产物文件留在 `outputs/`」。只有一处行为变化，但它是用户可见的删除语义，前后端一起动。
+
+### 现象
+
+社群用户反馈：在「生成历史」里删掉一条不想看的记录，产物文件被挪进了系统回收站——本想清理列表，结果得去回收站把文件捞回来。原话：「删个记录结果文件没了，体验不好」。
+
+### 根因
+
+`app/library.py` 的 `delete_output()` 走 `_to_recycle_bin()`（`shell32.SHFileOperationW` + `FOF_ALLOWUNDO`），删列表项时把文件一起送进回收站，再把 `history.json` 里同名记录摘掉。
+
+麻烦在于「生成历史」的卡片不是数据库里的行，是 `gallery()` **扫 `outputs/` 目录扫出来的**。所以不能只摘 `history.json` 记录——文件还在，刷新一下卡片会原样长回来。要「只删记录」，必须另有一份「哪些不显示」的持久化名单。
+
+### 改法
+
+- `app/paths.py`：新增 `GALLERY_HIDDEN_FILE = DATA / "gallery_hidden.json"`
+- `app/library.py`：新增 `_row_key()` / `_hidden_read()` / `_hidden_write()` / `_drop_hidden()`；`gallery()` 在拼好 `videos`/`images` 后调 `_drop_hidden()` 过滤
+- `app/library.py`：`_to_recycle_bin` + `delete_output` 整段替换为 `forget_output(path, mtime="")`——写隐藏名单、摘 `history.json` 同名 `out_name` 记录，**不搬文件**
+- 名单键取 `文件名|mtime`：同名文件将来被重新生成时 mtime 变了会正常显示，不被旧记录连坐；名单里文件已消失的项在扫描时自动清掉
+- `app/api/library_api.py`：`api_gallery_delete` 改调 `forget_output`，返回 `{ok, kept_file: true}`
+- `web/index.html` 六处文案改「移除 / 文件保留」；撤掉画廊工具条的「回收站」按钮与 `openRecycleBin()`（`/api/open-recycle-bin` 端点保留）
+- 版本三处 → 0.15.26
+
+### 验证
+
+探针法实测（不碰用户真产物）：造 4 KB `outputs\videos\_probe_forget_115254.mp4` → `/api/gallery` 可见、条数 1 → `POST /api/gallery/delete` 返回 `{"ok":true,"kept_file":true}` → **文件仍在 `outputs`**、刷新后列表不再出现（条数 0）、隐藏名单写入 `_probe_forget_115254.mp4|2026-12-21T11:52:54`、系统回收站命中数 **0** → 清掉探针、名单重置 `[]`、画廊回基线 0 条。
+
+`py_compile` 三个 py 全过；`node --check` 8 段内联脚本 `errors=0`；`pytest tests/unit` 384 项全过；`GET /` 200。
+
+### 回滚
+
+`_backup/2026-12-21-history-forget/`：`app__paths.py`、`app__library.py`、`app__api__library_api.py`、`web__index.html`、`app__settings.py`、`pyproject.toml`、`CHANGELOG.md`。
+
+### 遗留
+
+- `data\gallery_hidden.json` 是运行时文件，尚未纳入 `portability_api.py` 搬迁清单——换机后隐藏过的卡片会重新出现，其余历史不受影响。
+
 ## 0.15.25 · 2026-12-21
 
 这一版不加功能、不改交互：把「配音 / 说话镜头 / 数字人」这条已封掉的方向在仓库里彻底抹掉。0.15.24 清的是用户可见文案，这次清剩下的三类——给维护者的墓碑注释、旧分析文档里的举例、模型栈里的能力描述措辞。

@@ -307,7 +307,7 @@ def api_open_folder(payload: dict[str, typing.Any] = Body(default={})) -> dict[s
 
 @router.post("/api/open-recycle-bin")
 def api_open_recycle_bin() -> dict[str, typing.Any]:
-    """打开 Windows 系统回收站：删作品走的是 SHFileOperation，还原只能在那里做。"""
+    """打开 Windows 系统回收站。0.15.26 起「生成历史」删除只摘列表记录、不再挪文件，界面已撤掉直达入口；本端点保留给脚本或手动使用。"""
     import subprocess
     import sys as _sys
 

@@ -103,6 +103,7 @@ def api_gallery() -> dict[str, typing.Any]:
 
 @router.post("/api/gallery/delete")
 def api_gallery_delete(payload: dict[str, typing.Any] = Body(default={})) -> dict[str, typing.Any]:
+    """从生成历史移除一条：只摘列表记录与索引，产物文件留在 outputs/，不进回收站。"""
     path = str(payload.get("path", "") or "")
     if path == "":
         # 页面发的是 kind + name，按产物目录补出完整路径
@@ -122,8 +123,8 @@ def api_gallery_delete(payload: dict[str, typing.Any] = Body(default={})) -> dic
         if not pathlib.Path(path).exists():
             raise HTTPException(404, f"文件不存在或已删除：{pathlib.Path(path).name}")
         raise HTTPException(400, "不在产物目录里，拒绝删除")
-    ok = library.delete_output(path)
-    return dict(ok=ok)
+    ok = library.forget_output(path, str(payload.get("mtime", "") or ""))
+    return {"ok": ok, "kept_file": True}
 
 
 # ---------------- 提示词 ----------------

@@ -48,6 +48,7 @@ PROMPTS_FILE = DATA / "prompts.json"
 MODELPARAMS_FILE = DATA / "modelparams.json"
 GROUPS_FILE = DATA / "groups.json"        # 素材组本体 + 组模板，跟浏览器无关
 ASSETS_FILE = DATA / "assets.json"        # 资产库：人物 / 音色的实体登记，槽位按引用取
+GALLERY_HIDDEN_FILE = DATA / "gallery_hidden.json"   # 生成历史里被摘掉的卡片（name|mtime），只隐藏不删文件
 
 APP_LOG = LOGS / "app.log"
 LAST_RUN_LOG = LOGS / "last-run.log"

@@ -153,7 +153,7 @@
 ### `GET /api/gallery`
 产物画廊：扫描输出目录的视频/图片，带缩略图地址、时长、尺寸、文件大小、所属任务 id（能对上就填）。
 ### `POST /api/gallery/delete`
-删指定产物文件（含同名附属文件如 `.json`/`.png` 预览）。路径必须限定在输出目录内，拒绝越界。
+从「生成历史」摘掉这条列表记录，**不删文件**：产物与同名附属文件（`.json`/`.png` 预览）继续留在 `outputs/`，也不进系统回收站。隐藏名单写入 `data/gallery_hidden.json`，键为 `文件名|mtime`——同名文件重新生成后 mtime 变化会重新出现。返回 `{ok, kept_file: true}`。路径必须限定在输出目录内，拒绝越界（400）。
 ### `POST /api/packs` 系列（见 §9）
 
 ---
@@ -216,7 +216,7 @@ ffmpeg、模型目录、落盘临时目录与额外模型根。空值视作"不�
 弹出系统文件选择框（`patterns` 默认 `*.exe`），返回选中路径（取消返回空串）。用途与 `pick-folder` 相同，只是挑单个文件（引擎、ffmpeg）。
 ### `POST /api/open-recycle-bin`
 打开 Windows 系统回收站（`explorer.exe shell:RecycleBinFolder`），回 `{ok: true}`。
-- 用途：原作删片走 `SHFileOperation` 送进回收站，还原只能在回收站里做，界面给一个直达入口。
+- 用途：0.15.26 起「生成历史」删除只摘列表记录（隐藏名单 `data/gallery_hidden.json`），不再挪文件，界面上的直达入口已撤；端点保留，供脚本或手动打开回收站。
 - 边界：非 Windows 直接 400「只有 Windows 才有系统回收站」；拉起失败 500。**会在服务端调起本机程序**，所以别把这个端口暴露出去。
 ### `POST /api/setup-comfyui` / `POST /api/setup-newbie`
 两条引导式初始化：分别面向“已有 ComfyUI 模型目录”和“全新用户”，做目录探测、缺失项提示、可选自动补齐。返回步骤结果列表（每步 ok/fail + 人话说明）。

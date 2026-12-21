@@ -3171,7 +3171,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.25</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.26</span></span>
     <button class="gpu-chip" onclick="openModal('mdlModalBox')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -12285,7 +12285,7 @@ function renderGallery() {
       <div class="gal-th">
         ${g.kind === 'image' ? `<img src="${esc(g.url)}" loading="lazy" />` : `<video src="${esc(g.url)}" muted preload="metadata"></video>`}
         <span class="gal-t">${tagMap[g.kind] || g.kind}</span>
-        <button class="gal-x" title="删除作品" onclick="event.stopPropagation();deleteGallery('${esc(g.kind)}','${esc(g.name)}')">×</button>
+        <button class="gal-x" title="从生成历史移除（产物文件保留）" onclick="event.stopPropagation();deleteGallery('${esc(g.kind)}','${esc(g.name)}')">×</button>
       </div>
       <div class="gal-n mono" title="${esc(g.name)}">${esc(g.name)}</div>
     </div>`).join('');
@@ -12298,13 +12298,13 @@ function renderGallery() {
 }
 
 async function deleteGallery(kind, name) {
-  if (!confirm('确认删除作品 ' + name + '？')) return;
+  if (!confirm('从生成历史移除「' + name + '」？\n只删这条列表记录，产物文件会留在 outputs/ 里，不进回收站。')) return;
   try {
     await apiJson('/api/gallery/delete', { method: 'POST', body: JSON.stringify({ kind, name }) });
     if (activeStageItem?.name === name) activeStageItem = null;
     await loadGallery();
     renderActiveStage();
-    appToast('已删除');
+    appToast('已从列表移除，文件保留在 outputs');
   } catch (err) { appToast(err.message || '删除失败'); }
 }
 
@@ -15953,16 +15953,12 @@ qcRefresh();
     }
     decorateGal();
   }
-  async function openRecycleBin(){
-    try { await apiJson('/api/open-recycle-bin', { method: 'POST', body: '{}' }); appToast('已打开系统回收站'); }
-    catch (err) { appToast('打不开回收站：' + err.message); }
-  }
   async function galDeleteSelected(){
     if (!galSel.length) return appToast('先点几张要删的');
-    if (!confirm('把选中的 ' + galSel.length + ' 件作品移进回收站？\n文件会从输出目录移走，需要的话可以到回收站还原。')) return;
+    if (!confirm('把选中的 ' + galSel.length + ' 条从生成历史移除？\n只删列表记录，产物文件都留在 outputs/ 里，不进回收站。')) return;
     var sel = galSel.slice();
     var ok = 0, bad = 0;
-    appToast('正在删除 ' + sel.length + ' 件…');
+    appToast('正在移除 ' + sel.length + ' 条…');
     for (var i = 0; i < sel.length; i++){
       try {
         await apiJson('/api/gallery/delete', { method: 'POST', body: JSON.stringify({ kind: sel[i].kind, name: sel[i].name }) });
@@ -15971,7 +15967,7 @@ qcRefresh();
     }
     setGalMode(false);
     try { await loadGallery(); } catch (e) {}
-    appToast(bad ? ('删了 ' + ok + ' 件，' + bad + ' 件失败') : ('已删除 ' + ok + ' 件'));
+    appToast(bad ? ('移除了 ' + ok + ' 条，' + bad + ' 条失败') : ('已移除 ' + ok + ' 条，文件保留在 outputs'));
   }
   function ensureGalBatch(){
     var row = document.getElementById('appGalRow');
@@ -15985,15 +15981,7 @@ qcRefresh();
       b.textContent = '批量删';
       b.addEventListener('click', function(){ setGalMode(!row.classList.contains('pv-gal-mode')); });
       acts.insertBefore(b, acts.firstChild);
-      /* 回收站入口：删作品走的是系统回收站，之前只留一句文案，用户得自己去资源管理器找 */
-      var rb = document.createElement('button');
-      rb.type = 'button';
-      rb.className = 'btn btn-sm pv-gal-recycle';
-      rb.style.padding = '2px 8px';
-      rb.textContent = '回收站';
-      rb.title = '删掉的作品在系统回收站里，点这里打开还原';
-      rb.addEventListener('click', function(){ openRecycleBin(); });
-      acts.insertBefore(rb, b.nextSibling);
+      /* 回收站按钮已撤：删记录不再挪文件，留个入口只会误导（openRecycleBin 随之不再被引用） */
       var d = document.createElement('button');
       d.type = 'button';
       d.className = 'btn btn-sm pv-gal-del hidden';

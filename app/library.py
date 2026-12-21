@@ -1,6 +1,6 @@
 """历史与产物索引：JSON 落盘，只做索引，不搬文件。"""
 
-import json, os, time, uuid
+import json, time, uuid
 import pathlib, typing
 
 import functools, threading
@@ -17,7 +17,7 @@ def _locked(fn):
     return wrapper
 
 from .atomicio import write_json
-from .paths import HISTORY_FILE, IMAGES, OUTPUTS, VIDEOS, ensure_dirs
+from .paths import GALLERY_HIDDEN_FILE, HISTORY_FILE, IMAGES, OUTPUTS, VIDEOS, ensure_dirs
 from .paths import from_portable, map_paths, to_portable
 
 
@@ -195,6 +195,40 @@ def _rich(row: dict[str, typing.Any], sub: str, idx: dict[str, dict[str, typing.
     return row
 
 
+def _row_key(row: dict[str, typing.Any]) -> str:
+    """生成历史卡片的身份：文件名 + mtime。同名文件被重新生成时 mtime 会变，不会被旧名单连坐。"""
+    return f'{row.get("name") or ""}|{row.get("mtime") or ""}'
+
+
+def _hidden_read() -> set[str]:
+    """被从生成历史里摘掉的卡片。文件仍在 outputs 里，只是不再列出来。"""
+    try:
+        data = json.loads(GALLERY_HIDDEN_FILE.read_text(encoding="utf-8"))
+        return {str(x) for x in data} if isinstance(data, list) else set()
+    except Exception:
+        return set()
+
+
+@_locked
+def _hidden_write(keys: set[str]) -> None:
+    ensure_dirs()
+    write_json(GALLERY_HIDDEN_FILE, sorted(keys))
+
+
+def _drop_hidden(videos: list[dict[str, typing.Any]], images: list[dict[str, typing.Any]]
+                 ) -> tuple[list[dict[str, typing.Any]], list[dict[str, typing.Any]]]:
+    """按隐藏名单滤掉卡片；名单里对应的文件已经不在就顺手清掉那一项，别让名单越攒越长。"""
+    hidden = _hidden_read()
+    if not hidden:
+        return videos, images
+    alive = {_row_key(r) for r in videos + images}
+    stale = hidden - alive
+    if stale:
+        _hidden_write(hidden & alive)
+    return ([r for r in videos if _row_key(r) not in hidden],
+            [r for r in images if _row_key(r) not in hidden])
+
+
 def gallery() -> dict[str, typing.Any]:
     idx = _by_out_name()
     videos = [_rich(x, "videos", idx) for x in _scan(VIDEOS, "video")]
@@ -207,6 +241,7 @@ def gallery() -> dict[str, typing.Any]:
         (up_img if row["kind"] == "image" else up_vid).extend([_rich(row, "upscaled", idx)])
     videos = up_vid + videos
     images = up_img + images
+    videos, images = _drop_hidden(videos, images)
     items = sorted(videos + images, key=lambda r: str(r.get("mtime") or ""), reverse=True)
     total = sum(x["size"] for x in videos + images)
     return {"videos": videos, "images": images, "items": items,
@@ -228,78 +263,27 @@ def safe_output(path: str) -> pathlib.Path | None:
     return target if isinstance(target, pathlib.Path) and target.is_file() else None
 
 
-def _to_recycle_bin(target: pathlib.Path) -> bool:
-    """Windows 下把文件移进系统回收站，可还原。没走 send2trash，直接调 shell32，
-    不为这一件事引入新依赖；调用失败或用户点了取消一律回 False。"""
-    import ctypes
-    import sys as _sys
+def forget_output(path: str, mtime: str = "") -> bool:
+    """把一条产物从「生成历史」里摘掉：只删列表记录与索引，文件留在 outputs 里。
 
-    if _sys.platform != "win32":
-        return False
-    from ctypes import wintypes
-
-    class _SHFILEOPSTRUCTW(ctypes.Structure):
-        _fields_ = [
-            ("hwnd", wintypes.HWND),
-            ("wFunc", wintypes.UINT),
-            ("pFrom", wintypes.LPCWSTR),
-            ("pTo", wintypes.LPCWSTR),
-            ("fFlags", ctypes.c_ushort),
-            ("fAnyOperationsAborted", wintypes.BOOL),
-            ("hNameMappings", ctypes.c_void_p),
-            ("lpszProgressTitle", wintypes.LPCWSTR),
-        ]
-
-    FO_DELETE = 3
-    FOF_SILENT = 0x0004
-    FOF_NOCONFIRMATION = 0x0010
-    FOF_ALLOWUNDO = 0x0040
-    FOF_NOERRORUI = 0x0400
-
-    # 单条路径以 \0 结尾即可；多条才需要在末尾再补一个 \0
-    source = str(target) + "\0"
-    op = _SHFILEOPSTRUCTW(
-        0,
-        FO_DELETE,
-        source,
-        None,
-        FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI,
-        False,
-        None,
-        None,
-    )
-    try:
-        rc = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
-    except Exception:
-        return False
-    return rc == 0 and not op.fAnyOperationsAborted
-
-
-def delete_output(path: str) -> bool:
-    """删产物：只动产物目录里的文件，其余一律当作没删成。
-
-    Windows 上走系统回收站（可还原），不直接抹掉；其它平台没有回收站这个概念，
-    退回直接删除。文件移走后把索引里指向它的那条记录一并摘掉，否则历史里还留着
-    一条点开就 404 的死记录（超分同理，按 out_name 对）。
+    卡片是扫目录扫出来的，所以「只删记录」必须记一份隐藏名单，否则刷新后又长回来。
+    历史索引里指向这个文件的记录一并摘掉，否则历史面板会留一条点开就 404 的死记录。
+    不搬文件、不进回收站：用户反馈「删个记录结果文件被挪走」体验很差。
     """
     target = safe_output(path)
-    deleted = False
-    if isinstance(target, pathlib.Path):
-        import sys as _sys
-
-        if _sys.platform == "win32":
-            deleted = _to_recycle_bin(target)
-        else:
-            try:
-                os.remove(target)
-                deleted = True
-            except Exception as _fault:
-                deleted = False
-    if deleted:
-        name = target.name if isinstance(target, pathlib.Path) else ""
-        items = _read()
-        kept = [x for x in items
-                if pathlib.Path(str(x.get("out_name") or "")).name != name]
-        if len(kept) != len(items):
-            _write(kept)
-    return deleted
+    if not isinstance(target, pathlib.Path):
+        return False
+    try:
+        stamp = mtime or time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(target.stat().st_mtime))
+    except Exception:
+        stamp = mtime or ""
+    keys = _hidden_read()
+    keys.add(f"{target.name}|{stamp}")
+    _hidden_write(keys)
+    name = target.name
+    items = _read()
+    kept = [x for x in items
+            if pathlib.Path(str(x.get("out_name") or "")).name != name]
+    if len(kept) != len(items):
+        _write(kept)
+    return True

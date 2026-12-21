@@ -37,7 +37,7 @@
 ## 四、我们已覆盖、不必重做（避免白干）
 
 引擎层：`--pins` / `--keyframe-until` / `--ref-cache` / `--ram-budget` / `--preload-codecs` / `--quant` / 分窗三态 / 续接 / 配音 / 分镜 / 超分 / latent 超分 / RefMod / ControlNet / dial / metadata。
-壳层：内置配方（`builtin_pika6`、`builtin_lightx2v8` 等，`web/index.html:6293`）、拉帘 + 并排对比（`:5242`、`:5305`）、SSE 日志流（`app/api/system.py:95`）、诊断 + 一键修正（`app/jobkit/diag.py`）、素材组整链与成片建组、回收站删除、三页签现场记忆、参数档 6 格、历史套用/复跑、模型下载扫描、显存/内存预算与溢写目录。
+壳层：内置配方（`builtin_pika6`、`builtin_lightx2v8` 等，`web/index.html:6293`）、拉帘 + 并排对比（`:5242`、`:5305`）、SSE 日志流（`app/api/system.py:95`）、诊断 + 一键修正（`app/jobkit/diag.py`）、素材组整链与成片建组、生成历史只摘记录（隐藏名单）、三页签现场记忆、参数档 6 格、历史套用/复跑、模型下载扫描、显存/内存预算与溢写目录。
 
 ## 五、建议排期
 
