@@ -14,6 +14,20 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.51 · 2026-12-21
+
+### i18n 3d 第三批：生成页守卫 / AI 按钮 / 素材槽 / 超分 / 参数档
+
+- 词表新增 `pg.*` 共 76 条（含 `pg.that_slot`、`pg.mp_empty_tt` 两条语序句）。
+- 生成页守卫与算时提示双语：`videoCfgGuardBlocked`、`shrinkVideoForVram` / `shrinkSwapForVram`、`oomPointToSettings`、`forceStepCacheOffForFastFlow`、`warnManualSigmaConflict`、`alignSamplingForLora`、`dropDwdForCkpt`、`onVideoDwdChange`、`onPresetChange`、`applyLabEmpty`（补丁/向量计数与空表提示）。
+- 时长与续接算账双语：`useSwapTotalSec`、`updateSwapSecHint`（填 Xs → 实际 Ys 一行与合计行）、`syncExtendCalc` 四态（无锚帧 / 跑不动 / 偏紧 / 正常，全部整句分支避免中英标点混排）、`useGroupsTotalSec`、`secAutoFromGroups`。
+- AI 与素材槽双语：`aiAnalyzeSwap`（视图标签映射、多人提示、识别回执）、`aiPolishSwap`、`aiVideoPrompt`（分段/整段两种回执）、`placeSwapExtra` / `bindSwapExtraDnD` / `placeImgRef` / `bindImgRefDnD` 的拒绝与超额提示、`placeMultiItem` 两条（槽位类型不符 / 已达上限）、`clearSwapMask`、`paintAutoPicks` 备注。
+- 超分双语：`pupSetSrc` 三态、`pupLoadStatus` 安装计数与「未安装」后缀、`pupPreview` 的帧数提示与 confirm 三行（放大档位/输出/提示/命令）、`pupRun` 权重未装、`resetSwapCustomPrompt`。
+- 参数档双语：`mpSelect`（套用回执 / 空档提示）、`mpStore`（存参回执）、`mpApply` / `mpClearParams`、`mpNoteInput` 与 `mpSeg` 的 title。
+- `setHudStatus` / `markCtasQueuing` / `refreshModels` 的残余串一并收敛。
+- 校验：`node --check` 9 块 0 错；`pytest tests\unit` 508 全过；`ruff` 干净；`/healthz` 回 0.15.51。
+- 扫描结果：残余中文 138 → 74 处、79 → 36 个函数（`gmp*`/`buildRefMod`/`watchRefmodBuild` 已清零）。
+
 ## 0.15.50 · 2026-12-21
 
 **现象**：RefMod 那一整套反馈在英文界面里全中文——「先填模块名」「先选择参考素材」「正在提交...」「已提交，正在编译…」「编译中：step · name」「编译失败：…」「已结束」「还没有编译过 RefMod 模块」「已清空 RefMod 挂载」。素材组分段页同理：「先勾选要预览的段」「连播结束：共 N 段」「至少选 2 段」「拼接中…」「已合成 12.3s（4 段）：xxx.mp4」；画廊底部统计行还是「N 条 · 共 xG」。

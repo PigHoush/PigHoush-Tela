@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.50" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.50" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.51" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.51" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.50</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.51</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -7573,6 +7573,79 @@ const I18N = {
     'gmp.merged_mid': ' 段）：',
     'gmp.merge_fail': '合成失败：',
     'gmp.gal_fail': '画廊读不出来：',
+    'pg.restore_auto': '指令拼接已恢复自动',
+    'pg.max_shots': '最多 24 镜',
+    'pg.lora_off': 'LoRA 已关闭，自动回退至原生 25 步 Euler + TeaCache',
+    'pg.dwd_unsupported': '当前底座不支持 pi-H3 DWD，已自动关闭',
+    'pg.dwd_switched': '已同步切换至 pi-H3 4 步 DWD（FL2VA INT8 + piflow 4 步 + 单次生成）',
+    'pg.sigma_dwd': 'pi-H3 4 步 DWD 模式不支持手动 Sigmas，请留空按 4 步 piflow 执行。',
+    'pg.sigma_lightx2v': '当前 LightX2V 8 步 LoRA 填写手动 Sigmas 会覆盖 Shift 6/3，建议留空',
+    'pg.cfg_block_distill': '拦截：蒸馏 LoRA / pi-H3 DWD 仅支持 CFG=1.0（上调将导致过曝；需强制解锁请开启「自由调参模式」）',
+    'pg.cfg_block_window': '拦截：手动分窗与 CFG > 1.0 在引擎层互斥，请先关闭分窗再上调 CFG。',
+    'pg.patch_empty': 'model_patches 与 dials 都是空的：填文件名不生效，放好文件后刷新页面',
+    'pg.teacache_block': '拦截：4~8 步蒸馏加速流禁止 TeaCache 跳步，以避免残影与细节损失。',
+    'pg.grp_no_secs': '素材组里还没有能算的秒数：要么组里没填秒数，要么组里的素材已经不在盘上了',
+    'pg.grp_secs_set': '时长已按素材组合计设为 ',
+    'pg.grp_secs_auto': '时长已按素材组合计自动设为 ',
+    'pg.sw_need_video': '先上传原动作视频，才能算素材组合计',
+    'pg.sw_hint_need': '先上传原动作视频，才能核对可用时长',
+    'pg.sw_over': '超过原片长度，将被截至片尾',
+    'pg.int4_hint': '可在设置开启 text=int4 以减压',
+    'pg.auto_window': '已切回「自动滑窗」，避免长视频显存溢出',
+    'pg.mp05': '已调整为 0.5 MP 安全档位',
+    'pg.sw_auto_window': '角色替换已切回「自动滑窗」',
+    'pg.pick_prev_clip': '选择上一段成片',
+    'pg.lbl_base': '底片：',
+    'pg.from_bad': '这个扩展名读不出参数：--from 只认 mp4（带 embed 元数据）或 sidecar 的 .json',
+    'pg.from_toast': '--from 只认本工具产出的 mp4 或 sidecar 的 .json',
+    'pg.readback': '读回：',
+    'pg.lbl_mask': '遮罩：',
+    'pg.lbl_src': '原图：',
+    'pg.pup_pick': '点此选择要放大的成片或图片',
+    'pg.pup_accept': 'MP4 / MOV · PNG / JPG；原帧率与原音轨保留',
+    'pg.pup_kind_video': '视频 · 原帧率与原音轨保留',
+    'pg.pup_kind_image': '图片 · 单帧 2D 超分',
+    'pg.not_installed': ' · 未安装',
+    'pg.pup_missing': '缺权重 · 先去模型管理下载',
+    'pg.pup_missing_hint': '需要 RelayVSR 或 SeedVR2 权重',
+    'pg.pup_no_src': '请先选择要超分的成片或图片',
+    'pg.tier_engine': '引擎档',
+    'pg.tier_fast': '快速档',
+    'pg.pup_calc_fail': '算不出来',
+    'pg.pup_queued': '超分任务已提交，进度见顶部横幅与日志',
+    'pg.pup_submit_fail': '超分提交失败',
+    'pg.sw_pick_mask': '选择掩码图',
+    'pg.sw_extra_max': '追加参考图已达上限 8 张（合计 9 张，含角色图）',
+    'pg.image_only': '这个槽位只收图片',
+    'pg.img_max': '参考图已达上限 9 张',
+    'pg.ai_reading': '识别中...',
+    'pg.err_no_role': '角色参考图未上传',
+    'pg.err_no_video': '原动作视频未上传',
+    'pg.view_single': '单视图',
+    'pg.view_dual': '双视图',
+    'pg.view_triple': '三视图',
+    'pg.view_multi': '多视图',
+    'pg.multi_person': '这张图里有多个不同人物，建议裁成单人参考图',
+    'pg.shot_analyzed': '原视频主体已分析',
+    'pg.asset_fail': '素材处理失败',
+    'pg.need_traits': '请先填写或识别新角色特征',
+    'pg.expanding': '扩写中...',
+    'pg.polish_done': 'AI 已生成完整角色替换提示词',
+    'pg.polish_btn': 'AI 扩写角色替换指令',
+    'pg.ai_generating': '生成中...',
+    'pg.image_prompt_done': '摄影提示词已生成',
+    'pg.mp_empty': '这一档还没存参数：先在面板调好，再点「存当前参数到本档」',
+    'pg.mp_toast': '已套用参数档',
+    'pg.mp_cleared': '已清空这一档的参数（名字与说明保留）',
+    'pg.models_refreshed': '模型列表已刷新',
+    'pg.models_refresh_fail': '刷新失败：',
+    'pg.fix_patched': '参数冲突已修复',
+    'pg.auto_ckpt': '按模型体检自动匹配',
+    'pg.auto_lora': '随底座自动配',
+    'pg.no_lora': '不挂 LoRA',
+    'pg.need_ckpt': '待补底座',
+    'pg.enqueue': '加入队列',
+    'pg.generating': '生成中 ',
 },
 
 
@@ -8459,6 +8532,79 @@ const I18N = {
     'gmp.merged_mid': ' segments): ',
     'gmp.merge_fail': 'Merge failed: ',
     'gmp.gal_fail': 'Cannot read the gallery: ',
+    'pg.restore_auto': 'Instruction stitching back to automatic',
+    'pg.max_shots': 'Up to 24 shots',
+    'pg.lora_off': 'LoRA off; fell back to native 25-step Euler + TeaCache',
+    'pg.dwd_unsupported': 'This base model does not support pi-H3 DWD; turned it off',
+    'pg.dwd_switched': 'Switched to pi-H3 4-step DWD (FL2VA INT8 + piflow 4-step, single pass)',
+    'pg.sigma_dwd': 'pi-H3 4-step DWD ignores manual Sigmas; leave it empty to run the 4-step piflow.',
+    'pg.sigma_lightx2v': 'With the LightX2V 8-step LoRA, manual Sigmas override Shift 6/3 — leave it empty',
+    'pg.cfg_block_distill': 'Blocked: distilled LoRA / pi-H3 DWD allow CFG=1.0 only (higher overexposes; open Free tuning to force it)',
+    'pg.cfg_block_window': 'Blocked: manual windowing and CFG > 1.0 are exclusive at the engine level; turn windowing off before raising CFG.',
+    'pg.patch_empty': 'model_patches and dials are both empty; a typed file name does nothing — place the files, then reload',
+    'pg.teacache_block': 'Blocked: the 4–8 step distilled flow forbids TeaCache skipping (it causes ghosting and detail loss).',
+    'pg.grp_no_secs': 'No usable duration in the material group: either no seconds are set, or the files are no longer on disk',
+    'pg.grp_secs_set': 'Duration set to the group total: ',
+    'pg.grp_secs_auto': 'Duration auto-set to the group total: ',
+    'pg.sw_need_video': 'Upload the source motion video first to total the material group',
+    'pg.sw_hint_need': 'Upload the source motion video first to check the usable duration',
+    'pg.sw_over': 'longer than the source; it gets cut at the last frame',
+    'pg.int4_hint': 'Enable text=int4 in Settings to relieve memory',
+    'pg.auto_window': 'Switched back to automatic windowing to avoid VRAM overflow',
+    'pg.mp05': 'Adjusted to the 0.5 MP safe tier',
+    'pg.sw_auto_window': 'Character swap back to automatic windowing',
+    'pg.pick_prev_clip': 'Pick the previous clip',
+    'pg.lbl_base': 'Plate: ',
+    'pg.from_bad': 'This extension carries no params: --from reads only mp4 (embedded metadata) or a sidecar .json',
+    'pg.from_toast': '--from reads only this tool\'s mp4 or a sidecar .json',
+    'pg.readback': 'Read back: ',
+    'pg.lbl_mask': 'Mask: ',
+    'pg.lbl_src': 'Source: ',
+    'pg.pup_pick': 'Click to pick the clip or image to upscale',
+    'pg.pup_accept': 'MP4 / MOV · PNG / JPG; keeps the original frame rate and audio',
+    'pg.pup_kind_video': 'Video · keeps the original frame rate and audio',
+    'pg.pup_kind_image': 'Image · single-frame 2D upscale',
+    'pg.not_installed': ' · not installed',
+    'pg.pup_missing': 'Weights missing · download them in Models',
+    'pg.pup_missing_hint': 'Needs RelayVSR or SeedVR2 weights',
+    'pg.pup_no_src': 'Pick the clip or image to upscale first',
+    'pg.tier_engine': 'engine tier',
+    'pg.tier_fast': 'fast tier',
+    'pg.pup_calc_fail': 'Could not compute',
+    'pg.pup_queued': 'Upscale queued; watch the top banner and Logs',
+    'pg.pup_submit_fail': 'Upscale submit failed',
+    'pg.sw_pick_mask': 'Pick a mask image',
+    'pg.sw_extra_max': 'Extra references maxed at 8 (9 in total with the character image)',
+    'pg.image_only': 'This slot takes images only',
+    'pg.img_max': 'References maxed at 9',
+    'pg.ai_reading': 'Analysing…',
+    'pg.err_no_role': 'Character reference not uploaded',
+    'pg.err_no_video': 'Source motion video not uploaded',
+    'pg.view_single': 'single view',
+    'pg.view_dual': 'two views',
+    'pg.view_triple': 'three views',
+    'pg.view_multi': 'multi view',
+    'pg.multi_person': 'Several different people in this image; crop it to one person',
+    'pg.shot_analyzed': 'Source video subject analysed',
+    'pg.asset_fail': 'Could not process the asset',
+    'pg.need_traits': 'Fill in or detect the new character traits first',
+    'pg.expanding': 'Expanding…',
+    'pg.polish_done': 'AI wrote the full character-swap prompt',
+    'pg.polish_btn': 'AI expand swap prompt',
+    'pg.ai_generating': 'Generating…',
+    'pg.image_prompt_done': 'Photo prompt generated',
+    'pg.mp_empty': 'This preset has no saved params yet; tune the panel, then hit Save current params to this preset',
+    'pg.mp_toast': 'Preset applied',
+    'pg.mp_cleared': 'Preset params cleared; its name and notes stay',
+    'pg.models_refreshed': 'Model list refreshed',
+    'pg.models_refresh_fail': 'Refresh failed: ',
+    'pg.fix_patched': 'Param conflict fixed',
+    'pg.auto_ckpt': 'Match automatically from the model check',
+    'pg.auto_lora': 'Follow the base model',
+    'pg.no_lora': 'no LoRA',
+    'pg.need_ckpt': 'base model pending',
+    'pg.enqueue': 'Add to queue',
+    'pg.generating': 'Generating ',
 },
 
 
@@ -10072,7 +10218,7 @@ function resetSwapCustomPrompt() {
   state.swap.customPrompt = '';
   document.getElementById('swpCustomPromptInp').value = '';
   updateSwapCustomPreview();
-  appToast('指令拼接已恢复自动');
+  appToast(T('pg.restore_auto', '指令拼接已恢复自动'));
 }
 
 // 子模式分段条选中态 + 各投放盒只留当前那个
@@ -10167,7 +10313,7 @@ function updShot(i, key, val){
 }
 function addShot(){
   const list = ensureShots();
-  if(list.length >= 24) return appToast('最多 24 镜');
+  if(list.length >= 24) return appToast(T('pg.max_shots', '最多 24 镜'));
   list.push({ prompt: '', seconds: 5, frames: 0, seed: -1, chain: true });
   renderShotsEditor();
   updateCli();
@@ -10272,7 +10418,7 @@ function alignSamplingForLora(val, silent = false) {
       pvDropSparkOverrides();
       activeRecipeId = 'builtin_native25_tea';
       state.video.proCustomized = false;
-      if (!silent) appToast('LoRA 已关闭，自动回退至原生 25 步 Euler + TeaCache');
+      if (!silent) appToast(T('pg.lora_off', 'LoRA 已关闭，自动回退至原生 25 步 Euler + TeaCache'));
     }
   }
 
@@ -10291,7 +10437,7 @@ function dropDwdForCkpt(ckpt, lowCkpt) {
   if (!dwdEl || !dwdEl.value || ckpt === 'auto') return false;
   if (!DWD_BLOCKED_CKPT_TOKENS.some(t => lowCkpt.includes(t))) return false;
   dwdEl.value = '';
-  appToast('当前底座不支持 pi-H3 DWD，已自动关闭');
+  appToast(T('pg.dwd_unsupported', '当前底座不支持 pi-H3 DWD，已自动关闭'));
   return true;
 }
 
@@ -10437,7 +10583,7 @@ function onVideoDwdChange() {
     state.video.proCustomized = false;
     refreshCompatibilitySelects();
     drawSig();
-    appToast('已同步切换至 pi-H3 4 步 DWD（FL2VA INT8 + piflow 4 步 + 单次生成）');
+    appToast(T('pg.dwd_switched', '已同步切换至 pi-H3 4 步 DWD（FL2VA INT8 + piflow 4 步 + 单次生成）'));
   } else if (!dwdVal && activeRecipeId === 'builtin_pih3_dwd') {
     activeRecipeId = '';
     if (!expertOverride) restoreSamplerAfterDwd();
@@ -10473,9 +10619,9 @@ function warnManualSigmaConflict() {
   if (expertOverride) return;
   const fam = inferLoraFamilyJs(state.video.lora);
   if (document.getElementById('vidDwdSel')?.value) {
-    appToast('pi-H3 4 步 DWD 模式不支持手动 Sigmas，请留空按 4 步 piflow 执行。');
+    appToast(T('pg.sigma_dwd', 'pi-H3 4 步 DWD 模式不支持手动 Sigmas，请留空按 4 步 piflow 执行。'));
   } else if (fam === 'lightx2v') {
-    appToast('当前 LightX2V 8 步 LoRA 填写手动 Sigmas 会覆盖 Shift 6/3，建议留空');
+    appToast(T('pg.sigma_lightx2v', '当前 LightX2V 8 步 LoRA 填写手动 Sigmas 会覆盖 Shift 6/3，建议留空'));
   }
 }
 
@@ -10499,11 +10645,11 @@ function videoCfgGuardBlocked(val) {
   const fam = inferLoraFamilyJs(state.video.lora);
   const hasDwd = !!document.getElementById('vidDwdSel')?.value;
   if (hasDwd || fam === 'pika' || fam === 'pika_8step' || fam === 'lightx2v') {
-    appToast('拦截：蒸馏 LoRA / pi-H3 DWD 仅支持 CFG=1.0（上调将导致过曝；需强制解锁请开启「自由调参模式」）');
+    appToast(T('pg.cfg_block_distill', '拦截：蒸馏 LoRA / pi-H3 DWD 仅支持 CFG=1.0（上调将导致过曝；需强制解锁请开启「自由调参模式」）'));
     return true;
   }
   if ((document.getElementById('vidWinModeSel')?.value || 'auto') === 'manual') {
-    appToast('拦截：手动分窗与 CFG > 1.0 在引擎层互斥，请先关闭分窗再上调 CFG。');
+    appToast(T('pg.cfg_block_window', '拦截：手动分窗与 CFG > 1.0 在引擎层互斥，请先关闭分窗再上调 CFG。'));
     return true;
   }
   return false;
@@ -10555,13 +10701,15 @@ function applyLabEmpty(){
   const np = (a.patches || []).length, nd = (a.dials || []).length;
   const empty = (!np && !nd);
   const meta = document.getElementById('vidLabMeta');
-  if (meta) meta.textContent = '补丁 ' + np + ' 个 · 向量 ' + nd + ' 个';
+  if (meta) meta.textContent = uiLang === 'en'
+    ? 'Patches ' + np + ' · dials ' + nd
+    : '补丁 ' + np + ' 个 · 向量 ' + nd + ' 个';
   const body = document.getElementById('vidLabBody');
   if (body) body.style.opacity = empty ? '0.55' : '';
   const hint = document.getElementById('vidLabEmptyHint');
   if (hint) {
     hint.textContent = empty
-      ? 'model_patches 与 dials 都是空的：填文件名不生效，放好文件后刷新页面'
+      ? T('pg.patch_empty', 'model_patches 与 dials 都是空的：填文件名不生效，放好文件后刷新页面')
       : '';
     hint.classList.toggle('hidden', !empty);
   }
@@ -10628,7 +10776,7 @@ function forceStepCacheOffForFastFlow() {
   const hasDwd = !!(document.getElementById('vidDwdSel')?.value);
   if (!hasDwd && !STEP_CACHE_BLOCKED_FAMILIES.includes(fam)) return false;
   document.getElementById('vidStepCacheSel').value = 'off';
-  appToast('拦截：4~8 步蒸馏加速流禁止 TeaCache 跳步，以避免残影与细节损失。');
+  appToast(T('pg.teacache_block', '拦截：4~8 步蒸馏加速流禁止 TeaCache 跳步，以避免残影与细节损失。'));
   return true;
 }
 
@@ -10755,7 +10903,9 @@ function onPresetChange(pref) {
   if (name) {
     const it = presetCache.find(x => x.name === name) || {};
     const ck = (it.summary || {}).checkpoint;
-    appToast('用预设 ' + name + (ck ? '（底座 ' + ck + '）' : '') + '：底座与 LoRA 按预设，采样仍按面板');
+    appToast(uiLang === 'en'
+      ? 'Preset ' + name + (ck ? ' (base ' + ck + ')' : '') + ": base and LoRA follow the preset, sampling stays as set"
+      : '用预设 ' + name + (ck ? '（底座 ' + ck + '）' : '') + '：底座与 LoRA 按预设，采样仍按面板');
   }
   schedulePreview(true);
 }
@@ -11012,9 +11162,9 @@ function updateSecConsistency() {
 
 function useGroupsTotalSec() {
   const total = Math.round(groupsTotalSec() * 100) / 100;
-  if (!total) return appToast('素材组里还没有能算的秒数：要么组里没填秒数，要么组里的素材已经不在盘上了');
+  if (!total) return appToast(T('pg.grp_no_secs', '素材组里还没有能算的秒数：要么组里没填秒数，要么组里的素材已经不在盘上了'));
   syncVidField('seconds', total);
-  appToast('时长已按素材组合计设为 ' + total + 's');
+  appToast(T('pg.grp_secs_set', '时长已按素材组合计设为 ') + total + 's');
 }
 
 /* 刷新/改素材组后：时长没跟上「素材组合计」就自动补齐（只加不减），并把输入框与 state 拉平 */
@@ -11025,7 +11175,7 @@ function secAutoFromGroups(silent) {
   if (cur + 0.0001 >= total) { updateSecConsistency(); return false; }
   syncVidField('seconds', total);
   ['pVidSec'].forEach(id => { const el = document.getElementById(id); if (el) el.value = state.video.seconds; });
-  if (!silent) appToast('时长已按素材组合计自动设为 ' + total + 's');
+  if (!silent) appToast(T('pg.grp_secs_auto', '时长已按素材组合计自动设为 ') + total + 's');
   return true;
 }
 function secResyncOnLoad() {
@@ -11207,7 +11357,7 @@ function useSwapTotalSec() {
   /* 换人页的「素材组合计」＝ 原动作视频的可用长度。
      这一页没有「素材组 · 分段接力」，不能拿视频页那套组秒数合计来顶。 */
   const srcDur = Number(state.swap.vidMeta?.duration) || 0;
-  if (!srcDur) return appToast('先上传原动作视频，才能算素材组合计');
+  if (!srcDur) return appToast(T('pg.sw_need_video', '先上传原动作视频，才能算素材组合计'));
   const n = Math.min(600, Math.max(0.5, Math.round(srcDur * 10) / 10));
   state.swap.durSec = n;
   const el = document.getElementById('pSwapDurSec');
@@ -11215,7 +11365,9 @@ function useSwapTotalSec() {
   updateSwapSecHint();
   updateWinSummary('swp');
   schedulePreview();
-  appToast(`素材组合计已填入 ${n}s（原片 ${srcDur.toFixed(2)}s）`);
+  appToast(uiLang === 'en'
+    ? `Group total filled in: ${n}s (source ${srcDur.toFixed(2)}s)`
+    : `素材组合计已填入 ${n}s（原片 ${srcDur.toFixed(2)}s）`);
 }
 
 function updateSwapSecHint() {
@@ -11224,19 +11376,23 @@ function updateSwapSecHint() {
   const secs = swapSecondsEstimate();
   const frames = secToFrames(secs);
   const real = (frames / 24).toFixed(2);
-  if (grid) grid.textContent = `填 ${secs}s → 实际 ${real}s（${frames} 帧，已自动贴近合法值）`;
+  if (grid) grid.textContent = uiLang === 'en'
+    ? `Asked ${secs}s → actual ${real}s (${frames} frames, snapped to a legal value)`
+    : `填 ${secs}s → 实际 ${real}s（${frames} 帧，已自动贴近合法值）`;
   if (!info) return;
   const srcDur = Number(state.swap.vidMeta?.duration) || 0;
   if (!srcDur) {
     info.style.color = '';
-    info.textContent = '先上传原动作视频，才能核对可用时长';
+    info.textContent = T('pg.sw_hint_need', '先上传原动作视频，才能核对可用时长');
     return;
   }
   /* 没挂原片时上面那句已经说明白了；挂了就报「原片能切多少 vs 现在填多少」 */
   const over = secs > srcDur + 0.05;
   info.style.color = over ? '#d9a13a' : '';
-  info.textContent = `素材组合计 ${srcDur.toFixed(2)}s · 当前 ${secs}s `
-    + (over ? '超过原片长度，将被截至片尾' : '');
+  info.textContent = (uiLang === 'en'
+    ? `Group total ${srcDur.toFixed(2)}s · current ${secs}s `
+    : `素材组合计 ${srcDur.toFixed(2)}s · 当前 ${secs}s `)
+    + (over ? T('pg.sw_over', '超过原片长度，将被截至片尾') : '');
 }
 
 function updateWinSummary(prefix = 'vid') {
@@ -11313,7 +11469,7 @@ function refreshOom() {
 // 显存不够又降不动时，唯一的动作是引导用户去设置里开 text=int4
 function oomPointToSettings() {
   openModal('setModalBox');
-  appToast('可在设置开启 text=int4 以减压');
+  appToast(T('pg.int4_hint', '可在设置开启 text=int4 以减压'));
 }
 
 // 视频页防 OOM：单次整段生成且未挂 DWD 时，先回到自动滑窗；否则将画布降至 0.5MP
@@ -11322,11 +11478,11 @@ function shrinkVideoForVram() {
   if (winSel?.value === 'off' && !document.getElementById('vidDwdSel')?.value) {
     winSel.value = 'auto';
     document.getElementById('vidWinManualRow').classList.add('hidden');
-    appToast('已切回「自动滑窗」，避免长视频显存溢出');
+    appToast(T('pg.auto_window', '已切回「自动滑窗」，避免长视频显存溢出'));
     return;
   }
   syncVidField('mp', '0.5');
-  appToast('已调整为 0.5 MP 安全档位');
+  appToast(T('pg.mp05', '已调整为 0.5 MP 安全档位'));
 }
 
 // 角色替换页防爆：同样先看分窗，能切就切，切不了再降画布
@@ -11335,11 +11491,11 @@ function shrinkSwapForVram() {
   if (winSel?.value === 'off') {
     winSel.value = 'auto';
     document.getElementById('swpWinManualRow').classList.add('hidden');
-    appToast('角色替换已切回「自动滑窗」');
+    appToast(T('pg.sw_auto_window', '角色替换已切回「自动滑窗」'));
     return;
   }
   syncSwapField('mp', '0.5');
-  appToast('已调整为 0.5 MP 安全档位');
+  appToast(T('pg.mp05', '已调整为 0.5 MP 安全档位'));
 }
 
 function autoFixOom() {
@@ -11385,7 +11541,7 @@ function setVidOutMode(mode){
   v.outMode = m;
   /* 只有「续接」才保留锚点；切回整段生成要清干净，否则计划里仍会按续接下发 */
   if (m !== 'ext') { v.extendPath = ''; v.extendName = ''; }
-  const ext = document.getElementById('vidExtendBtn'); if (ext) ext.textContent = '选择上一段成片';
+  const ext = document.getElementById('vidExtendBtn'); if (ext) ext.textContent = T('pg.pick_prev_clip', '选择上一段成片');
   const extClr = document.getElementById('vidExtendClrBtn'); if (extClr) extClr.classList.add('hidden');
   renderCapsRows();
   schedulePreview();
@@ -11461,24 +11617,34 @@ function syncExtendCalc(){
   const paint = (c) => { try { c ? box.style.setProperty('color', c, 'important') : box.style.removeProperty('color'); } catch (e) { } };
   paint('');
   if (anchors <= 0) {
-    box.textContent = '锚帧 0：整段 ' + total + ' 帧都由模型生成（' + secs(total) + ' 秒）';
+    box.textContent = uiLang === 'en'
+      ? 'No anchor: the model generates all ' + total + ' frames (' + secs(total) + 's)'
+      : '锚帧 0：整段 ' + total + ' 帧都由模型生成（' + secs(total) + ' 秒）';
     return;
   }
   if (anchors >= total) {
     const needFrames = gridFrames(anchors + 51);
     paint('var(--ph-stop)');
-    box.textContent = '跑不动：锚帧 ' + anchors + ' 吃满整段 ' + total + ' 帧（' + secs(total) + ' 秒），需 ≥ '
-      + secs(needFrames) + ' 秒（' + needFrames + ' 帧）';
+    box.textContent = uiLang === 'en'
+      ? "Won't fit: " + anchors + ' anchors fill all ' + total + ' frames (' + secs(total) + 's); needs at least '
+        + secs(needFrames) + 's (' + needFrames + ' frames)'
+      : '跑不动：锚帧 ' + anchors + ' 吃满整段 ' + total + ' 帧（' + secs(total) + ' 秒），需 ≥ '
+        + secs(needFrames) + ' 秒（' + needFrames + ' 帧）';
     return;
   }
   if (gen < 22) {
     const needFrames = gridFrames(anchors + 51);
     paint('var(--ph-warn)');
-    box.textContent = '偏紧：只剩 ' + gen + ' 帧新生成（不足一拍 22 帧），建议 ≥ '
-      + secs(needFrames) + ' 秒（' + needFrames + ' 帧）';
+    box.textContent = uiLang === 'en'
+      ? 'Tight: only ' + gen + ' new frames left (under one 22-frame beat); at least '
+        + secs(needFrames) + 's (' + needFrames + ' frames) recommended'
+      : '偏紧：只剩 ' + gen + ' 帧新生成（不足一拍 22 帧），建议 ≥ '
+        + secs(needFrames) + ' 秒（' + needFrames + ' 帧）';
     return;
   }
-  box.textContent = '锚帧 ' + anchors + ' + 生成 ' + gen + ' 帧 = 整段 ' + total + ' 帧（' + secs(total) + ' 秒）';
+  box.textContent = uiLang === 'en'
+    ? 'Anchors ' + anchors + ' + generated ' + gen + ' = ' + total + ' frames (' + secs(total) + 's)'
+    : '锚帧 ' + anchors + ' + 生成 ' + gen + ' 帧 = 整段 ' + total + ' 帧（' + secs(total) + ' 秒）';
 }
 
 /* 续接的显隐与按钮文案都收在这一处，切模式只调它 */
@@ -11562,8 +11728,11 @@ function clearRenderFrom(){
   state.video.renderFromPath = ''; state.video.renderFromName = '';
   const h = document.getElementById('vidFromHint');
   if (h) {
-    h.textContent = '只认本工具的 mp4（带 embed 元数据）或同名 .json；'
-      + '其它文件读不出参数。面板显式填的覆盖读回值';
+    h.textContent = uiLang === 'en'
+      ? "Only this tool's own mp4 (embedded metadata) or a sidecar .json; other files carry no params. "
+        + 'Values typed in the panel win over the read-back.'
+      : '只认本工具的 mp4（带 embed 元数据）或同名 .json；'
+        + '其它文件读不出参数。面板显式填的覆盖读回值';
   }
   renderCapsRows();
   updateCli();
@@ -11704,7 +11873,7 @@ const UPLOAD_HANDLERS = {
   },
   vidCanvas: d => {
     fillSlot('video', 'canvas', d, { url: false });
-    setTextById('pVidCanvasHint', '底片：' + d.orig_name);
+    setTextById('pVidCanvasHint', T('pg.lbl_base', '底片：') + d.orig_name);
   },
   vidExtend: d => {
     state.video.extendPath = d.path; state.video.extendName = d.orig_name;
@@ -11720,28 +11889,28 @@ const UPLOAD_HANDLERS = {
     const ok = ['.mp4', '.json', '.safetensors', '.png'].some(x => nm.endsWith(x));
     if (!ok) {
       state.video.renderFromPath = ''; state.video.renderFromName = '';
-      if (hint) hint.textContent = '这个扩展名读不出参数：--from 只认 mp4（带 embed 元数据）或 sidecar 的 .json';
-      appToast('--from 只认本工具产出的 mp4 或 sidecar 的 .json');
+      if (hint) hint.textContent = T('pg.from_bad', '这个扩展名读不出参数：--from 只认 mp4（带 embed 元数据）或 sidecar 的 .json');
+      appToast(T('pg.from_toast', '--from 只认本工具产出的 mp4 或 sidecar 的 .json'));
       renderCapsRows(); updateCli();
       return;
     }
     state.video.renderFromPath = d.path; state.video.renderFromName = d.orig_name;
-    setTextById('vidRenderFromBtn', '读回：' + d.orig_name);
+    setTextById('vidRenderFromBtn', T('pg.readback', '读回：') + d.orig_name);
     document.getElementById('vidRenderFromClrBtn')?.classList.remove('hidden');
     if (hint) hint.textContent = '已选 ' + d.orig_name + '；自带 LoRA 与面板重复会自动跳过';
   },
   vidMask: d => {
     fillSlot('video', 'mask', d, { url: false });
-    setTextById('pVidMaskHint', '遮罩：' + d.orig_name);
+    setTextById('pVidMaskHint', T('pg.lbl_mask', '遮罩：') + d.orig_name);
   },
   imgCanvas: d => {
     fillSlot('image', 'canvas', d, { url: false });
-    setTextById('imgCanvasHintBox', '原图：' + d.orig_name);
+    setTextById('imgCanvasHintBox', T('pg.lbl_src', '原图：') + d.orig_name);
     document.getElementById('imgCanvasClrBtn')?.classList.remove('hidden');
   },
   imgMask: d => {
     fillSlot('image', 'mask', d, { url: false });
-    setTextById('imgMaskHintBox', '遮罩：' + d.orig_name);
+    setTextById('imgMaskHintBox', T('pg.lbl_mask', '遮罩：') + d.orig_name);
     document.getElementById('imgMaskClrBtn')?.classList.remove('hidden');
   },
   imgRef: d => placeImgRef(d, null),
@@ -11775,12 +11944,12 @@ function pupSetSrc(path, name, hint) {
   const s = document.getElementById('pupDropS');
   if (!t || !s) return;
   if (!pupSrc.path) {
-    t.textContent = '点此选择要放大的成片或图片';
-    s.textContent = 'MP4 / MOV · PNG / JPG；原帧率与原音轨保留';
+    t.textContent = T('pg.pup_pick', '点此选择要放大的成片或图片');
+    s.textContent = T('pg.pup_accept', 'MP4 / MOV · PNG / JPG；原帧率与原音轨保留');
     return;
   }
   t.textContent = pupSrc.name || pupSrc.path.split(/[\\/]/).pop();
-  s.textContent = pupSrc.kind === 'video' ? '视频 · 原帧率与原音轨保留' : '图片 · 单帧 2D 超分';
+  s.textContent = pupSrc.kind === 'video' ? T('pg.pup_kind_video', '视频 · 原帧率与原音轨保留') : T('pg.pup_kind_image', '图片 · 单帧 2D 超分');
 }
 
 function pupTakeGallery(path) {
@@ -11801,16 +11970,18 @@ async function pupLoadStatus() {
     const ready = Object.keys(PUP_ENGINE_LABELS).filter(v => eng[v] && eng[v].ok);
     sel.innerHTML = Object.keys(PUP_ENGINE_LABELS).map(v => {
       const ok = !!(eng[v] && eng[v].ok);
-      return `<option value="${v}"${ok ? '' : ' disabled'}>${esc(PUP_ENGINE_LABELS[v])}${ok ? '' : ' · 未安装'}</option>`;
+      return `<option value="${v}"${ok ? '' : ' disabled'}>${esc(PUP_ENGINE_LABELS[v])}${ok ? '' : T('pg.not_installed', ' · 未安装')}</option>`;
     }).join('');
     const stateEl = document.getElementById('pupState');
     const hintEl = document.getElementById('pupHint');
     if (!ready.length) {
-      stateEl.textContent = '缺权重 · 先去模型管理下载';
-      if (hintEl) hintEl.textContent = '需要 RelayVSR 或 SeedVR2 权重';
+      stateEl.textContent = T('pg.pup_missing', '缺权重 · 先去模型管理下载');
+      if (hintEl) hintEl.textContent = T('pg.pup_missing_hint', '需要 RelayVSR 或 SeedVR2 权重');
     } else {
       sel.value = ready.indexOf(sel.value) >= 0 ? sel.value : ready[0];
-      stateEl.textContent = `已装 ${ready.length} / ${Object.keys(PUP_ENGINE_LABELS).length} 档`;
+      stateEl.textContent = uiLang === 'en'
+        ? `${ready.length} / ${Object.keys(PUP_ENGINE_LABELS).length} tiers installed`
+        : `已装 ${ready.length} / ${Object.keys(PUP_ENGINE_LABELS).length} 档`;
       if (hintEl) hintEl.textContent = '';
     }
     pupOnEngine();
@@ -11881,7 +12052,7 @@ function pupPayload() {
 
 /* 只算不跑：先看要放大到多大、多少帧、大概多久，再决定要不要开 */
 async function pupPreview() {
-  if (!pupSrc.path) { appToast('请先选择要超分的成片或图片'); return; }
+  if (!pupSrc.path) { appToast(T('pg.pup_no_src', '请先选择要超分的成片或图片')); return; }
   try {
     const d = await apiJson('/api/upscale/preview', { method: 'POST', body: JSON.stringify(pupPayload()) });
     const dimOf = (v) => {
@@ -11892,26 +12063,34 @@ async function pupPreview() {
     };
     const a = dimOf(d.from), b = dimOf(d.to);
     const dim = `${a.w}×${a.h} → ${b.w}×${b.h}`;
-    const frames = d.frames ? ` · ${d.frames} 帧（${(d.frames / 24).toFixed(1)}s）` : '';
+    const frames = d.frames
+      ? (uiLang === 'en' ? ` · ${d.frames} frames (${(d.frames / 24).toFixed(1)}s)`
+                        : ` · ${d.frames} 帧（${(d.frames / 24).toFixed(1)}s）`)
+      : '';
     const msgs = (d.conflicts || []).map(c => `\n· ${c.message || c.code}`).join('');
-    const ok = window.confirm(
-      `放大到 ${d.mode === 'engine' ? '引擎档' : '快速档'} ${dim}（${d.scale || '?'} 倍）\n输出：${d.out || ''}` +
-      (msgs ? `\n\n提示：${msgs}` : '') +
-      `\n\n命令：\n${d.cmd_display || ''}`
+    const ok = window.confirm(uiLang === 'en'
+      ? `Upscale to ${d.mode === 'engine' ? T('pg.tier_engine', '引擎档') : T('pg.tier_fast', '快速档')} ${dim} (${d.scale || '?'}×)\nOutput: ${d.out || ''}`
+        + (msgs ? `\n\nNote:${msgs}` : '')
+        + `\n\nCommand:\n${d.cmd_display || ''}`
+      : `放大到 ${d.mode === 'engine' ? T('pg.tier_engine', '引擎档') : T('pg.tier_fast', '快速档')} ${dim}（${d.scale || '?'} 倍）\n输出：${d.out || ''}`
+        + (msgs ? `\n\n提示：${msgs}` : '')
+        + `\n\n命令：\n${d.cmd_display || ''}`
     );
     if (ok) pupRun();
   } catch (e) {
-    appToast(e.message || '算不出来');
+    appToast(e.message || T('pg.pup_calc_fail', '算不出来'));
   }
 }
 
 async function pupRun() {
-  if (!pupSrc.path) { appToast('请先选择要超分的成片或图片'); return; }
+  if (!pupSrc.path) { appToast(T('pg.pup_no_src', '请先选择要超分的成片或图片')); return; }
   const payload = pupPayload();
   const eng = payload.engine;
   const info = (window.__pupEngines || {})[eng];
   if (!info || !info.ok) {
-    appToast(`${PUP_ENGINE_LABELS[eng] || eng} 的权重还没装，先去「模型管理」下载`);
+    appToast(uiLang === 'en'
+      ? (PUP_ENGINE_LABELS[eng] || eng) + ' weights are not installed; download them in Models'
+      : `${PUP_ENGINE_LABELS[eng] || eng} 的权重还没装，先去「模型管理」下载`);
     openModal('mdlModalBox');
     return;
   }
@@ -11919,9 +12098,9 @@ async function pupRun() {
   if (btn) btn.disabled = true;
   try {
     await apiJson('/api/upscale', { method: 'POST', body: JSON.stringify(payload) });
-    appToast('超分任务已提交，进度见顶部横幅与日志');
+    appToast(T('pg.pup_queued', '超分任务已提交，进度见顶部横幅与日志'));
   } catch (e) {
-    appToast(e.message || '超分提交失败');
+    appToast(e.message || T('pg.pup_submit_fail', '超分提交失败'));
   } finally {
     if (btn) setTimeout(() => { btn.disabled = false; }, 1500);
   }
@@ -11970,7 +12149,7 @@ function bindDropZones() {
 
 function clearSwapMask() {
   state.swap.maskPath = ''; state.swap.maskName = '';
-  document.getElementById('swpMaskBtn').textContent = '选择掩码图';
+  document.getElementById('swpMaskBtn').textContent = T('pg.sw_pick_mask', '选择掩码图');
   document.getElementById('swpMaskClrBtn').classList.add('hidden');
   updateCli();
 }
@@ -12002,7 +12181,7 @@ function nextFreeSwapExtraSlot() {
 
 function placeSwapExtra(d, slot) {
   if (slot == null || slot < 0 || slot >= SWAP_EXTRA_SLOTS) slot = nextFreeSwapExtraSlot();
-  if (slot < 0) { appToast('追加参考图已达上限 8 张（合计 9 张，含角色图）'); return; }
+  if (slot < 0) { appToast(T('pg.sw_extra_max', '追加参考图已达上限 8 张（合计 9 张，含角色图）')); return; }
   state.swap.extraRefs = state.swap.extraRefs.filter(x => (x.slot | 0) !== slot);
   state.swap.extraRefs.push({ path: d.path, url: d.url, name: d.orig_name, slot: slot });
   state.swap.extraDesc = ''; // 参考图变了，旧的 AI 识读结论作废
@@ -12049,7 +12228,7 @@ function bindSwapExtraDnD() {
       e.preventDefault(); e.stopPropagation(); tile.classList.remove('drag');
       const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (!f) return;
-      if (!(f.type || '').startsWith('image/')) { appToast('这个槽位只收图片'); return; }
+      if (!(f.type || '').startsWith('image/')) { appToast(T('pg.image_only', '这个槽位只收图片')); return; }
       try {
         const d = await uploadOneFile(f);
         placeSwapExtra(d, slot);
@@ -12229,9 +12408,13 @@ function nextFreeSlot(kind) {
 
 function placeMultiItem(d, kind, slot) {
   kind = kind || (d && d.media_type) || 'image';
-  if (d.media_type !== kind) { appToast('这个槽位只收' + MULTI_LABEL[kind]); return; }
+  if (d.media_type !== kind) {
+    appToast(uiLang === 'en' ? 'This slot takes only ' + MULTI_LABEL[kind] : '这个槽位只收' + MULTI_LABEL[kind]);
+    return;
+  }
   if (slot == null || slot < 0 || slot >= MULTI_LIMITS[kind]) slot = nextFreeSlot(kind);
-  if (slot < 0) { appToast(MULTI_LABEL[kind] + '已达上限 ' + MULTI_LIMITS[kind]); return; }
+  if (slot < 0) { appToast(uiLang === 'en' ? MULTI_LABEL[kind] + ' is full at ' + MULTI_LIMITS[kind]
+    : MULTI_LABEL[kind] + '已达上限 ' + MULTI_LIMITS[kind]); return; }
   state.video.multiItems = state.video.multiItems.filter(x => !(multiKindOf(x) === kind && (x.slot | 0) === slot));
   state.video.multiItems.push({ path: d.path, url: d.url, name: d.orig_name, media_type: kind, slot: slot });
   normalizeMultiItems();
@@ -12331,7 +12514,7 @@ function nextFreeImgRefSlot() {
 
 function placeImgRef(d, slot) {
   if (slot == null || slot < 0 || slot >= 9) slot = nextFreeImgRefSlot();
-  if (slot < 0) { appToast('参考图已达上限 9 张'); return; }
+  if (slot < 0) { appToast(T('pg.img_max', '参考图已达上限 9 张')); return; }
   state.image.refs = state.image.refs.filter(x => (x.slot | 0) !== slot);
   state.image.refs.push({ path: d.path, url: d.url, name: d.orig_name, slot: slot });
   renderImgRefSlots();
@@ -12377,7 +12560,7 @@ function bindImgRefDnD() {
         e.preventDefault(); e.stopPropagation(); tile.classList.remove('drag');
         const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
         if (!f) return;
-        if (!(f.type || '').startsWith('image/')) { appToast('这个槽位只收图片'); return; }
+        if (!(f.type || '').startsWith('image/')) { appToast(T('pg.image_only', '这个槽位只收图片')); return; }
         try {
           const d = await uploadOneFile(f);
           placeImgRef(d, slot);
@@ -12410,7 +12593,7 @@ function sourceTextOf(el) {
 /* AI PROMPT ASSISTANTS */
 async function aiAnalyzeSwap(kind, btn) {
   const origTxt = btn ? sourceTextOf(btn) : '';
-  if (btn) { btn.disabled = true; btn.textContent = '识别中...'; }
+  if (btn) { btn.disabled = true; btn.textContent = T('pg.ai_reading', '识别中...'); }
   try {
     const body = kind === 'role'
       ? {
@@ -12419,8 +12602,8 @@ async function aiAnalyzeSwap(kind, btn) {
           extra_images: state.swap.extraRefs.slice().sort((a, b) => (a.slot | 0) - (b.slot | 0)).slice(0, 2).map(x => x.path),
         }
       : { guide_video: state.swap.vidPath };
-    if (kind === 'role' && !state.swap.rolePath) throw new Error('角色参考图未上传');
-    if (kind === 'video' && !state.swap.vidPath) throw new Error('原动作视频未上传');
+    if (kind === 'role' && !state.swap.rolePath) throw new Error(T('pg.err_no_role', '角色参考图未上传'));
+    if (kind === 'video' && !state.swap.vidPath) throw new Error(T('pg.err_no_video', '原动作视频未上传'));
     const res = await apiJson('/api/analyze-media', { method: 'POST', body: JSON.stringify(body) });
     if (kind === 'role') {
       syncSwapField('role', res.role_desc || '');
@@ -12428,17 +12611,19 @@ async function aiAnalyzeSwap(kind, btn) {
       syncSwapField('views', res.view_mode || (res.is_turnaround ? 'multi' : 'single'));
       state.swap.extraDesc = res.extra_desc || '';
       const extraN = Number(res.extra_count || 0);
-      const vLabel = { single: '单视图', dual: '双视图', triple: '三视图', multi: '多视图' }[res.view_mode] || '';
+      const vLabel = { single: T('pg.view_single', '单视图'), dual: T('pg.view_dual', '双视图'), triple: T('pg.view_triple', '三视图'), multi: T('pg.view_multi', '多视图') }[res.view_mode] || '';
       const baseTip = res.multi_person
-        ? '这张图里有多个不同人物，建议裁成单人参考图'
-        : `角色外观已识别${vLabel ? ' · ' + vLabel : ''}${extraN > 0 ? ' + ' + extraN + ' 张追加参考' : ''}`;
+        ? T('pg.multi_person', '这张图里有多个不同人物，建议裁成单人参考图')
+        : (uiLang === 'en'
+            ? `Character look detected${vLabel ? ' · ' + vLabel : ''}${extraN > 0 ? ' + ' + extraN + ' extra references' : ''}`
+            : `角色外观已识别${vLabel ? ' · ' + vLabel : ''}${extraN > 0 ? ' + ' + extraN + ' 张追加参考' : ''}`);
       appToast(res.crop_warning || baseTip);
     } else {
       syncSwapField('target', res.target_desc || '');
-      appToast(res.shot_note || '原视频主体已分析');
+      appToast(res.shot_note || T('pg.shot_analyzed', '原视频主体已分析'));
     }
   } catch (err) {
-    appToast(err.message || '素材处理失败');
+    appToast(err.message || T('pg.asset_fail', '素材处理失败'));
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = origTxt; }
   }
@@ -12479,16 +12664,16 @@ function appendSwapViewGuard() {
 
 async function aiPolishSwap(btn) {
   const raw = state.swap.customPrompt || state.swap.roleDesc;
-  if (!raw.trim()) return appToast('请先填写或识别新角色特征');
-  btn.disabled = true; btn.textContent = '扩写中...';
+  if (!raw.trim()) return appToast(T('pg.need_traits', '请先填写或识别新角色特征'));
+  btn.disabled = true; btn.textContent = T('pg.expanding', '扩写中...');
   try {
     const res = await apiJson('/api/polish-prompt', { method: 'POST', body: JSON.stringify(swapPolishPayload(raw)) });
     state.swap.customPrompt = res.prompt;
     document.getElementById('swpCustomPromptInp').value = res.prompt;
     appendSwapViewGuard();
-    appToast('AI 已生成完整角色替换提示词');
+    appToast(T('pg.polish_done', 'AI 已生成完整角色替换提示词'));
   } catch (err) { appToast(err.message); }
-  finally { btn.disabled = false; btn.textContent = 'AI 扩写角色替换指令'; }
+  finally { btn.disabled = false; btn.textContent = T('pg.polish_btn', 'AI 扩写角色替换指令'); }
 }
 
 // 把当前子模式下的参考物收成一份清单：图片走 images，视频/音频只留占位标记
@@ -12541,7 +12726,7 @@ function videoPromptRequest(refs, rawPrompt, seconds, beats) {
 
 async function aiVideoPrompt(btn) {
   const orig = sourceTextOf(btn);
-  btn.disabled = true; btn.textContent = '生成中...';
+  btn.disabled = true; btn.textContent = T('pg.ai_generating', '生成中...');
   try {
     const refs = collectVideoRefs();
     const rawPrompt = state.video.prompt || '';
@@ -12551,8 +12736,10 @@ async function aiVideoPrompt(btn) {
     syncVidField('prompt', res.prompt);
     const outBeats = Number(res.window_beats || 1);
     appToast(outBeats >= 2
-      ? `AI 已按 ${outBeats} 段切分写入提示词`
-      : `AI 提示词已生成（${seconds}s，整段一次生成）`);
+      ? (uiLang === 'en' ? `AI split it into ${outBeats} beats and wrote the prompt`
+                         : `AI 已按 ${outBeats} 段切分写入提示词`)
+      : (uiLang === 'en' ? `AI prompt generated (${seconds}s, one pass)`
+                         : `AI 提示词已生成（${seconds}s，整段一次生成）`));
   } catch (err) { appToast(err.message); }
   finally { btn.disabled = false; btn.textContent = orig; }
 }
@@ -12560,7 +12747,7 @@ async function aiVideoPrompt(btn) {
 // 生图写词：有参考图走视觉识别，没参考图走纯文本扩写
 async function aiImagePrompt(btn) {
   const orig = sourceTextOf(btn);
-  btn.disabled = true; btn.textContent = '生成中...';
+  btn.disabled = true; btn.textContent = T('pg.ai_generating', '生成中...');
   try {
     const res = state.image.refs.length > 0
       ? await apiJson('/api/ai-write-prompt', {
@@ -12572,7 +12759,7 @@ async function aiImagePrompt(btn) {
           body: JSON.stringify({ mode: 'image', raw_text: state.image.prompt })
         });
     syncImgField('prompt', res.prompt);
-    appToast('摄影提示词已生成');
+    appToast(T('pg.image_prompt_done', '摄影提示词已生成'));
   } catch (err) {
     appToast(err.message);
   } finally {
@@ -12739,13 +12926,15 @@ function mpSelect(i) {
     mpState.active = i;
     mpSave(true);
     mpRender();
-    try { mpApply(); appToast('已套用「' + s.name + '」'); } catch (e) {}
+    try { mpApply(); appToast(uiLang === 'en' ? 'Applied "' + s.name + '"' : '已套用「' + s.name + '」'); } catch (e) {}
     return;
   }
   /* 空档只做界面选中：不写盘、不改持久化的当前档（以前点一下就把 active 落盘了） */
   mpState.active = i;
   mpRender();
-  appToast('「' + (s ? s.name : '该档') + '」还没存参数：面板调好后点「存当前参数到本档」');
+  appToast(uiLang === 'en'
+    ? '"' + (s ? s.name : T('pg.that_slot', '该档')) + '" has no saved params yet; tune the panel, then hit Save current params to this preset'
+    : '「' + (s ? s.name : T('pg.that_slot', '该档')) + '」还没存参数：面板调好后点「存当前参数到本档」');
 }
 function mpRename(i, v) {
   if (!mpState.slots[i]) return;
@@ -12757,7 +12946,7 @@ function mpNoteInput(v) {
   mpState.slots[mpState.active].note = v;
   mpSave();
   const seg = document.querySelector('.mpseg[data-mpi="' + mpState.active + '"]');
-  if (seg) seg.title = mpSub(mpState.slots[mpState.active]) || '空档：面板调好后点「存当前参数到本档」';
+  if (seg) seg.title = mpSub(mpState.slots[mpState.active]) || T('pg.mp_empty_tt', '空档：面板调好后点「存当前参数到本档」');
 }
 
 // 视频面板取值助手：下拉与输入框都走这里，省掉每行两遍 getElementById
@@ -12845,23 +13034,27 @@ function mpStore() {
   s.params = collectVideoParams();
   s.saved = Date.now();
   mpSave(true); mpRender();
-  appToast('已存进「' + s.name + '」：' + (s.params.sampler || 'auto') + ' / ' + ((Number(s.params.steps) || 0) || '自动') + '步 / CFG ' + s.params.cfg);
+  appToast(uiLang === 'en'
+    ? 'Saved into "' + s.name + '": ' + (s.params.sampler || 'auto') + ' / '
+      + ((Number(s.params.steps) || 0) || 'auto') + ' steps / CFG ' + s.params.cfg
+    : '已存进「' + s.name + '」：' + (s.params.sampler || 'auto') + ' / '
+      + ((Number(s.params.steps) || 0) || '自动') + '步 / CFG ' + s.params.cfg);
 }
 function mpApply() {
   const s = mpState.slots[mpState.active];
-  if (!s || !s.params) return appToast('这一档还没存参数：先在面板调好，再点「存当前参数到本档」');
+  if (!s || !s.params) return appToast(T('pg.mp_empty', '这一档还没存参数：先在面板调好，再点「存当前参数到本档」'));
   const TMP = '__mp_tmp__';
   const keep = recipes;
   recipes = (keep || []).filter(r => r.id !== TMP)
     .concat([{ id: TMP, name: s.name || mpDefaultName(mpState.active + 1), builtin: false, params: s.params }]);
-  try { applyRecipe(TMP, { withPrompt: true, toastText: '已套用参数档' }); } finally { recipes = keep; activeRecipeId = ''; }
+  try { applyRecipe(TMP, { withPrompt: true, toastText: T('pg.mp_toast', '已套用参数档') }); } finally { recipes = keep; activeRecipeId = ''; }
 }
 function mpClearParams() {
   const s = mpState.slots[mpState.active];
   if (!s) return;
   delete s.params; delete s.saved;
   mpSave(true); mpRender();
-  appToast('已清空这一档的参数（名字与说明保留）');
+  appToast(T('pg.mp_cleared', '已清空这一档的参数（名字与说明保留）'));
 }
 (function mpInit() {
   mpLoad();
@@ -13304,10 +13497,10 @@ function loraRoleLabel(role) { return LORA_ROLE_LABEL[role] || (role || '通用'
 async function refreshModels() {
   try {
     await loadStatus();
-    appToast('模型列表已刷新');
+    appToast(T('pg.models_refreshed', '模型列表已刷新'));
     renderLoraStack();
   } catch (e) {
-    appToast('刷新失败：' + e.message);
+    appToast(T('pg.models_refresh_fail', '刷新失败：') + e.message);
   }
 }
 
@@ -13605,7 +13798,7 @@ function applyFixPatch(patch) {
   if (task === 'video') applyVideoFixPatch(patch);
   else if (task === 'swap') applySwapFixPatch(patch);
   else applyImageFixPatch(patch);
-  appToast('参数冲突已修复');
+  appToast(T('pg.fix_patched', '参数冲突已修复'));
   schedulePreview(true);
 }
 
@@ -13661,12 +13854,14 @@ function paintAutoPicks(plan) {
     if (!el) continue;
     const opt = [...el.options].find(o => o.dataset && o.dataset.autoFor);
     if (!opt) continue;
-    if (opt.dataset.autoFor === 'ckpt') opt.textContent = '按模型体检自动匹配';
-    else opt.textContent = '随底座自动配';
+    if (opt.dataset.autoFor === 'ckpt') opt.textContent = T('pg.auto_ckpt', '按模型体检自动匹配');
+    else opt.textContent = T('pg.auto_lora', '随底座自动配');
   }
   const note = document.getElementById('swpPickerNoteBox');
   if (note && task === 'swap') {
-    note.textContent = '本次会用：' + (ckptName || '待补底座') + ' ／ ' + (loraName || '不挂 LoRA');
+    note.textContent = uiLang === 'en'
+      ? 'This run uses: ' + (ckptName || T('pg.need_ckpt', '待补底座')) + ' / ' + (loraName || T('pg.no_lora', '不挂 LoRA'))
+      : '本次会用：' + (ckptName || T('pg.need_ckpt', '待补底座')) + ' ／ ' + (loraName || T('pg.no_lora', '不挂 LoRA'));
   }
 }
 
@@ -14209,7 +14404,7 @@ function markCtasQueuing() {
     if (!el) return;
     if (!el.dataset.ctaIdle) el.dataset.ctaIdle = el.textContent;
     el.disabled = false;
-    el.textContent = '加入队列';
+    el.textContent = T('pg.enqueue', '加入队列');
   });
 }
 function markCtasIdle() {
@@ -14292,7 +14487,7 @@ function clearHud() {
 function setHudStatus(text) {
   if (!text) return;
   const pill = document.getElementById('hudStatus');
-  pill.textContent = '生成中 ' + text;   // 超长由 CSS 省略号收尾
+  pill.textContent = T('pg.generating', '生成中 ') + text;   // 超长由 CSS 省略号收尾
   pill.title = text;                     // 悬停看全
 }
 
@@ -16652,8 +16847,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.50"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.50" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.51"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.51" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
