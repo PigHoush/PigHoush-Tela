@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.59" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.59" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.60" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.60" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.59</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.60</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -10313,7 +10313,10 @@ async function loadGallery() {
 function topHardwareSummary(st) {
   const cc = Number(st.cc || 0);
   const en = uiLang === 'en';
-  if (!cc) {
+  /* 后端 doctor 现在显式给 cc_known / cc_state（unknown/unsupported/ok）；
+     老后端没有这两个字段时，回退成「cc>0 才算探测过」 */
+  const archKnown = st.ccKnown === undefined || st.ccKnown === null ? cc > 0 : !!st.ccKnown;
+  if (!archKnown || !cc) {
     /* 卡名有了、算力档没拿到 = 引擎还没配 / 没探过，是「待检测」，不是「不支持」 */
     const known = st.gpu && st.gpu !== '未检测到 GPU';
     const name = known ? `${st.gpu}${st.cudaTag} · ` : '';
@@ -10322,7 +10325,7 @@ function topHardwareSummary(st) {
       : (known ? '架构待检测，先跑环境体检' : '未检测到显卡，先跑环境体检');
     return { cls: 'dot warn', text: `${name}${tail}` };
   }
-  if (!st.doc.cc_supported) {
+  if (st.ccState === 'unsupported' || (st.ccState === undefined && !st.doc.cc_supported)) {
     const bad = en ? 'architecture not supported' : '架构不支持';
     return { cls: 'dot err', text: `${st.gpuPrefix}${st.gpu} (sm_${cc})${st.cudaTag} · ${bad}` };
   }
@@ -10345,6 +10348,8 @@ function renderTopHardware() {
     vram: doc.vram_total_gb || 0,
     gpu: doc.gpu_name || '未检测到 GPU',
     cc: doc.gpu_cc || 0,
+    ccKnown: doc.cc_known,
+    ccState: doc.cc_state,
     gpuPrefix: gpus.length > 1 ? `GPU #${activeDev} · ` : '',
     cudaTag: cudaVis ? ` · CVD=${cudaVis}` : '',
     commitAvail: env.commit_avail_gb || 0,
@@ -15956,9 +15961,11 @@ function renderGpuOptions(selEl, gpus, activeDev) {
     const blackwell = g.is_blackwell != null ? g.is_blackwell : !!doctor.is_blackwell;
     const supported = g.cc_supported != null ? g.cc_supported : doctor.cc_supported;
     /* 算力档未知时（未配引擎 / 没探到卡）别标 sm<86，那会把「没检测」写成「不支持」 */
+    const ck = g.cc_known != null ? g.cc_known : doctor.cc_known;
+    const archKnown = ck == null ? !!cc : !!ck;
     const unknownArch = uiLang === 'en' ? ' · arch not detected' : ' · 架构待检测';
     const tag = blackwell ? ' · Blackwell'
-      : (!cc ? unknownArch : (supported === false ? ' · sm<86' : ''));
+      : (!archKnown || !cc ? unknownArch : (supported === false ? ' · sm<86' : ''));
     return `<option value="${g.index}">GPU #${g.index} · ${esc(g.name)} (${gbOf(g)} GB · ${arch}${tag})</option>`;
   }).join('');
   const pick = cards.some(g => g.index === activeDev) ? activeDev : cards[0].index;
@@ -17528,8 +17535,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.59"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.59" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.60"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.60" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）

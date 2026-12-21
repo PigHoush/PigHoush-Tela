@@ -14,6 +14,16 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.60
+
+- **背景**：0.15.59 把「未探测」从「不支持」里分出来了，但判定依据仍是前端自己猜的 `cc>0`；后端 `app/modelcat.py` 的 `doctor_block` 其实早就给了 `cc_known` 与 `cc_state`（`unknown` / `unsupported` / `ok`），前端一直没用。同一个事实两处各算一遍，迟早再次分叉。
+- **改法**（纯前端，后端契约不动）：
+  1. `renderTopHardware()` 把 `doc.cc_known` / `doc.cc_state` 传进 `topHardwareSummary`。
+  2. `topHardwareSummary` 先算 `archKnown = st.ccKnown === undefined || null ? cc > 0 : !!st.ccKnown`（老后端没有该字段时回退旧口径），未知分支用 `!archKnown || !cc`；不支持分支优先看 `st.ccState === 'unsupported'`，只有老后端（`ccState` 未定义）才回退 `!doc.cc_supported`。
+  3. 设置页显卡下拉：`const ck = g.cc_known != null ? g.cc_known : doctor.cc_known; archKnown = ck == null ? !!cc : !!ck`，`· 架构待检测` 由它决定。
+- **验证**：node 抽出函数喂五组状态——后端 unknown（`cc_known:false, cc 0`）、老后端无字段（`cc 0`）、unsupported（`cc 75`）、ok（`cc 89`）、以及「`cc_known:false` 但 `cc` 有值」的异常组合（必须不报不支持），中英十种输出全对。本机 `/api/status` 的 doctor 实测 `{'gpu_cc': 89, 'cc_known': True, 'cc_state': 'ok', 'cc_supported': True}`。单测 524 passed（新增/改写的 `test_hardware_unknown_arch.py` 5 条断言落在 `ccKnown` 上）；后端 `test_doctor_cc_state.py` 4 条原有断言继续覆盖三态。
+- **回滚**：`_backup\2026-12-21-01560-ccknown\index.html`（改动前 = 0.15.59 状态）。
+
 ## 0.15.59
 
 - **现象**（issue #14）：全新克隆、还没配 `engine/tela.exe` 时，顶栏红点写着 `NVIDIA GeForce RTX 4090 D (sm_0) · 架构不支持`；设置 → 运行显卡写 `48 GB · CUDA · sm<86`；模型体检写 `sm_?`。用户看到的是「这张卡不被支持」，实际只是**还没探测**。
