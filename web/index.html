@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.43" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.43" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.44" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.44" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.43</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.44</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -7260,6 +7260,23 @@ const I18N = {
     'check.tstate_ondemand': '按需',
     'check.tstate_optional': '可选',
     'check.sum_none': '未选用途：勾选要跑的用途后再下载',
+    'env.scanning': '正在体检',
+    'env.scanning_sub': '读驱动、引擎、运行库与权重清单',
+    'env.api_error': '体检接口没应',
+    'env.all_good': '都齐了',
+    'env.all_good_sub': '驱动、引擎、运行库都通过，可以开始干活',
+    'env.auto_fixable': '可自动补',
+    'env.copy_fix': '复制指引',
+    'env.copy_fix_ok': '指引已复制，照着做就行',
+    'env.copy_fix_fail': '复制没成功，手动选中那行文字',
+    'env.passed': '已通过 ',
+    'env.passed_end': ' 项：',
+    'env.engine_path': '引擎路径 ',
+    'env.models_dir': '权重目录 ',
+    'env.sep': '　｜　',
+    'env.fix_none_auto': '没有能自动修的，',
+    'env.fix_manual': ' 项要手动处理',
+    'env.fix_all_ok': '运行库已经齐了，不用修',
 },
 
 
@@ -7834,6 +7851,23 @@ const I18N = {
     'check.tstate_ondemand': 'On demand',
     'check.tstate_optional': 'Optional',
     'check.sum_none': 'No purpose selected: tick what you need first',
+    'env.scanning': 'Checking',
+    'env.scanning_sub': 'Reading driver, engine, runtime and weights',
+    'env.api_error': 'Health check API did not answer',
+    'env.all_good': 'All good',
+    'env.all_good_sub': 'Driver, engine and runtime all pass; ready to work',
+    'env.auto_fixable': 'Auto-fixable',
+    'env.copy_fix': 'Copy steps',
+    'env.copy_fix_ok': 'Steps copied, just follow them',
+    'env.copy_fix_fail': 'Copy failed; select that line manually',
+    'env.passed': 'Passed ',
+    'env.passed_end': ': ',
+    'env.engine_path': 'Engine path ',
+    'env.models_dir': 'Weights folder ',
+    'env.sep': '  |  ',
+    'env.fix_none_auto': 'Nothing could be auto-fixed; ',
+    'env.fix_manual': ' items need manual work',
+    'env.fix_all_ok': 'The runtime is already complete',
 },
 
 
@@ -15055,8 +15089,11 @@ async function fixAllEnv() {
     const done = (res.applied || []).length;
     const todo = (res.still_todo || []).length;
     appToast(done
-      ? `已自动修复 ${done} 项` + (todo ? `，还有 ${todo} 项要手动处理` : '')
-      : (todo ? `没有能自动修的，${todo} 项要手动处理` : '运行库已经齐了，不用修'));
+      ? (uiLang === 'en'
+        ? 'Auto-fixed ' + done + (todo ? ' · ' + todo + ' still need manual work' : '')
+        : '已自动修复 ' + done + ' 项' + (todo ? '，还有 ' + todo + ' 项要手动处理' : ''))
+      : (todo ? T('env.fix_none_auto', '没有能自动修的，') + todo + T('env.fix_manual', ' 项要手动处理')
+        : T('env.fix_all_ok', '运行库已经齐了，不用修')));
   } catch (err) { appToast(err.message); }
 }
 
@@ -15092,14 +15129,15 @@ function openEnvCheck() {
 async function loadEnvPlan() {
   const box = document.getElementById('envPlanList');
   if (!box) return;
-  box.innerHTML = '<div class="envplan-row"><span class="dp"></span><b>正在体检</b>'
-    + '<span class="fixx">读驱动、引擎、运行库与权重清单</span></div>';
+  box.innerHTML = '<div class="envplan-row"><span class="dp"></span><b>' + T('env.scanning', '正在体检') + '</b>'
+    + '<span class="fixx">' + T('env.scanning_sub', '读驱动、引擎、运行库与权重清单') + '</span></div>';
   try {
     const p = await apiJson('/api/env/plan');
     envPlanCache = p;
     renderEnvPlan(p);
   } catch (err) {
-    box.innerHTML = '<div class="envplan-row error"><span class="dp"></span><b>体检接口没应</b>'
+    box.innerHTML = '<div class="envplan-row error"><span class="dp"></span><b>'
+      + T('env.api_error', '体检接口没应') + '</b>'
       + `<span class="fixx">${esc(String(err.message || err))}</span></div>`;
   }
 }
@@ -15112,36 +15150,50 @@ function renderEnvPlan(p) {
   const bad = items.filter(it => it.level === 'error' || it.level === 'warn');
   const good = items.filter(it => it.level === 'ok');
   if (!bad.length) {
-    box.innerHTML = '<div class="envplan-row"><span class="dp"></span><b>都齐了</b>'
-      + '<span class="fixx">驱动、引擎、运行库都通过，可以开始干活</span></div>';
+    box.innerHTML = '<div class="envplan-row"><span class="dp"></span><b>' + T('env.all_good', '都齐了') + '</b>'
+      + '<span class="fixx">' + T('env.all_good_sub', '驱动、引擎、运行库都通过，可以开始干活') + '</span></div>';
   } else {
     box.innerHTML = bad.map(it => {
       const idx = items.indexOf(it);
       const copyBtn = it.fix
-        ? `<button class="mm3-btn" style="padding: 2px 8px;" onclick="copyEnvFix(${idx})">复制指引</button>` : '';
-      const auto = it.auto ? '<span class="fixx">可自动补</span>' : '';
-      return `<div class="envplan-row ${it.level}"><span class="dp"></span><b>${esc(it.title)}</b>`
-        + (it.detail ? `<span class="dpth">${esc(it.detail)}</span>` : '')
-        + (it.fix ? `<span class="fixx">${esc(it.fix)}</span>` : '')
+        ? `<button class="mm3-btn" style="padding: 2px 8px;" onclick="copyEnvFix(${idx})">`
+          + T('env.copy_fix', '复制指引') + '</button>' : '';
+      const auto = it.auto ? `<span class="fixx">${T('env.auto_fixable', '可自动补')}</span>` : '';
+      return `<div class="envplan-row ${it.level}"><span class="dp"></span><b>${esc(eq('title', it))}</b>`
+        + (eq('detail', it) ? `<span class="dpth">${esc(eq('detail', it))}</span>` : '')
+        + (eq('fix', it) ? `<span class="fixx">${esc(eq('fix', it))}</span>` : '')
         + auto + copyBtn + '</div>';
     }).join('');
   }
   if (note) {
     const lines = [];
-    if (good.length) lines.push('已通过 ' + good.length + ' 项：' + good.map(g => g.title).join('；'));
-    if (p.engine) lines.push('引擎路径 ' + p.engine);
-    if (p.models_dir) lines.push('权重目录 ' + p.models_dir);
-    note.textContent = lines.join('　｜　');
+    const joinCn = uiLang === 'en' ? '; ' : '；';
+    if (good.length) {
+      lines.push(T('env.passed', '已通过 ') + good.length + T('env.passed_end', ' 项：')
+        + good.map(g => eq('title', g)).join(joinCn));
+    }
+    if (p.engine) lines.push(T('env.engine_path', '引擎路径 ') + p.engine);
+    if (p.models_dir) lines.push(T('env.models_dir', '权重目录 ') + p.models_dir);
+    note.textContent = lines.join(T('env.sep', '　｜　'));
   }
+}
+
+/* 体检条目：后端带 *_en 就优先用英文那套，缺了退回中文原文 */
+function eq(field, it) {
+  if (uiLang === 'en') {
+    const en = it[field + '_en'];
+    if (en) return en;
+  }
+  return it[field] || '';
 }
 
 function copyEnvFix(idx) {
   const items = (envPlanCache && envPlanCache.items) || [];
-  const text = (items[idx] && items[idx].fix) || '';
+  const text = items[idx] ? eq('fix', items[idx]) : '';
   if (!text) return;
   navigator.clipboard.writeText(text)
-    .then(() => appToast('指引已复制，照着做就行'))
-    .catch(() => appToast('复制没成功，手动选中那行文字'));
+    .then(() => appToast(T('env.copy_fix_ok', '指引已复制，照着做就行')))
+    .catch(() => appToast(T('env.copy_fix_fail', '复制没成功，手动选中那行文字')));
 }
 
 /* 第一次打开且确实缺东西时，自动弹一次体检，之后靠顶栏按钮 */
@@ -15914,8 +15966,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.43"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.43" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.44"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.44" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）

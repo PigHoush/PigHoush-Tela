@@ -14,6 +14,25 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.44 · 2026-12-21
+
+**环境体检（env 页签）双语（Phase 3c 第九批）**
+
+体检清单是后端吐的，前端没法自己翻——所以这批走的是「后端带英文副本 + 前端取用」的路子，跟 0.15.41 的 `summary_en`、0.15.42 的诊断 `params` 一个思路。
+
+- `app/envfix.py`：14 个 code（`E_GPU / E_DRIVER / OK_DRIVER / E_ENGINE / OK_ENGINE / E_FFMPEG / OK_FFMPEG / E_CUBLAS / OK_CUBLAS / E_VCRUNTIME / OK_VCRUNTIME / E_DOCTOR / E_MODEL_NONE / E_MODEL`）逐条补 `title_en`；有 `fix` 的补 `fix_en`；`detail` 是中文句子时补 `detail_en`（路径、显卡名这类纯数据不加）。带插值的照中文那份的格式来：`Driver 580 too old (580+ required)`、`Found on this machine in torch\lib\, one click copies it over`。
+- 前端 `eq(field, it)`：英文态优先取 `it[field + '_en']`，没有就退回中文原文——后端漏给也不会露出 `undefined`。
+- `env.*` 词表 20 条：正在体检 / 读驱动那行副标题 / 接口没应 / 都齐了 / 可自动补 / 复制指引及其两个 toast / 已通过 N 项 / 引擎路径 / 权重目录 / 分隔符 / 自动修复的四种提示。
+- `renderEnvPlan` 的通过项列表、`copyEnvFix` 复制出来的正文也跟着换语言。
+
+顺手修：英文态分隔符原本是中文全角 `；` 和 `　｜　`，现在按语言切半角 `; ` / `  |  `。
+
+坑：`env.fix_done_more` 这种「前段 + 数字 + 后段」的空串占位又踩了一次 `test_i18n_shell` 的「不许空文案」——第二次栽同一个坑，说明规则得记死：**任何以空串做占位的键都不行，要么给真有意义的文本，要么整句分支**。这处改成 `uiLang === 'en' ? ... : ...` 整句了。
+
+新增 `tests/unit/test_env_plan_en.py` 5 条：造一个「什么都没有」的假环境把错项全逼出来，验每条都有非中文 `title_en`、有 `fix` 必有 `fix_en`、`detail` 含中文必有 `detail_en`、code 不变。第一次跑就抓到 `E_GPU` 的 detail「nvidia-smi 没返回设备」漏了英文版。
+
+验证：`node --check` 9/9、pytest 504、ruff 全过。
+
 ## 0.15.43 · 2026-12-21
 
 **体检弹窗双语（Phase 3c 第八批）**

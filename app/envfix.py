@@ -129,8 +129,12 @@ def plan() -> dict[str, typing.Any]:
     gpus = envprobe._gpus()
     if not gpus:
         todo.append({"code": "E_GPU", "level": "error", "title": "没检测到 NVIDIA 显卡",
+                     "title_en": "No NVIDIA GPU detected",
                      "detail": "nvidia-smi 没返回设备",
-                     "fix": "确认是 NVIDIA 卡、驱动装好，命令行能跑 nvidia-smi 再回来", "auto": False})
+                     "detail_en": "nvidia-smi returned no device",
+                     "fix": "确认是 NVIDIA 卡、驱动装好，命令行能跑 nvidia-smi 再回来",
+                     "fix_en": "Confirm it is an NVIDIA card with a driver installed, "
+                               "and that nvidia-smi runs in a terminal", "auto": False})
     else:
         first = gpus[0]
         drv = str(first.get("driver") or "")
@@ -141,20 +145,28 @@ def plan() -> dict[str, typing.Any]:
         name = f"{first.get('name', 'NVIDIA')}{vram}".strip()
         if major and major < 580:
             todo.append({"code": "E_DRIVER", "level": "error", "title": f"驱动 {drv} 太旧（要 580+）",
+                         "title_en": f"Driver {drv} too old (580+ required)",
                          "detail": name,
-                         "fix": "去 nvidia.com 驱动页装 580 以上版本，装完重启再开", "auto": False})
+                         "fix": "去 nvidia.com 驱动页装 580 以上版本，装完重启再开",
+                         "fix_en": "Install a 580+ driver from the nvidia.com driver page, "
+                                   "then reboot and reopen", "auto": False})
         else:
             todo.append({"code": "OK_DRIVER", "level": "ok", "title": "驱动 " + (drv or "版本未读到"),
+                         "title_en": "Driver " + (drv or "version unread"),
                          "detail": name, "fix": "", "auto": True})
 
     engine = pathlib.Path(str(s.engine_path or ""))
     if not engine.exists():
         todo.append({"code": "E_ENGINE", "level": "error", "title": "引擎不存在",
+                     "title_en": "Engine not found",
                      "detail": str(engine),
                      "fix": "把 tela.exe 及其 dll 放进 engine\\（要 0.5.2x cu134 版，"
-                            "下载页 github.com/sfumato-ai/tela/releases）", "auto": False})
+                            "下载页 github.com/sfumato-ai/tela/releases）",
+                     "fix_en": "Put tela.exe and its dlls into engine\\ (needs the 0.5.2x cu134 build, "
+                               "from github.com/sfumato-ai/tela/releases)", "auto": False})
     else:
         todo.append({"code": "OK_ENGINE", "level": "ok", "title": "引擎在",
+                     "title_en": "Engine present",
                      "detail": str(engine), "fix": "", "auto": True})
 
     # ffmpeg：与顶栏状态（envprobe.build_env → _find_ffmpeg）共用同一套口径。
@@ -166,13 +178,20 @@ def plan() -> dict[str, typing.Any]:
         bundled = pathlib.Path(engine_root) / "ffmpeg.exe" if engine_root else None
         auto = bool(bundled and bundled.exists())
         todo.append({"code": "E_FFMPEG", "level": "error", "title": "找不到 ffmpeg",
+                     "title_en": "ffmpeg not found",
                      "detail": "超分、抽末帧、合并都要它",
+                     "detail_en": "Upscaling, last-frame grab and merging all need it",
                      "fix": ("指定 ffmpeg.exe 路径，或放到引擎同目录（现在就能自动指向 %s）" % bundled)
                             if auto else "指定 ffmpeg.exe 路径（解压目录里 bin\\ffmpeg.exe 也行），或放进引擎目录",
+                     "fix_en": ("Point to ffmpeg.exe, or drop it next to the engine "
+                                "(it can auto-point to %s right now)" % bundled)
+                               if auto else "Point to ffmpeg.exe (bin\\ffmpeg.exe in an unpacked build works too), "
+                                            "or drop it into the engine folder",
                      "auto": auto,
                      "hint": str(bundled) if auto else ""})
     else:
         todo.append({"code": "OK_FFMPEG", "level": "ok", "title": "ffmpeg 可用",
+                     "title_en": "ffmpeg available",
                      "detail": ffmpeg, "fix": "", "auto": True})
 
     if engine.exists() and os.name == "nt":
@@ -180,12 +199,17 @@ def plan() -> dict[str, typing.Any]:
         if not dlls:
             found = find_cublas()
             todo.append({"code": "E_CUBLAS", "level": "warn", "title": "引擎目录没看到 cublas",
+                         "title_en": "No cublas in the engine folder",
                          "detail": str(engine.parent),
                          "fix": ("本机 %s\\ 里有，点一下就能拷过来" % found.parent.name) if found
                                 else "装 CUDA 运行库，或从 torch 的 lib 目录拷 cublas64_*.dll 过来",
+                         "fix_en": ("Found on this machine in %s\\, one click copies it over"
+                                    % found.parent.name) if found
+                                   else "Install the CUDA runtime, or copy cublas64_*.dll out of the torch lib folder",
                          "auto": bool(found), "hint": str(found) if found else ""})
         else:
             todo.append({"code": "OK_CUBLAS", "level": "ok", "title": "cublas 在",
+                         "title_en": "cublas present",
                          "detail": ", ".join(dlls[:4]), "fix": "", "auto": True})
 
     # VC++ 运行库：引擎只带 av*.dll，msvcp140 / vcruntime140 靠系统提供
@@ -195,29 +219,42 @@ def plan() -> dict[str, typing.Any]:
                 if not (sys32 / n).exists()]
         if lack:
             todo.append({"code": "E_VCRUNTIME", "level": "error", "title": "缺 VC++ 运行库",
+                         "title_en": "VC++ runtime missing",
                          "detail": "、".join(lack),
-                         "fix": "装「VC++ 2015-2022 x64 运行库」（vc_redist.x64.exe）后重启", "auto": False})
+                         "fix": "装「VC++ 2015-2022 x64 运行库」（vc_redist.x64.exe）后重启",
+                         "fix_en": "Install the VC++ 2015-2022 x64 runtime (vc_redist.x64.exe), then reboot",
+                         "auto": False})
         else:
             todo.append({"code": "OK_VCRUNTIME", "level": "ok", "title": "VC++ 运行库在",
+                         "title_en": "VC++ runtime present",
                          "detail": "msvcp140 / vcruntime140", "fix": "", "auto": True})
 
     missing_models = [x for x in (cat.get("checkpoints") or []) if not x.get("bytes")]
     if rep.get("report") is None:
         todo.append({"code": "E_DOCTOR", "level": "error", "title": "引擎体检失败",
-                     "detail": rep.get("error", ""), "fix": "先确认引擎能跑起来", "auto": False})
+                     "title_en": "Engine self-check failed",
+                     "detail": rep.get("error", ""), "fix": "先确认引擎能跑起来",
+                     "fix_en": "First make sure the engine can actually start", "auto": False})
     elif not (cat.get("checkpoints") or []):
         # 引擎跑起来了却一个主模型都没报：模型下拉会是空的，而目录可能明明有文件。
         # 把这条单列出来，别让用户以为是「扫描失败」。
         todo.append({"code": "E_MODEL_NONE", "level": "warn", "title": "引擎没认到任何主模型",
+                     "title_en": "Engine recognised no main model",
                      "detail": f"模型目录：{s.models_dir or '（没配）'}",
+                     "detail_en": f"Weights folder: {s.models_dir or '(not set)'}",
                      "fix": "点「关联并扫描」把目录认下来；或确认 diffusion_models\\ 下有 .safetensors 权重",
+                     "fix_en": "Hit “Link & scan” to register the folder; or check that diffusion_models\\ "
+                               "holds .safetensors weights",
                      "auto": False})
     elif missing_models:
         names = [str(x.get("name") or "?") for x in missing_models]
         more = f" 等 {len(names)} 个" if len(names) > 3 else ""
         todo.append({"code": "E_MODEL", "level": "warn", "title": "有权重读不到",
+                     "title_en": "Some weights cannot be read",
                      "detail": "、".join(names[:3]) + more,
-                     "fix": "去「模型体检」按清单下载（会先让你确认）", "auto": True})
+                     "fix": "去「模型体检」按清单下载（会先让你确认）",
+                     "fix_en": "Open Model check and download from the list (it asks for confirmation first)",
+                     "auto": True})
 
     index = load_index()
     pending = [it for it in index if not _exists_in_models(str(it.get("target", "")))]
