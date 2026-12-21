@@ -71,48 +71,10 @@ def _vram_plan(eff: dict[str, typing.Any]) -> dict[str, typing.Any]:
 
     读的是设置里指定的那张卡（与 --vram-budget 同一张），所以换卡、换底座、
     换量化、开关火花、加参考图，判断会自己跟着变，不需要手工维护阈值。
+    取值逻辑搬去了 gpuplan.judge_effective，`plan.build_argv` 那边用同一份，
+    issue #16：免得预览页算出的窗长/重叠跟真正下发的参数不是一套。
     """
-    refs = eff.get("ref_images") or []
-    mode = str(eff.get("mode") or "video")
-    raw_budget = str(eff.get("vram_budget") or "auto").strip().lower()
-    budget_mode, budget_custom_gb = "recommended", 0.0
-    if raw_budget in ("low", "high"):
-        budget_mode = raw_budget
-    elif raw_budget not in ("", "auto", "recommended"):
-        gb = 0.0
-        try:
-            gb = float(raw_budget.rstrip("gbm")) if raw_budget.endswith(("gb", "mb")) else 0.0
-            if raw_budget.endswith("mb"):
-                gb /= 1024.0
-        except ValueError:
-            gb = 0.0
-        if gb >= 4.0:
-            budget_mode, budget_custom_gb = "custom", gb
-    warmup = float(eff.get("spark_warmup") or 0.0)
-    return gpuplan.judge(
-        width=int(eff.get("width") or 0),
-        height=int(eff.get("height") or 0),
-        frames=int(eff.get("frames") or 1),
-        fps=FPS,
-        is_image=mode == "image",
-        is_swap=mode in ("swap", "ref2va", "replace"),
-        has_video_ref=bool(eff.get("has_video_ref")),
-        refs=len(refs) if isinstance(refs, list) else 0,
-        cfg=float(eff.get("cfg") or 1.0),
-        checkpoint=str(eff.get("checkpoint") or ""),
-        quant=str(eff.get("quant_dit") or ""),
-        spark_off=str(eff.get("spark") or "on").lower() == "off",
-        spark_warmup=warmup if warmup > 0 else None,
-        has_dwd=bool(str(eff.get("dwd_adapter") or "").strip()),
-        window_mode=str(eff.get("window_mode") or "auto"),
-        window_frames=int(eff.get("window_frames") or 0),
-        window_overlap=int(eff.get("window_overlap") or 0),
-        prompt=str(eff.get("prompt") or ""),
-        text_quant=str(eff.get("quant_text") or "auto"),
-        budget_mode=budget_mode,
-        budget_custom_gb=budget_custom_gb,
-        gpu_index=settings.load().gpu_index,
-    )
+    return gpuplan.judge_effective(eff, settings.load().gpu_index, FPS)
 
 
 def _effective_view(eff: dict[str, typing.Any]) -> dict[str, typing.Any]:

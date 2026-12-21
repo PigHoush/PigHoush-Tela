@@ -1047,8 +1047,38 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     return preview_body
 
 
+def _auto_window_eff(effective: dict[str, typing.Any], cfg: dict[str, typing.Any]) -> dict[str, typing.Any]:
+    """issue #16：`window_mode=auto` + 多拍时，把 gpuplan 算好的窗长/重叠真的交给 flags。
+
+    以前这段只活在预览页的 summary 里：界面写「对齐 8 窗」，argv 里却一个 window
+    参数都没有，引擎按显存自己切窗，一拍一镜落不到窗上 → 叠影 + 台词错乱。
+    现在只有 gpuplan 判「单趟放不下」才注入；放得下就保持单趟，不发参数。
+    """
+    if str(effective.get("window_mode") or "auto") != "auto":
+        return effective
+    if str(effective.get("mode") or "video") == "image":
+        return effective
+    try:
+        plan_win = gpuplan.judge_effective(
+            effective, int(cfg.get("gpu_index") or 0), float(cfg.get("fps") or 24.0)
+        )
+    except Exception:                                    # 读不到卡/显存：保持原来的 auto，不硬发参数
+        return effective
+    params = plan_win.get("auto_window_params") or {}
+    if not params or not int(params.get("frames") or 0):
+        return effective
+    out = dict(effective)
+    out["window_frames"] = int(params["frames"])
+    out["window_overlap"] = int(params.get("overlap") or 0)
+    out["window_rope"] = str(params.get("rope") or "local")
+    out["window_blend"] = str(params.get("blend") or "warmup:4:5")
+    out["window_auto_params"] = True
+    return out
+
+
 def build_argv(effective: dict[str, typing.Any], cfg: dict[str, typing.Any], prompt_file: str, out_file: str) -> list[str]:
     """组装引擎命令行：必发字段在这里，条件参数全交给 flags。"""
+    effective = _auto_window_eff(effective, cfg)
     engine = str(cfg.get("engine_path", "") or "tela.exe")
     models = str(cfg.get("models_dir", ""))
     lora_parts: list[str] = []

@@ -145,7 +145,8 @@ def test_prompt_beats_auto_window():
     r = _judge(frames=481, prompt="a||b||c||d")
     assert r["use_window"] is True
     assert r["actual_windows"] == 4
-    assert "自动分窗" in r["summary"]
+    # issue #16：分窗参数真下发了，文案从「自动分窗」改成「按拍数分窗（已下发引擎）」
+    assert "按 || 拍数分窗（已下发引擎）" in r["summary"]
     assert r["level"] == "ok"
 
 

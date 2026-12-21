@@ -34,6 +34,8 @@ RESIDENT_FALLBACK_GB = 12.8
 
 # 流式时留在卡上的 2 块环（GB）
 RING_GB = {"bf16": 4.5, "int8": 3.1}
+# issue #16：按 || 拍数真正下发分窗时的混合策略（auto/pin 这两个值引擎不收）
+AUTO_WINDOW_BLEND = "warmup:4:5"
 RING_FALLBACK_GB = 2.2
 
 # 安全线的桌面预留与缓冲：(总显存下限, 桌面预留, 缓冲)，从上往下第一个命中的生效
@@ -387,6 +389,8 @@ def judge(
                     use_window = True
                     auto_windowed = True
             elif beats >= 2 and not has_dwd and frames > 73:
+                # issue #16：一拍一窗是文档 §7.2 的干净组合，这条判断本身没错；
+                # 错的是算出来的 wf/wo 以前从没下发（flags 的 auto 分支当时返回空列表）
                 wf, wo = window_for_beats(frames, beats, wo)
                 use_window = True
                 auto_windowed = True
@@ -443,10 +447,12 @@ def judge(
         level = "ok"
         note = f" + 按块流式 --vram-budget {flag}({mode_cn})" if flag else ""
         note_en = f" + chunked streaming --vram-budget {flag} ({mode_en})" if flag else ""
-        summary = (f"按 || 提示词自动分窗：检测到 {beats} 段剧情，对齐 {windows} 窗"
-                   f"（每窗 {wf}f≈{wf / float(fps or 24):.1f}s，重叠 {wo}f）{note}。")
-        summary_en = (f"Auto windowed from the || prompt beats: {beats} beats aligned to {windows} windows "
-                      f"({wf}f ≈ {wf / float(fps or 24):.1f}s each, {wo}f overlap){note_en}.")
+        summary = (f"按 || 拍数分窗（已下发引擎）：{beats} 段剧情 → {windows} 窗"
+                   f"（每窗 {wf}f≈{wf / float(fps or 24):.1f}s，重叠 {wo}f，"
+                   f"blend {AUTO_WINDOW_BLEND}）{note}。")
+        summary_en = (f"Windowed by the || beats (flags sent to the engine): {beats} beats -> {windows} windows "
+                      f"({wf}f ≈ {wf / float(fps or 24):.1f}s each, {wo}f overlap, "
+                      f"blend {AUTO_WINDOW_BLEND}){note_en}.")
     elif anti_wddm:
         if not use_window and not is_swap and dur <= 22.0:
             level = "ok"
@@ -495,6 +501,10 @@ def judge(
         summary_en = (f"Plenty of VRAM · {card_gb}G card (about {safe}G safely usable · peak about {active}G)"
                       f" · commit {avail_commit}G · {mode_lbl_en}")
 
+    if not is_image and not is_swap and beats >= 2 and not auto_windowed:
+        summary = summary.rstrip("。") + "；|| 分拍只影响提示词，不决定分窗。"
+        summary_en = summary_en.rstrip(".") + "; the || beats shape the prompt only, they do not pick the windows."
+
     return {
         "level": level,
         "summary": summary,
@@ -508,6 +518,12 @@ def judge(
         # issue #15：分窗到底是谁定的、按几段剧情对齐的，给前端一个结构化来源，
         # 别让「已自动分窗」只活在 summary 那句话里
         "auto_windowed": bool(auto_windowed),
+        # issue #16：只有这里非空，build_argv 才会真把四个 window 参数发给引擎
+        "auto_window_params": (
+            {"frames": int(wf), "overlap": int(wo), "blend": AUTO_WINDOW_BLEND,
+             "rope": "local", "windows": int(windows)}
+            if auto_windowed else {}
+        ),
         "beats": int(beats),
         "window_mode": str(window_mode),
         "commit_tight": commit_tight,
@@ -528,3 +544,52 @@ def judge(
         "need_commit_gb": need_commit,
         "available_commit_gb": avail_commit,
     }
+
+
+def judge_effective(eff: dict[str, typing.Any], gpu_index: int = 0, fps: float = 24.0) -> dict[str, typing.Any]:
+    """把一份 effective 参数原样喂给 judge：预览页和真正出命令的地方共用这一套取值。
+
+    issue #16：以前只有预览页调 judge，`build_argv` 拿不到 `auto_window_params`，
+    于是界面按 || 拍数算出的窗长/重叠永远到不了引擎。现在两边都走这里。
+    """
+    refs = eff.get("ref_images") or []
+    mode = str(eff.get("mode") or "video")
+    raw_budget = str(eff.get("vram_budget") or "auto").strip().lower()
+    budget_mode, budget_custom_gb = "recommended", 0.0
+    if raw_budget in ("low", "high"):
+        budget_mode = raw_budget
+    elif raw_budget not in ("", "auto", "recommended"):
+        gb = 0.0
+        try:
+            gb = float(raw_budget.rstrip("gbm")) if raw_budget.endswith(("gb", "mb")) else 0.0
+            if raw_budget.endswith("mb"):
+                gb /= 1024.0
+        except ValueError:
+            gb = 0.0
+        if gb >= 4.0:
+            budget_mode, budget_custom_gb = "custom", gb
+    warmup = float(eff.get("spark_warmup") or 0.0)
+    return judge(
+        width=int(eff.get("width") or 0),
+        height=int(eff.get("height") or 0),
+        frames=int(eff.get("frames") or 1),
+        fps=fps,
+        is_image=mode == "image",
+        is_swap=mode in ("swap", "ref2va", "replace"),
+        has_video_ref=bool(eff.get("has_video_ref")),
+        refs=len(refs) if isinstance(refs, list) else 0,
+        cfg=float(eff.get("cfg") or 1.0),
+        checkpoint=str(eff.get("checkpoint") or ""),
+        quant=str(eff.get("quant_dit") or ""),
+        spark_off=str(eff.get("spark") or "on").lower() == "off",
+        spark_warmup=warmup if warmup > 0 else None,
+        has_dwd=bool(str(eff.get("dwd_adapter") or "").strip()),
+        window_mode=str(eff.get("window_mode") or "auto"),
+        window_frames=int(eff.get("window_frames") or 0),
+        window_overlap=int(eff.get("window_overlap") or 0),
+        prompt=str(eff.get("prompt") or ""),
+        text_quant=str(eff.get("quant_text") or "auto"),
+        budget_mode=budget_mode,
+        budget_custom_gb=budget_custom_gb,
+        gpu_index=gpu_index,
+    )

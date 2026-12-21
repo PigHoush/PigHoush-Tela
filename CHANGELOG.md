@@ -14,6 +14,25 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.61
+
+- **现象**（issue #16，peng9725 报的）：1920×1088 / 49s / 8 拍，`window_mode=auto`，界面绿字写「对齐 8 窗（每窗 192f≈8.0s，重叠 39f）」，成片却从第 3 秒起老人大脸与办公室全景持续双曝光、台词跟着错乱。同 prompt 同种子降到 1056×608 单趟直出，叠影轻很多但分镜仍不对——因为单窗还是装了两镜。
+- **根因**（两处，各算一遍）：
+  1. `app/jobkit/flags.py` 的 `_window()` 只在 `window_mode == "manual"` 时展开 `--window-frames/--window-overlap/--window-rope/--window-blend`；`auto` 一律返回 `[]`。于是 `app/jobkit/gpuplan.py` 里 `window_for_beats()` 反推出来的 `wf/wo`（它本来就保证 `windows_for(...)==beats`）只进了文案，没进 argv。
+  2. 调用顺序也是帮凶：`app/api/jobs.py` 原先「先 `build_argv` 再 `_vram_plan`」，`gpuplan` 的判定结果根本无处落地。引擎拿不到窗参数就按显存自己切，一窗塞两镜 → 两构图 50/50 混合。
+- **改法**（4 个后端文件 + 1 个测试，前端只改一句文案）：
+  1. `gpuplan.py`：auto + 多拍分支仍无条件分窗（与 `docs/user-guide.md` §7.2「一拍一镜：窗数等于镜头数」一致）；返回值新增 `auto_window_params`（`frames/overlap/blend/rope/windows`），blend 固定 `warmup:4:5`（引擎不收 `auto`/`pin`）；新增 `judge_effective()` 把原先散在 `api/jobs.py` 的取值逻辑收进来；诊断文案改成「按 || 拍数分窗（已下发引擎）」。
+  2. `flags.py`：`_window()` 认 `window_auto_params`，`auto` 有参数时照发四件套。
+  3. `plan.py`：新增 `_auto_window_eff()`，`build_argv()` 首行先注入 auto 算出来的窗参数；只 `window_mode=auto` 且非生图、异常时维持原样不硬发。
+  4. `api/jobs.py`：`_vram_plan()` 收敛成一行委托。
+  5. `web/index.html`：`toast.split_auto` 中英各一句改口径（「窗数按 || 拍数对齐，每窗多长不在这里定」）。
+- **验证**：全量单测 529 条全绿（新增 `tests/unit/test_auto_window_flags.py` 4 条：两种分辨率多拍都得 8 窗 + 四参数 + 文案含「已下发引擎」；单拍不发；`flags._window` auto 无参数仍 `[]`、off 仍是 `--window-frames 0`；`_auto_window_eff` 有参数才注入且不改原 dict）。
+  - 就地对照（同一台 4080S、同一 payload 1920×1088/49s/8 拍/int8）：
+    - 运行中的 0.15.60 → 文案「对齐 8 窗（每窗 192f≈8.0s，重叠 39f）」，`cmd_display` 里 **无** 任何 `--window*`；
+    - 新代码临时实例（17899，验完即关）→ 文案「按 || 拍数分窗（已下发引擎）」，`cmd_display` 里 `--window-frames 192 --window-overlap 39 --window-rope local --window-blend warmup:4:5`，`auto_window_params.windows=8`。
+  - 未验证：真跑一条 49s 成片确认叠影消失（需占卡，等用户开口）。叠影/未剪枝底座等归因问题按用户要求排在修复之后，尚无结论。
+- **回滚**：`_backup/2026-12-21-0161-autowin/`（gpuplan.py / flags.py / plan.py / jobs.py / index.html 五个原文件）。
+
 ## 0.15.60
 
 - **背景**：0.15.59 把「未探测」从「不支持」里分出来了，但判定依据仍是前端自己猜的 `cc>0`；后端 `app/modelcat.py` 的 `doctor_block` 其实早就给了 `cc_known` 与 `cc_state`（`unknown` / `unsupported` / `ok`），前端一直没用。同一个事实两处各算一遍，迟早再次分叉。

@@ -183,7 +183,7 @@ liteca 的三条硬条件（页面会直接置灰并写原因）：
 2. 采样器必须是确定性 ODE（`lcm`、`er_sde` 这类随机采样器上引擎直接跳过）；
 3. 4–8 步蒸馏链路（DWD / pika 6 步 / pika 8 步 / lightX2V）一律硬关缓存。
 
-另外：手动分窗时引擎会关掉步间缓存（`W_STEP_CACHE_WINDOW`）；自动分窗只在显存不够时触发，一旦触发也会关掉缓存。这两条在诊断区都有提示。
+另外：手动分窗时引擎会关掉步间缓存（`W_STEP_CACHE_WINDOW`）；自动分窗在两种情况下分窗——①显存不够、单趟放不下；②提示词用 `||` 切成 2 段以上（一拍一镜）。两种都真把 `--window-frames/--window-overlap/--window-rope/--window-blend` 下发给引擎，窗数等于拍数。这两条在诊断区都有提示。
 
 ### 5.5 编码画质
 
@@ -445,7 +445,7 @@ latent 超分的输入框带下拉（0.15.22 起），只列 `models/latent_upsc
 | 外部音轨 | `--audio` | 与参考音二选一 |
 | 步间缓存 | `--step-cache` | `off` 不发 |
 | 参考缓存 | `--ref-cache` | `off` 不发；分窗时引擎自关 |
-| 分窗 | `--window-frames` / `--window-overlap` / `--window-blend` | `auto` 不发 |
+| 分窗 | `--window-frames` / `--window-overlap` / `--window-blend` / `--window-rope` | `auto` 在按 `||` 拍数分窗时也发（blend 固定 `warmup:4:5`）；单拍且显存够时不发 |
 | CRF | `--crf` | 编码画质 |
 | 色彩格式 | `--pix-fmt` | 编码色彩 |
 | 编码器 | `--video-codec` | `auto` / `libx264` / `h264_nvenc` |

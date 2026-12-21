@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.60" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.60" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.61" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.61" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.60</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.61</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -7841,7 +7841,7 @@ const I18N = {
     'toast.split_has_cut': '这段里已经有 || 了：先去掉分隔符再来拆，否则会拆成嵌套段',
     'toast.split_need_sec': '先填时长（秒）：拆几窗是按总时长和单窗帧数算的',
     'toast.split_off': '现在是「明确不分窗」，拆了也不会分段：先把「要不要拆段」改成手动分窗',
-    'toast.split_auto': '自动分窗时每段多长由引擎定，拆几段没有依据：先切到「手动分窗」再拆',
+    'toast.split_auto': '自动分窗（多拍）的窗数按 || 拍数对齐，每窗多长不在这里定：先切到「手动分窗」再拆',
     'toast.splitting': '拆分中…',
     'toast.split_fail': '拆词失败：',
     'common.unknown_reason': '未知原因',
@@ -9053,7 +9053,7 @@ const I18N = {
     'toast.split_has_cut': 'This prompt already contains ||: strip the separators first, otherwise the split nests',
     'toast.split_need_sec': 'Fill in the duration (seconds) first: the window count comes from total seconds and per-window frames',
     'toast.split_off': 'Window mode is "off", so splitting would not create segments: switch the window mode to manual first',
-    'toast.split_auto': 'In auto mode the engine picks each segment length, so there is no basis for a split count: switch to manual first',
+    'toast.split_auto': 'In auto mode the window count follows the || beat count, so each window length is not set here: switch to manual first',
     'toast.splitting': 'Splitting…',
     'toast.split_fail': 'Split failed: ',
     'common.unknown_reason': 'unknown reason',
@@ -13450,7 +13450,7 @@ async function splitPromptByWindows(btn) {
   const wm = (document.getElementById('vidWinModeSel') || {}).value || 'auto';
   if (!(sec > 0)) return appToast(T('toast.split_need_sec', '先填时长（秒）：拆几窗是按总时长和单窗帧数算的'));
   if (wm === 'off') return appToast(T('toast.split_off', '现在是「明确不分窗」，拆了也不会分段：先把「要不要拆段」改成手动分窗'));
-  if (wm !== 'manual') return appToast(T('toast.split_auto', '自动分窗时每段多长由引擎定，拆几段没有依据：先切到「手动分窗」再拆'));
+  if (wm !== 'manual') return appToast(T('toast.split_auto', '自动分窗（多拍）的窗数按 || 拍数对齐，每窗多长不在这里定：先切到「手动分窗」再拆'));
   const old = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = T('toast.splitting', '拆分中…'); }
   try {
@@ -17535,8 +17535,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.60"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.60" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.61"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.61" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）

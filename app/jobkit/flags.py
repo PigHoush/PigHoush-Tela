@@ -232,14 +232,21 @@ def _remake(eff: dict) -> list[str]:
 
 
 def _window(eff: dict) -> list[str]:
-    """分窗：manual 才展开四个参数，off 明确发 0，auto 交给引擎。"""
+    """分窗：manual 才展开四个参数，off 明确发 0，auto 交给引擎。
+
+    issue #16：auto 只有在 gpuplan 判定「单趟放不下、已按 || 拍数算好窗长」时，
+    build_argv 才会把 `window_auto_params` 塞进 eff；这时也真把四参数发出去，
+    界面说的「对齐 N 窗」才不是空话。单趟放得下的片子仍然一个字都不发。
+    """
     mode = str(eff.get("window_mode") or "auto")
     frames = int(eff.get("window_frames") or 0)
-    if mode == "manual" and frames:
+    auto_pin = bool(eff.get("window_auto_params"))
+    if frames and (mode == "manual" or (mode == "auto" and auto_pin)):
+        blend = str(eff.get("window_blend") or ("warmup:4:5" if auto_pin else "auto"))
         return ["--window-frames", str(frames),
                 "--window-overlap", str(int(eff.get("window_overlap") or 0)),
                 "--window-rope", str(eff.get("window_rope") or "local"),
-                "--window-blend", str(eff.get("window_blend") or "auto")]
+                "--window-blend", blend]
     if mode == "off":
         return ["--window-frames", "0"]
     return []
