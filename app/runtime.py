@@ -4,7 +4,7 @@ import os, re, subprocess, threading, time
 import typing
 from typing import Callable as Fn
 
-from .paths import APP_LOG, LAST_RUN_LOG, ensure_dirs
+from .paths import LAST_RUN_LOG, ensure_dirs
 
 STEP_RE = re.compile(r"step\s+(\d+)\s*/\s*(\d+)")
 LOAD_RE = re.compile(r"loading\s+(\d+)\s*/\s*(\d+)")

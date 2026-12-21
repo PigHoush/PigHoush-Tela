@@ -1,6 +1,6 @@
 """路径与常量：全仓唯一的地盘定义，别在别处拼字符串。"""
 
-import json, math, os, pathlib
+import json, os, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"

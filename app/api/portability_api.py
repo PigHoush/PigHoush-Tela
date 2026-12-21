@@ -1,12 +1,12 @@
 """换机器能不能直接用：产物是否在工程内、哪些配置是本机专属、以及把产物搬回工程内。"""
 
-import json, os, pathlib, shutil, typing
+import json, pathlib, shutil, typing
 
 from fastapi import APIRouter, Body, HTTPException
 
 from .. import settings
 from ..atomicio import write_json
-from ..paths import (DATA, GROUPS_FILE, HISTORY_FILE, QUEUE_FILE, ROOT, ensure_dirs,
+from ..paths import (DATA, ROOT, ensure_dirs,
                      to_portable)
 
 router = APIRouter()

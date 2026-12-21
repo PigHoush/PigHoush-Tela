@@ -205,7 +205,7 @@ def assets_put(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     seen: dict[str, dict[str, typing.Any]] = {}
     for one in items:
         seen[one["id"]] = one
-    doc = _save({"items": list(seen.values())[:_ITEM_MAX]})
+    _save({"items": list(seen.values())[:_ITEM_MAX]})
     return assets_get()
 
 

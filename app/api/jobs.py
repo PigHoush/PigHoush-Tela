@@ -1,6 +1,6 @@
 """提交与预览：同一份参数进去，预览只算、提交才跑。"""
 
-import json, pathlib, time, typing
+import pathlib, time, typing
 
 from fastapi import APIRouter, Body, HTTPException
 
@@ -256,7 +256,7 @@ def _with_tasks(res: dict[str, typing.Any]) -> dict[str, typing.Any]:
 def api_generate_video(payload: dict[str, typing.Any] = Body(default={})) -> dict[str, typing.Any]:
     try:
         return _with_tasks(runner.submit_video(_flatten(payload or {}), RUNTIME))
-    except Busy as busy:
+    except Busy:
         snap = RUNTIME.snapshot()
         raise HTTPException(409, f"当前任务：{snap['title']} {snap['progress_text']}，等它跑完或先取消")
     except ValueError as err:

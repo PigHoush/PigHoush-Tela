@@ -14,7 +14,7 @@
   4. 不触发真实长任务，除非显式 --writes；写侧任务用最小参数并立即取消。
 """
 
-import argparse, json, os, pathlib, shutil, subprocess, time, urllib.error, urllib.parse, uuid
+import argparse, json, pathlib, shutil, subprocess, urllib.error, urllib.parse, uuid
 from urllib import request as webget
 
 def _q(text: str) -> str:

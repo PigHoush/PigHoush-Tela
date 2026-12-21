@@ -15,7 +15,6 @@ import json, pathlib, re, time, typing
 
 from .atomicio import write_json
 
-from . import settings
 from .paths import DATA, ensure_dirs
 
 CATALOG_FILE = DATA / "model_catalog.json"

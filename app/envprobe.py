@@ -169,7 +169,6 @@ def build_env(cfg: dict[str, typing.Any], models: dict[str, typing.Any]) -> dict
     from . import sysmon
     live = sysmon.gpu(active)
     total_gb = float(live.get("vram_total") or 0) / 1024
-    free = live.get("vram_free")
     free_gb = (total_gb - float(live.get("vram_used") or 0) / 1024) if live.get("vram_used") is not None else None
     busy_gb = sysmon.compute_vram_mb(active) / 1024
     presets = sysmon.vram_presets(total_gb, free_gb, busy_gb)

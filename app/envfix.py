@@ -7,7 +7,6 @@
 """
 
 import hashlib, json, os, shutil, subprocess, threading, time
-from urllib import request as webget
 import pathlib, typing
 
 from . import doctorinfo, settings, downloader

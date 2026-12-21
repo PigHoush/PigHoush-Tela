@@ -1,10 +1,10 @@
 """参数归一化 + 合法性诊断：预览与提交共用同一条路径，保证“预览即实际”。"""
 
-import json, math, pathlib, typing
+import math, pathlib, typing
 
 from ..atomicio import write_json
 from .. import modelcat
-from ..paths import (FPS, FRAME_MAX, FRAME_MIN, WINDOW_MIN, frames_ok, nearest_legal_frame,
+from ..paths import (FPS, FRAME_MAX, FRAME_MIN, frames_ok, nearest_legal_frame,
                      snap_frames, snap_window_frames, snap_window_overlap)
 from . import flags, lora_compat as loracompat, quant as quantkit, swapkit
 from .diag import Diagnosis

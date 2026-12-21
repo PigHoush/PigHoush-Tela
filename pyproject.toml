@@ -12,7 +12,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pighoush-tela"
-version = "0.15.29"
+version = "0.15.30"
 description = "MiniMax-H3 本地视频/图像生成的 WebUI：任务队列、素材槽位、实时预览"
 readme = "README.md"
 license = { text = "MIT" }
@@ -60,3 +60,15 @@ addopts = "-q"
 
 
 
+
+
+[tool.ruff]
+# 只开「一定是错」的规则：F（未使用导入/未使用变量、未定义名）+ E9（语法级）。
+# 不碰风格类（行宽、空行、引号风格）——仓里 102 处 `except Exception` 多是
+# 「兜底不让接口 500」，一次性上风格规则只会刷出海量噪音，价值低于成本。
+target-version = "py311"
+line-length = 120
+extend-exclude = ["_backup", "_dist", "_preview", "engine", ".venv"]
+
+[tool.ruff.lint]
+select = ["F", "E9"]

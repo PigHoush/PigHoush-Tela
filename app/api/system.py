@@ -16,7 +16,6 @@ from ..jobkit import plan
 from ..paths import (APP_LOG, LAST_RUN_LOG, VIDEOS, frames_ok, nearest_legal_frame,
                      snap_frames, snap_window_frames, snap_window_overlap)
 from ..state import RUNTIME
-from .. import settings
 
 router = APIRouter()
 

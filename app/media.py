@@ -3,7 +3,7 @@
 import json, re, shutil, subprocess, time
 import pathlib, typing
 
-from .paths import AUDIO, IMAGES, INPUT, LEGACY_UPLOADS, OUTPUTS, VIDEOS, ensure_dirs
+from .paths import IMAGES, INPUT, OUTPUTS, VIDEOS, ensure_dirs
 
 UPLOADS = INPUT          # 新素材一律进工程内 input/，等价于 ComfyUI 的 input 存档
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".avi"}

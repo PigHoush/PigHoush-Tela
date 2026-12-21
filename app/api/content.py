@@ -1,6 +1,6 @@
 """素材与文字：上传、探测、抽帧、合并、拆词、导包。"""
 
-import math, pathlib, typing
+import pathlib, typing
 
 from fastapi import APIRouter, Body, File, HTTPException, UploadFile
 

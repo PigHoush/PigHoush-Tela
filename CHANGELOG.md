@@ -14,6 +14,46 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.30 · 2026-12-21
+
+上一条窄口子的静态检查闸：只开 ruff 的 `F` + `E9`，顺手清掉 30 处真错（27 处自动修复、3 处手工），不碰风格规则。
+
+### 现象
+
+仓里没有任何静态检查，只有「单元测试 + 语法编译 + 盘符路径拦截」三道闸。语法编译只看「能不能 import」，抓不到「导入了没用」「赋了值没读」这种沉默问题——它们不报错，但会让代码越来越难读，也容易藏住「本来想用却漏用」的真 bug。
+
+### 根因
+
+从来没配过 linter。全量 ruff（默认 `E4/E5/E7` + 一堆风格）在这个仓上会刷出成百上千条，而 102 处 `except Exception` 是「兜底不让接口 500」的有意写法，全量开等于让主线长期红着，最后一定是关掉闸。
+
+### 改法
+
+- `pyproject.toml` 加 `[tool.ruff]`：`target-version = "py311"`、`extend-exclude` 排掉 `_backup/_dist/_preview/engine/.venv`；`[tool.ruff.lint] select = ["F", "E9"]`，风格类一律不开。
+- `requirements-dev.txt` 加 `ruff>=0.9,<1`；`.github/workflows/ci.yml` 在单元测试之后加一步 `python -m ruff check app tests run_tela.py`，三个 Python 版本都会跑。
+- 首扫 30 处 `F`，处理如下：
+  - 自动安全修复 27 处（`--fix`，不跑 unsafe）：未使用导入（`math`/`os`/`shutil`/`pathlib`/`urllib.request`/`subprocess` 及 `Busy`、`RUNTIME`、`APP_LOG`、`AUDIO`、`LEGACY_UPLOADS`、`GROUPS_FILE`/`HISTORY_FILE`/`QUEUE_FILE`、`WINDOW_MIN`、`json`、`settings` 若干）、`system.py` 重复的 `from .. import settings`、`upscale.py` 函数内重复导入。
+  - `jobs.py` 的 `except Busy as busy:` 去掉没用的绑定（409 文案用的是 `RUNTIME.snapshot()`，本来就不读这个变量）。
+  - `assets.py` 的 `doc = _save(...)` 改成直接 `_save(...)`（返回值从来没用，副作用要保留）。
+  - `envprobe.py` 的 `free = live.get("vram_free")` 整行删掉（三档显存档位算的是 `total_gb - used`，这个 `free` 是早期遗留的死变量）。
+- 三处版本号 0.15.29 → 0.15.30，静态资源 `?v=` 同步（测试现在要求等值）。
+
+### 验证
+
+- `python -m ruff check --select F,E9 app tests run_tela.py` → **All checks passed!**
+- `python -m compileall -q app run_tela.py` → 0
+- `pytest tests/unit` **455 项全过**
+- 只读冒烟 62 passed / 0 failed / 8 skipped（改后跑，接口层未动）
+- 逐条通读 diff：20 个文件、+17/−25，全是删未使用导入与死变量，无逻辑改动
+
+### 回滚
+
+改前副本在 `_backup/2026-12-21-01530-ruff/`（20 个涉及文件的逐份副本 + `ruff_before.json` 原始命中清单）。
+
+### 遗留
+
+- 风格类（行宽/空行/引号）仍不开，等真要统一时再单独决策。
+- `app/` 下 27 个历史 `.bak` 已送回收站（336 KB），`_backup/` 里的保留。
+
 ## 0.15.29 · 2026-12-21
 
 体检出来两件真问题加两处收口：静态资源的破缓存版本号停在 0.14.90、隐藏名单重登没进锁、搬迁后的索引存的是绝对路径、说明书的「适用版本」还写着 0.15.24。

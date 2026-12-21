@@ -7,7 +7,7 @@
 两条路都走 RUNTIME，所以跑的时候页面上的进度、取消、日志和普通跑片一致。
 """
 
-import subprocess, time
+import time
 import pathlib, typing
 
 from . import library, media, settings
@@ -210,7 +210,7 @@ def _cfg() -> dict[str, typing.Any]:
 
 def _known_models() -> list[str]:
     """主模型候选：优先引擎自述的视频底座，退回扫目录。"""
-    from . import doctorinfo, settings
+    from . import doctorinfo
     from .envprobe import scan_models
     cat = doctorinfo.catalogs()
     if cat.get("ok"):

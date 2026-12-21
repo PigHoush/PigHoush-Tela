@@ -10,7 +10,7 @@
 - 取消：外部给一个回调，任何时刻都能干净停下（保留 .part 供下次续传）。
 """
 
-import hashlib, json, os, pathlib, threading, time, typing
+import hashlib, json, pathlib, threading, time, typing
 from urllib import request as webget
 
 from .atomicio import write_json

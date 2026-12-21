@@ -1,6 +1,6 @@
 """把“归一化后的参数”落成一次真实跑片：写提示词文件 → 起子进程 → 落历史。"""
 
-import shutil, time
+import time
 import pathlib, typing
 
 from ..paths import CACHE, IMAGES, VIDEOS, ensure_dirs

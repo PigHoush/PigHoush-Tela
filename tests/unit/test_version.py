@@ -8,7 +8,6 @@ import pathlib
 import re
 import tomllib
 
-import pytest
 
 from app.settings import VERSION
 
