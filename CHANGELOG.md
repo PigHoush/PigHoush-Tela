@@ -14,6 +14,24 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.54 · 2026-12-21
+
+### i18n 属性批：静态 `title` / `placeholder` / `aria-label` 的中文挂上词表
+
+- **现象**：切到 EN 后，界面上的可见文本基本是英文，但鼠标悬停出来的说明、输入框里的灰字提示、读屏用的 `aria-label` 仍然整套中文。比如「任务历史与队列」「查看运行日志（任务未运行时也能看）」「复制这条命令」「点选上传，或直接把图片拖进来」。
+- **根因**：`applyLang()` 早就有属性通道（`data-i18n-tt → title`、`data-i18n-ph → placeholder`、`data-i18n-al → aria-label`），但只有 13 / 46 / 14 处挂了，绝大多数静态属性的中文从来没有进过词表。
+- **改法**：
+  - 用 `scan_attrs_01554.py` 扫出「属性值含中文、且元素上没有对应 `data-i18n-*`」的 113 处；再用一条规则剔掉 19 条 JS 里拼出来的属性（值里带 `${` / `T(` / 字符串拼接），剩 **77 条唯一值 / 91 处**。
+  - 69 条 `title` 挂 `data-i18n-tt`（`tip.*`），7 条 `placeholder` 挂 `data-i18n-ph`（`ph.*`），1 条 `aria-label` 挂 `data-i18n-al`（`optv.lang_toggle`）。
+  - 词表 zh/en 各 **+77 条**（1067 → 1144，两边键数一致、无重复、无空串）。英文里带撇号的 6 条按 `\'` 转义（`tip.groups_open` / `tip.extend_anchor` / `tip.sec_from_groups` / `tip.warmup_steps` / `tip.cq` / `tip.sec_from_source`）。
+  - 所有属性插入汇成一个 `(位置, 文本)` 列表、一趟倒序执行，避免 0.15.52 那种「先插一批再按原坐标动下一批」的坐标漂移。
+- **验证**：
+  - `node --check` 9 块 0 错；`pytest tests\unit -o addopts=""` **514 passed**（含 `test_i18n_shell` 的键数/空串校验）；`ruff` 干净；重启后 `/healthz` = `0.15.54`。
+  - `?lang=en&p=video` 的 `--dump-dom`：`title` 抽到 `Character swap` / `H3 text to video` / `H3 text to image` / `Asset library: character and voice profiles shared by all four tabs` / `Switch UI language`；`placeholder` 抓到 `Chinese shot-by-shot scripts, || cut markers, or H3 three-/six-part English prompts...`；截图里生视频页整排版未变形。
+  - 英文态仍余中文：`title` **127** / `placeholder` **4** / `aria-label` **17**，逐条追到来源——全部是 JS 里拼的属性（`index.html` L12831 的 `mref-tile`、L10676 的分镜 textarea、L19461/19465 的资产库输入框）或外部 `pig.js` / `next-ui.js`（`切换 PigHoush 深浅主题`、`重绘强度--denoise` 这类 `label + flag` 拼出来的 aria）。
+- **坑（本批最贵的一条）**：`data-i18n-tt` 只对**源码里就存在**的节点有效。JS 模板插进 DOM 的属性（分镜行、素材槽、资产库面板）挂在源码里是白挂；`applyLang()` 先跑、模板后插，颜色一律是中文。这一半必须在生成时就走 `T()`，或在渲染后再调用一次 `applyLang(容器)`。
+- **回滚**：`_backup\2026-12-21-01554-attrs\index.html`（本批开始前的原样）。
+
 ## 0.15.53 · 2026-12-21
 
 ### issue #15：长片「需要分窗」不再与自动分窗打架，也不再带截短时长的修正

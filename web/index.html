@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.53" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.53" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.54" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.54" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.53</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.54</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3244,53 +3244,53 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     type="button"
     id="nav-swap"
     class="task-tab active"
-    title="角色替换"
+    title="角色替换" data-i18n-tt="tip.nav_swap"
     data-i18n="nav.swap"
     onclick="setTask('swap')">角色替换</button>
     <button
     type="button"
     id="nav-video"
     class="task-tab"
-    title="H3生视频"
+    title="H3生视频" data-i18n-tt="tip.nav_video"
     data-i18n="nav.video"
     onclick="setTask('video')">H3生视频</button>
     <button
     type="button"
     id="nav-image"
     class="task-tab"
-    title="H3生图片"
+    title="H3生图片" data-i18n-tt="tip.nav_image"
     data-i18n="nav.image"
     onclick="setTask('image')">H3生图片</button>
     <button
     type="button"
     id="nav-assets"
     class="task-tab"
-    title="资产库：人物与音色档案，四个页签共用"
+    title="资产库：人物与音色档案，四个页签共用" data-i18n-tt="tip.nav_assets"
     data-i18n="nav.assets"
     onclick="setTask('assets')">资产库</button>
   </nav>
 
   <div class="top-r">
     <button class="lang-toggle" id="langToggleBtn" type="button" onclick="toggleLang()"
-    title="切换界面语言 / Switch UI language" aria-label="界面语言 / UI language">
+    title="切换界面语言 / Switch UI language" data-i18n-tt="tip.lang_toggle" aria-label="界面语言 / UI language" data-i18n-al="optv.lang_toggle">
       <span class="lang-opt on" id="langZh">中文</span><span class="lang-sep">/</span><span class="lang-opt" id="langEn">EN</span>
     </button>
     <button
     class="btn qc-entry"
     onclick="qcToggle()"
-    title="任务历史与队列">
+    title="任务历史与队列" data-i18n-tt="tip.qc_entry">
       <span data-i18n="top.tasks">任务中心</span><span class="qc-badge" id="qcBadge">0</span>
     </button>
     <button
     class="btn"
     data-i18n="top.check"
     onclick="openCheck('mdl')"
-    title="体检：模型看缺件、环境看驱动/引擎/ffmpeg/运行库/权重，合在一页两个页签">体检</button>
+    title="体检：模型看缺件、环境看驱动/引擎/ffmpeg/运行库/权重，合在一页两个页签" data-i18n-tt="tip.top_check">体检</button>
     <button
     class="btn"
     data-i18n="top.logs"
     onclick="openLogConsole()"
-    title="查看运行日志（任务未运行时也能看）">日志</button>
+    title="查看运行日志（任务未运行时也能看）" data-i18n-tt="tip.top_logs">日志</button>
     <button class="btn" data-i18n="top.settings" onclick="openModal('setModalBox')">设置</button>
   </div>
 </header>
@@ -3373,17 +3373,17 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="btn btn-sm"
     type="button"
     onclick="mpStore()"
-    title="把当前面板上的采样器 / 步数 / CFG / Shift / Knots / Spark / LoRA / 画质档 / 时长 一起存进当前这一档" data-i18n="btn.save_to_preset">⤓ 存当前参数到本档</button>
+    title="把当前面板上的采样器 / 步数 / CFG / Shift / Knots / Spark / LoRA / 画质档 / 时长 一起存进当前这一档" data-i18n-tt="tip.mp_store" data-i18n="btn.save_to_preset">⤓ 存当前参数到本档</button>
               <button
     class="btn btn-sm btn-blue"
     type="button"
     onclick="mpApply()"
-    title="把本档存过的参数写回面板" data-i18n="btn.apply_preset">套用本档</button>
+    title="把本档存过的参数写回面板" data-i18n-tt="tip.mp_apply" data-i18n="btn.apply_preset">套用本档</button>
               <button
     class="btn btn-sm"
     type="button"
     onclick="mpClearParams()"
-    title="只清参数，名字和说明保留" data-i18n="btn.clear_preset">清空本档参数</button>
+    title="只清参数，名字和说明保留" data-i18n-tt="tip.mp_clear" data-i18n="btn.clear_preset">清空本档参数</button>
             </div>
           </div>
 
@@ -3475,7 +3475,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="btn btn-sm"
     type="button"
     onclick="addLoraSlot()"
-    title="再加一个 LoRA">＋</button>
+    title="再加一个 LoRA" data-i18n-tt="tip.lora_add">＋</button>
               </div>
               <div class="mv-lora-more" id="vidLoraMoreBox"></div>
               <div class="mv-hint" data-i18n="st.lora_hint_adv">顺序即合并顺序（越靠前越先融合）；低比特底座建议不超过 4 条。</div>
@@ -3505,7 +3505,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 <div class="mv-lab" data-i18n="fld.vae_dec">VAE 解码（dec）</div>
                 <select
     id="vidVaeDecSel"
-    title="成片解码精度"
+    title="成片解码精度" data-i18n-tt="tip.vae_dec"
     onchange="schedulePreview()">
                   <option value="int8" data-i18n="optv.int8_default">int8（默认推荐）</option>
                   <option value="int4" data-i18n="optv.int4">int4（仅 30 系省显存）</option>
@@ -3562,11 +3562,11 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <button
     class="btn btn-sm"
     onclick="openSplitter()"
-    title="整段剧情 → 按窗口自动拆成 N 段并插 ||" data-i18n="fld.tokenizer">拆词器</button>
+    title="整段剧情 → 按窗口自动拆成 N 段并插 ||" data-i18n-tt="tip.splitter_open" data-i18n="fld.tokenizer">拆词器</button>
             <button
               class="btn btn-sm"
               onclick="openGroups()"
-              title="分段接力：每组独立 9 图 / 3 视频 / 3 音频、独立词与秒数；组间勾选则取上组末帧引导，不勾硬切"
+              title="分段接力：每组独立 9 图 / 3 视频 / 3 音频、独立词与秒数；组间勾选则取上组末帧引导，不勾硬切" data-i18n-tt="tip.groups_open"
             ><span data-i18n="sec.mat_seg_relay">素材组 · 分段接力</span><span id="grpBadge" class="sv-badge"></span></button>
             <button class="btn btn-sm btn-blue" onclick="aiVideoPrompt(this)" data-i18n="btn.ai_polish">AI 润色</button>
           </div>
@@ -3578,7 +3578,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="seg-item active"
     data-val="standard"
     onclick="setVidSubmode('standard')"
-    title="纯文生，或者挂一张参考图（不挂就是纯文生）" data-i18n="opt.t2v_ref">文生 / 参考图</button>
+    title="纯文生，或者挂一张参考图（不挂就是纯文生）" data-i18n-tt="tip.submode_standard" data-i18n="opt.t2v_ref">文生 / 参考图</button>
             <button
     class="seg-item"
     data-val="multiref"
@@ -3592,12 +3592,12 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="seg-item"
     data-val="inpaint"
     onclick="setVidSubmode('inpaint')"
-    title="局部重绘：底片（视频 / 帧序列 latent）+ 遮罩，只重绘遮罩里的区域" data-i18n="fld.inpaint">局部重绘</button>
+    title="局部重绘：底片（视频 / 帧序列 latent）+ 遮罩，只重绘遮罩里的区域" data-i18n-tt="tip.submode_inpaint" data-i18n="fld.inpaint">局部重绘</button>
             <button
     class="seg-item"
     data-val="shots"
     onclick="setVidSubmode('shots')"
-    title="故事板连拍：每镜独立提示词 / 时长 / 种子，可链式接下一镜" data-i18n="sec.storyboard">故事板</button>
+    title="故事板连拍：每镜独立提示词 / 时长 / 种子，可链式接下一镜" data-i18n-tt="tip.submode_shots" data-i18n="sec.storyboard">故事板</button>
           </div>
 
           <!-- 文生 / 参考图：一个投放口就够 -->
@@ -3789,14 +3789,14 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <!-- 正向提示词 -->
           <div>
             <div class="lbl">
-              <span class="sv-title-row"><span data-i18n="fld.prompt">正向提示词</span><button class="btn btn-sm" type="button" onclick="insertCutSymbol()" title="插入 || 分窗符：只在需要分段接力时用；不加 || 默认整段一次生成">+ ||</button><button class="btn btn-sm" type="button" onclick="fillVidTemplate()" title="填入官方三段式骨架，按镜头替换内容" data-i18n="fld.structure_tpl">结构模板</button><button class="btn btn-sm" type="button" onclick="splitPromptByWindows(this)" title="按当前时长和单窗帧数算出要拆几窗，把一段总提示词拆成 窗1 || 窗2 || …（配了大模型就让模型逐窗改写，没配就原样按窗复制）" data-i18n="fld.per_window_tokenize">按窗拆词</button></span>
+              <span class="sv-title-row"><span data-i18n="fld.prompt">正向提示词</span><button class="btn btn-sm" type="button" onclick="insertCutSymbol()" title="插入 || 分窗符：只在需要分段接力时用；不加 || 默认整段一次生成" data-i18n-tt="tip.insert_cut">+ ||</button><button class="btn btn-sm" type="button" onclick="fillVidTemplate()" title="填入官方三段式骨架，按镜头替换内容" data-i18n-tt="tip.fill_template" data-i18n="fld.structure_tpl">结构模板</button><button class="btn btn-sm" type="button" onclick="splitPromptByWindows(this)" title="按当前时长和单窗帧数算出要拆几窗，把一段总提示词拆成 窗1 || 窗2 || …（配了大模型就让模型逐窗改写，没配就原样按窗复制）" data-i18n-tt="tip.split_prompt" data-i18n="fld.per_window_tokenize">按窗拆词</button></span>
               <label class="sv-chk"><input type="checkbox" id="vidKeepRawInp" checked /> <span data-i18n="st.keep_script">保持原剧本（不自动拼接英文前置词）</span></label>
             </div>
             <textarea
     id="vidPromptInp"
     data-atref="video"
     rows="16"
-    placeholder="支持中文精排分镜脚本、|| 切镜符，或 H3 英文三段 / 六段式...（输入 @ 可插入 &lt;Picture n&gt; / &lt;Video n&gt; / &lt;Audio n&gt;）"
+    placeholder="支持中文精排分镜脚本、|| 切镜符，或 H3 英文三段 / 六段式...（输入 @ 可插入 &lt;Picture n&gt; / &lt;Video n&gt; / &lt;Audio n&gt;）" data-i18n-ph="ph.vid_prompt"
     oninput="syncVidField('prompt', this.value)"></textarea>
           </div>
 
@@ -3836,13 +3836,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <!-- 后端即时编译出来的那条命令，等于真正会被执行的东西 -->
       <div id="vidCliCardBox" class="card cli-card">
         <details class="fold cli-fold">
-          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
+          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n-tt="tip.cli_prev" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
           <div class="cli-row">
             <div id="vidOutBox" class="mono cli-out cli-text"></div>
             <button
     type="button"
     class="btn btn-sm cli-copy"
-    title="复制这条命令"
+    title="复制这条命令" data-i18n-tt="tip.copy_cmd"
     onclick="copyCli('vidOutBox')" data-i18n="btn.copy">复制</button>
           </div>
         </details>
@@ -4030,7 +4030,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <select
     id="swpRefCacheSel"
     onchange="schedulePreview()"
-    title="角色替换时角色图/原视频固定可缓存其编码结果；tela 0.4.9+ 的 DnA 档约 1.45× 加速">
+    title="角色替换时角色图/原视频固定可缓存其编码结果；tela 0.4.9+ 的 DnA 档约 1.45× 加速" data-i18n-tt="tip.swp_ref_cache">
               <option value="off" selected data-i18n="optv.off_ascii">off (关闭)</option>
               <option value="dna" data-i18n="optv.dna_cache">dna (DnA 缓存)</option>
               <option value="dna:4">dna:4 (4 步)</option>
@@ -4139,7 +4139,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <textarea
     id="swpCustomPromptInp"
     rows="12"
-    placeholder="留空则按上方表单自动生成标准角色替换指令..."
+    placeholder="留空则按上方表单自动生成标准角色替换指令..." data-i18n-ph="ph.swap_prompt_note"
     oninput="state.swap.customPrompt=this.value;updateCli()"></textarea>
           </div>
         </div>
@@ -4148,13 +4148,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <!-- Tela CLI 命令（后端即时编译，所见即所得） -->
       <div id="swpCliCardBox" class="card cli-card">
         <details class="fold cli-fold">
-          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
+          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n-tt="tip.cli_prev" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
           <div class="cli-row">
             <div id="sCliOut" class="mono cli-out cli-text"></div>
             <button
     type="button"
     class="btn btn-sm cli-copy"
-    title="复制这条命令"
+    title="复制这条命令" data-i18n-tt="tip.copy_cmd"
     onclick="copyCli('sCliOut')" data-i18n="btn.copy">复制</button>
           </div>
         </details>
@@ -4245,13 +4245,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <!-- Tela CLI 命令（后端即时编译，所见即所得） -->
       <div id="imgCliCardBox" class="card cli-card">
         <details class="fold cli-fold">
-          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
+          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n-tt="tip.cli_prev" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
           <div class="cli-row">
             <div id="iCliOut" class="mono cli-out cli-text"></div>
             <button
     type="button"
     class="btn btn-sm cli-copy"
-    title="复制这条命令"
+    title="复制这条命令" data-i18n-tt="tip.copy_cmd"
     onclick="copyCli('iCliOut')" data-i18n="btn.copy">复制</button>
           </div>
         </details>
@@ -4324,9 +4324,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <span class="vp-mode-lab" data-i18n="sec.film_recipe">这条片子怎么做</span>
             <div class="vp-mode-btns" id="vidModeBtns">
               <button type="button" class="btn btn-sm btn-blue" data-vout="gen"
-                      title="照参数重新出画面（默认）" onclick="setVidOutMode('gen')" data-i18n="opt.whole_segment">整段生成</button>
+                      title="照参数重新出画面（默认）" data-i18n-tt="tip.render_from_params" onclick="setVidOutMode('gen')" data-i18n="opt.whole_segment">整段生成</button>
               <button type="button" class="btn btn-sm" data-vout="ext"
-                      title="拿上一段成片的画面与音轨当锚点，接着往下生成" onclick="setVidOutMode('ext')" data-i18n="opt.continue_prev">续接上一段</button>
+                      title="拿上一段成片的画面与音轨当锚点，接着往下生成" data-i18n-tt="tip.extend_anchor" onclick="setVidOutMode('ext')" data-i18n="opt.continue_prev">续接上一段</button>
             </div>
             <span class="sub mono vp-mode-sum" id="vidModeSum"></span>
           </div>
@@ -4382,7 +4382,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </div>
 
           <div class="vp-field" id="vidSecField">
-            <div class="lbl" title="时长（可填小数，长片也走这里）">时长（秒，直接填数字）</div>
+            <div class="lbl" title="时长（可填小数，长片也走这里）" data-i18n-tt="tip.seconds_dec">时长（秒，直接填数字）</div>
             <div class="vp-sec-row">
               <input
     type="number"
@@ -4398,7 +4398,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="btn btn-sm"
     type="button"
     onclick="useGroupsTotalSec()"
-    title="把时长设成「素材组 · 分段接力」里各组秒数的合计">= 素材组合计</button>
+    title="把时长设成「素材组 · 分段接力」里各组秒数的合计" data-i18n-tt="tip.sec_from_groups">= 素材组合计</button>
             </div>
             <div class="vp-notes">
               <div class="sub mono vp-note-flat" id="pVidSecGrid">会自动贴合到最接近的合法帧数，不用手填</div>
@@ -4447,13 +4447,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 </select>
               </div>
               <div class="vp-field">
-                <div class="lbl" title="接缝处用哪种方式接；长片「记住多远」选 local" data-i18n="sec.seam_memory">接缝怎么接 · 记忆多远</div>
+                <div class="lbl" title="接缝处用哪种方式接；长片「记住多远」选 local" data-i18n-tt="tip.blend_hint" data-i18n="sec.seam_memory">接缝怎么接 · 记忆多远</div>
                 <div class="vp-dup">
                   <select
     id="vidWinBlendSel"
     onchange="onWinBlendChange('vid')"
     class="vp-flex"
-    title="接缝融合方式：warmup 预热续接（0.4.33 起，推荐）；pin 锁上一帧硬接；average 重叠区取平均；auto 交引擎判断（0.4.22 旧行为）">
+    title="接缝融合方式：warmup 预热续接（0.4.33 起，推荐）；pin 锁上一帧硬接；average 重叠区取平均；auto 交引擎判断（0.4.22 旧行为）" data-i18n-tt="tip.blend_mode">
                     <option value="auto" data-i18n="optv.engine_legacy">交给引擎（旧版行为）</option>
                     <option value="pin" data-i18n="optv.hard_cut">锁上一帧硬接（最紧）</option>
                     <option value="average" data-i18n="optv.blend_avg">重叠区取平均（较柔）</option>
@@ -4463,7 +4463,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="vidWinRopeSel"
     onchange="updateCli()"
     class="vp-w120"
-    title="位置编码范围：local 只按当前段算（长片必须用这个）；global 按整条算，超过 22 秒容易乱">
+    title="位置编码范围：local 只按当前段算（长片必须用这个）；global 按整条算，超过 22 秒容易乱" data-i18n-tt="tip.rope_scope">
                     <option value="local" data-i18n="optv.only_this_seg">只看本段</option>
                     <option value="global" data-i18n="optv.whole_film">看整条</option>
                   </select>
@@ -4472,7 +4472,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
             <div class="vp-row2 hidden" id="vidWinManualRow">
               <div class="vp-field">
-                <div class="lbl" title="每段生成多少帧。按 17k+5 走（73 / 90 / 141 / 158 / 209 / 226 …），填歪了会自动吸到最近的那个" data-i18n="fld.seg_len_frames">每段多长（帧）</div>
+                <div class="lbl" title="每段生成多少帧。按 17k+5 走（73 / 90 / 141 / 158 / 209 / 226 …），填歪了会自动吸到最近的那个" data-i18n-tt="tip.win_frames_long" data-i18n="fld.seg_len_frames">每段多长（帧）</div>
                 <input
     type="number"
     class="mono"
@@ -4486,7 +4486,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     oninput="schedulePreview()"/ data-i18n-al="optv.seg_len_frames">
               </div>
               <div class="vp-field">
-                <div class="lbl" title="相邻两段重叠多少帧，同样按 17k+5 吸附；39 帧≈1.6 秒，调大接缝更软但更慢" data-i18n="fld.seg_overlap_frames">段间重叠（帧）</div>
+                <div class="lbl" title="相邻两段重叠多少帧，同样按 17k+5 吸附；39 帧≈1.6 秒，调大接缝更软但更慢" data-i18n-tt="tip.win_overlap_long" data-i18n="fld.seg_overlap_frames">段间重叠（帧）</div>
                 <input
     type="number"
     class="mono"
@@ -4509,7 +4509,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
             <div class="vp-row2 hidden" id="vidWinWarmRow">
               <div class="vp-field">
-                <div class="lbl" title="每个窗口前先空跑几步再正式采样，让接缝更自然；留空按总步数自动取，平时别填">预热步数（留空自动，别填）</div>
+                <div class="lbl" title="每个窗口前先空跑几步再正式采样，让接缝更自然；留空按总步数自动取，平时别填" data-i18n-tt="tip.warmup_steps">预热步数（留空自动，别填）</div>
                 <input
     type="number"
     class="mono"
@@ -4517,11 +4517,11 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     placeholder="4"
     min="1"
     max="60"
-    title="每个窗口前 K 步顺序采样、只承接少量帧；留空按总步数自动取（6 步 → 4）"
+    title="每个窗口前 K 步顺序采样、只承接少量帧；留空按总步数自动取（6 步 → 4）" data-i18n-tt="tip.spark_warmup"
     oninput="updateCli()"/>
               </div>
               <div class="vp-field">
-                <div class="lbl" title="从上一段硬带到下一段的帧数：5 最松、39 等同 pin；默认 5，平时别动">从上段带几帧（默认 5，别动）</div>
+                <div class="lbl" title="从上一段硬带到下一段的帧数：5 最松、39 等同 pin；默认 5，平时别动" data-i18n-tt="tip.carry_frames">从上段带几帧（默认 5，别动）</div>
                 <input
     type="number"
     class="mono"
@@ -4530,7 +4530,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     min="5"
     max="14400"
     step="17"
-    title="从上一窗硬带到下一窗的帧数：5 最松、39 等同 pin；留空用 5"
+    title="从上一窗硬带到下一窗的帧数：5 最松、39 等同 pin；留空用 5" data-i18n-tt="tip.carry_frames_win"
     aria-label="承载帧 carry（默认 5）"
     oninput="updateCli()"
     onchange="clampNum(this)"/ data-i18n-al="optv.carry">
@@ -4550,14 +4550,14 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     value="16"
     min="0"
     max="51"
-    title="默认 16；数值越小则码率越高。编码器选 h264_nvenc 时引擎把它当 NVENC 的 -cq 用，含义一致"
+    title="默认 16；数值越小则码率越高。编码器选 h264_nvenc 时引擎把它当 NVENC 的 -cq 用，含义一致" data-i18n-tt="tip.cq"
     oninput="updateCli()"/>
               </div>
               <div class="vp-field">
                 <div class="lbl">色彩格式 (--pix-fmt)</div>
                 <select
     id="vidPixFmtSel"
-    title="色彩格式（对应 --pix-fmt）"
+    title="色彩格式（对应 --pix-fmt）" data-i18n-tt="tip.pix_fmt"
     onchange="updateCli()">
                   <option value="yuv420p" selected data-i18n="optv.yuv420p_fw">yuv420p（通用兼容）</option>
                   <option value="yuv444p" data-i18n="optv.yuv444p_fw">yuv444p（无损色度·后期）</option>
@@ -4567,7 +4567,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 <div class="lbl">视频编码器 (--video-codec)</div>
                 <select
     id="vidVideoCodecSel"
-    title="输出编码器：默认 auto（有显卡就挑 h264_nvenc、没有回落 libx264）；libx264 逐帧稳定可复现；h264_nvenc 纯显卡编码（官方对比 47.23 dB PSNR）"
+    title="输出编码器：默认 auto（有显卡就挑 h264_nvenc、没有回落 libx264）；libx264 逐帧稳定可复现；h264_nvenc 纯显卡编码（官方对比 47.23 dB PSNR）" data-i18n-tt="tip.video_codec"
     onchange="onVideoCodecChange()">
                   <option value="auto" selected data-i18n="optv.auto_gpu_fallback">auto（有卡走显卡·无卡回落）</option>
                   <option value="libx264" data-i18n="optv.libx264">libx264（逐帧稳定·可复现）</option>
@@ -4578,7 +4578,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 <div class="lbl">NVENC 预设 (--video-preset)</div>
                 <select
     id="vidVideoPresetSel"
-    title="仅 h264_nvenc / auto 生效：p1 最快、p7 最慢最清，p4 是官方示例档"
+    title="仅 h264_nvenc / auto 生效：p1 最快、p7 最慢最清，p4 是官方示例档" data-i18n-tt="tip.nvenc_preset"
     onchange="updateCli()">
                   <option value="" selected data-i18n="optv.unspecified">不指定（引擎默认）</option>
                   <option value="p1" data-i18n="optv.p1">p1（最快）</option>
@@ -4629,7 +4629,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <select
     id="vidRefCacheSel"
     onchange="updateCli()"
-    title="参考图/视频固定时缓存其编码结果；tela 0.4.9+ 的 DnA 档约 1.45× 加速">
+    title="参考图/视频固定时缓存其编码结果；tela 0.4.9+ 的 DnA 档约 1.45× 加速" data-i18n-tt="tip.ref_cache">
                 <option value="off" selected data-i18n="optv.off">off（关闭）</option>
                 <option value="auto" data-i18n="opt.ram_auto">auto（引擎自选）</option>
                 <option value="dna" data-i18n="optv.dna_cache_fw">dna（DnA 缓存）</option>
@@ -4655,7 +4655,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <label
     class="expert-pill"
     id="vidExpertPillRow"
-    title="关掉会顺手清掉冲突参数；打开可以自由混搭，必崩的硬冲突仍会拦">
+    title="关掉会顺手清掉冲突参数；打开可以自由混搭，必崩的硬冲突仍会拦" data-i18n-tt="tip.free_mix">
             <input
     type="checkbox"
     class="sm-chk"
@@ -4684,7 +4684,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="field-hint hidden" id="vidSamplerHintBox"></div>
             </div>
             <div class="sm-field">
-              <div class="lbl" title="0 = 交给引擎按采样曲线定；填了就按你填的步数走" data-i18n="fld.steps">步数 (0=自动)</div>
+              <div class="lbl" title="0 = 交给引擎按采样曲线定；填了就按你填的步数走" data-i18n-tt="tip.steps_zero" data-i18n="fld.steps">步数 (0=自动)</div>
               <input
     type="number"
     class="mono"
@@ -4916,7 +4916,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
           </div>
           <div class="sw-field swv-mt9">
-            <div class="lbl" title="直接填秒数，切片时按最接近的合法帧数走">时长（秒，直接填数字）</div>
+            <div class="lbl" title="直接填秒数，切片时按最接近的合法帧数走" data-i18n-tt="tip.seconds_direct">时长（秒，直接填数字）</div>
             <div style="display:flex;gap:6px;align-items:center">
               <input
     type="number"
@@ -4933,7 +4933,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="btn btn-sm"
     type="button"
     onclick="useSwapTotalSec()"
-    title="把时长设成原动作视频的可用长度（素材组合计）">= 素材组合计</button>
+    title="把时长设成原动作视频的可用长度（素材组合计）" data-i18n-tt="tip.sec_from_source">= 素材组合计</button>
             </div>
             <div class="field-hint" id="pSwapSecGrid" data-i18n="st.dur_snap">会自动贴合到最接近的合法帧数，不用手填</div>
             <div class="field-hint" id="pSwapSecInfo"></div>
@@ -4943,7 +4943,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="lbl" data-i18n="fld.guide_detail">引导视频精细程度</div>
               <!-- 引导视频精细程度：auto 按角色类型给 0.46 / 0.23 -->
               <select id="swpGuideMpSel"
-                      title="按角色类型自己定精细度：卡通 0.46，其它 0.23"
+                      title="按角色类型自己定精细度：卡通 0.46，其它 0.23" data-i18n-tt="tip.detail_by_role"
                       onchange="updateCli()">
                 <option value="auto" data-i18n="optv.auto_cartoon">自动（卡通 0.46）</option>
                 <option value="0.23">0.23MP · 极速（默认）</option>
@@ -4955,7 +4955,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <div class="lbl" data-i18n="fld.ghost_soften">原片残影柔化</div>
               <!-- 原片残影柔化：none 时源片只编码一次 -->
               <select id="swpBlurSel"
-                      title="不柔化的话只编码一遍"
+                      title="不柔化的话只编码一遍" data-i18n-tt="tip.no_smooth"
                       onchange="updateCli()">
                 <option value="none" data-i18n="optv.no_soften">不柔化 · 单次编码（推荐）</option>
                 <option value="head_only" data-i18n="optv.soften_head">只柔化头部</option>
@@ -5004,13 +5004,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <summary data-i18n="st.win_detail">分窗细节（一般不用动：每段多长 / 段间重叠 / 接缝怎么接）</summary>
             <div class="sw-trio swv-mt9">
               <div class="sw-field" style="grid-column: span 2;">
-                <div class="lbl" title="接缝处用哪种方式接；长片「记住多远」选 local" data-i18n="sec.seam_memory">接缝怎么接 · 记忆多远</div>
+                <div class="lbl" title="接缝处用哪种方式接；长片「记住多远」选 local" data-i18n-tt="tip.blend_hint" data-i18n="sec.seam_memory">接缝怎么接 · 记忆多远</div>
                 <div style="display:flex;gap:6px">
                   <select
     id="swpWinBlendSel"
     onchange="onWinBlendChange('swp')"
     style="flex:1 1 auto"
-    title="接缝融合方式：warmup 预热续接（推荐）；pin 锁上一帧硬接；average 重叠区取平均；auto 交引擎判断">
+    title="接缝融合方式：warmup 预热续接（推荐）；pin 锁上一帧硬接；average 重叠区取平均；auto 交引擎判断" data-i18n-tt="tip.blend_mode_swap">
                     <option value="auto" data-i18n="optv.engine_legacy">交给引擎（旧版行为）</option>
                     <option value="pin" data-i18n="optv.hard_cut">锁上一帧硬接（最紧）</option>
                     <option value="average" data-i18n="optv.blend_avg">重叠区取平均（较柔）</option>
@@ -5020,7 +5020,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="swpWinRopeSel"
     onchange="schedulePreview()"
     style="width:118px;flex:0 0 auto"
-    title="位置编码范围：local 只按当前段算（长片必须用这个）；global 按整条算，超过 22 秒容易乱">
+    title="位置编码范围：local 只按当前段算（长片必须用这个）；global 按整条算，超过 22 秒容易乱" data-i18n-tt="tip.rope_scope">
                     <option value="local" data-i18n="optv.only_this_seg">只看本段</option>
                     <option value="global" data-i18n="optv.whole_film">看整条</option>
                   </select>
@@ -5029,7 +5029,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             </div>
             <div class="sw-pair hidden" id="swpWinManualRow">
             <div class="sw-field">
-              <div class="lbl" title="每段生成多少帧；按 17k+5 走（141 / 158 / 209 / 226 …），填别的会自动吸附" data-i18n="fld.seg_len_frames">每段多长（帧）</div>
+              <div class="lbl" title="每段生成多少帧；按 17k+5 走（141 / 158 / 209 / 226 …），填别的会自动吸附" data-i18n-tt="tip.win_frames_swap" data-i18n="fld.seg_len_frames">每段多长（帧）</div>
               <input
     type="number"
     class="mono"
@@ -5043,7 +5043,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     oninput="schedulePreview()"/ data-i18n-al="optv.seg_len_frames">
             </div>
             <div class="sw-field">
-              <div class="lbl" title="相邻两段重叠多少帧，用来接动作；默认 39 帧≈1.6 秒，同样按 17k+5 吸附" data-i18n="fld.seg_overlap_frames">段间重叠（帧）</div>
+              <div class="lbl" title="相邻两段重叠多少帧，用来接动作；默认 39 帧≈1.6 秒，同样按 17k+5 吸附" data-i18n-tt="tip.win_overlap_swap" data-i18n="fld.seg_overlap_frames">段间重叠（帧）</div>
               <input
     type="number"
     class="mono"
@@ -5059,7 +5059,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </div>
             <div class="sw-pair hidden" id="swpWinWarmRow">
               <div class="sw-field">
-                <div class="lbl" title="每个窗口前先空跑几步再正式采样，让接缝更自然；留空按总步数自动取，平时别填">预热步数（留空自动，别填）</div>
+                <div class="lbl" title="每个窗口前先空跑几步再正式采样，让接缝更自然；留空按总步数自动取，平时别填" data-i18n-tt="tip.warmup_steps">预热步数（留空自动，别填）</div>
                 <input
     type="number"
     class="mono"
@@ -5067,11 +5067,11 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     placeholder="4"
     min="1"
     max="60"
-    title="每个窗口前 K 步顺序采样、只承接少量帧；留空按总步数自动取"
+    title="每个窗口前 K 步顺序采样、只承接少量帧；留空按总步数自动取" data-i18n-tt="tip.spark_warmup_swap"
     oninput="schedulePreview()"/>
               </div>
               <div class="sw-field">
-                <div class="lbl" title="从上一段硬带到下一段的帧数：5 最松、39 等同 pin；默认 5，平时别动">从上段带几帧（默认 5，别动）</div>
+                <div class="lbl" title="从上一段硬带到下一段的帧数：5 最松、39 等同 pin；默认 5，平时别动" data-i18n-tt="tip.carry_frames">从上段带几帧（默认 5，别动）</div>
                 <input
     type="number"
     class="mono"
@@ -5080,7 +5080,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     min="5"
     max="14400"
     step="17"
-    title="从上一窗硬带到下一窗的帧数：5 最松、39 等同 pin；留空用 5"
+    title="从上一窗硬带到下一窗的帧数：5 最松、39 等同 pin；留空用 5" data-i18n-tt="tip.carry_frames_win"
     oninput="schedulePreview()"
     onchange="clampNum(this)"/>
               </div>
@@ -5179,7 +5179,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <div class="sw-body">
           <div class="sw-pair">
             <div class="sw-field">
-              <div class="lbl" title="0 = 交给引擎按 LoRA 曲线定（换人快速档一般 4–6 步）；填了就按你填的走" data-i18n="fld.steps">步数 (0=自动)</div>
+              <div class="lbl" title="0 = 交给引擎按 LoRA 曲线定（换人快速档一般 4–6 步）；填了就按你填的走" data-i18n-tt="tip.steps_zero_lora" data-i18n="fld.steps">步数 (0=自动)</div>
               <input
     type="number"
     class="mono"
@@ -5559,7 +5559,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="btn btn-sm"
     style="width:100%;margin-bottom:7px;"
     onclick="pupPreview()"
-    title="只算目标尺寸、帧数与预计耗时，不真跑" data-i18n="btn.dry_run">先算一下（不跑）</button>
+    title="只算目标尺寸、帧数与预计耗时，不真跑" data-i18n-tt="tip.dry_run" data-i18n="btn.dry_run">先算一下（不跑）</button>
         <button
     class="btn-primary"
     id="pupRunBtn"
@@ -5610,7 +5610,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     type="button"
     id="gmpPlayAll"
     onclick="gmpPlayAll()"
-    title="按勾选顺序把各段连着播一遍，不落盘" data-i18n="opt.playback_preview">连播预览</button>
+    title="按勾选顺序把各段连着播一遍，不落盘" data-i18n-tt="tip.play_segments" data-i18n="opt.playback_preview">连播预览</button>
               <button
     class="btn-primary btn-sm"
     type="button"
@@ -5738,7 +5738,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="btn btn-sm hidden"
     id="stVidRot"
     onclick="rotateStageVideo()"
-    title="只转预览，不改文件" data-i18n="st.res_rot">预览旋转 90°</button>
+    title="只转预览，不改文件" data-i18n-tt="tip.preview_only" data-i18n="st.res_rot">预览旋转 90°</button>
           <button
     class="btn btn-sm hidden"
     id="stVidTail"
@@ -5814,7 +5814,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     id="imgOutMain"
     class="stage-img"
     onclick="qcOpenOut(this.src)"
-    title="页内放大预览"/>
+    title="页内放大预览" data-i18n-tt="tip.zoom_preview"/>
       </div>
     </div>
 
@@ -5840,7 +5840,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <button
     class="btn btn-sm"
     onclick="importPackFromDisk()"
-    title="选一个导出的 .zip，把参数和素材摊回本机（不会自动开跑）" data-i18n="st.pack_import">导入 zip</button>
+    title="选一个导出的 .zip，把参数和素材摊回本机（不会自动开跑）" data-i18n-tt="tip.import_pack" data-i18n="st.pack_import">导入 zip</button>
         <button class="btn btn-sm" onclick="openPackFolder()" data-i18n="st.pack_open">打开目录</button>
         <button class="btn btn-sm btn-blue" onclick="closeModal('packMask')" data-i18n="btn.close">关闭</button>
       </div>
@@ -5876,7 +5876,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     type="search"
     id="loraStackSearch"
     class="mono"
-    placeholder="搜索 LoRA 文件名…"
+    placeholder="搜索 LoRA 文件名…" data-i18n-ph="ph.lora_search"
     oninput="renderLoraStack()"/>
         <div class="ls-roles" id="loraStackRoles">
           <button
@@ -6557,19 +6557,19 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <button
     class="qc-x"
     onclick="closeModal('qcDetailModal')"
-    title="关闭">✕</button>
+    title="关闭" data-i18n-tt="tip.close">✕</button>
     </div>
     <div class="modal-b"><div class="qd-wrap" id="qdBody"></div></div>
     <div class="modal-f">
       <div class="qc-sub" id="qdFoot"></div>
       <div style="display:flex;gap:8px;">
-        <button class="btn btn-sm" onclick="qdRerun()" title="按这条的参数直接重新入队（会占用显卡，先确认）" data-i18n="btn.qd_rerun">↻ 重跑</button>
+        <button class="btn btn-sm" onclick="qdRerun()" title="按这条的参数直接重新入队（会占用显卡，先确认）" data-i18n-tt="tip.rerun_queue" data-i18n="btn.qd_rerun">↻ 重跑</button>
         <button class="btn btn-sm" onclick="qdCopyPrompt()" data-i18n="btn.qd_copy_prompt">复制提示词</button>
         <button class="btn btn-sm" onclick="qdCopyParams()" data-i18n="btn.qd_copy_params">复制参数</button>
         <button
     class="btn btn-sm btn-primary"
     onclick="qdApply()"
-    title="只把参数回填到主页，不自动开跑" data-i18n="btn.qd_apply">⤓ 套用到主页</button>
+    title="只把参数回填到主页，不自动开跑" data-i18n-tt="tip.apply_params" data-i18n="btn.qd_apply">⤓ 套用到主页</button>
       </div>
     </div>
   </div>
@@ -6591,7 +6591,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <button
     class="qc-x"
     onclick="qcPlayClose()"
-    title="关闭">✕</button>
+    title="关闭" data-i18n-tt="tip.close">✕</button>
     </div>
     <div id="qcPlayBody" style="padding:10px;display:flex;align-items:center;justify-content:center;background:#05080d;min-height:220px;"></div>
     <div class="modal-f">
@@ -6600,7 +6600,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <button
     class="btn btn-sm"
     onclick="qcPlayExternal()"
-    title="实在要外部查看再用这个" data-i18n="btn.qc_open_ext">外部打开</button>
+    title="实在要外部查看再用这个" data-i18n-tt="tip.open_out" data-i18n="btn.qc_open_ext">外部打开</button>
         <button class="btn btn-sm btn-primary" onclick="qcPlayClose()" data-i18n="qc.btn_close">关闭</button>
       </div>
     </div>
@@ -7759,6 +7759,83 @@ const I18N = {
     'st.lora_cur': '当前栈',
     'st.shots_follow_tt': '第 1 镜的 CFG 会成为后续各镜的 CFG',
     'st.pack_chain_tt': '勾上就把成片本身也塞进 zip；不勾只封参数、素材、提示词与日志，体积小很多',
+    'tip.nav_swap': '角色替换',
+    'tip.nav_video': 'H3生视频',
+    'tip.nav_image': 'H3生图片',
+    'tip.nav_assets': '资产库：人物与音色档案，四个页签共用',
+    'tip.lang_toggle': '切换界面语言 / Switch UI language',
+    'tip.qc_entry': '任务历史与队列',
+    'tip.top_check': '体检：模型看缺件、环境看驱动/引擎/ffmpeg/运行库/权重，合在一页两个页签',
+    'tip.top_logs': '查看运行日志（任务未运行时也能看）',
+    'tip.mp_store': '把当前面板上的采样器 / 步数 / CFG / Shift / Knots / Spark / LoRA / 画质档 / 时长 一起存进当前这一档',
+    'tip.mp_apply': '把本档存过的参数写回面板',
+    'tip.mp_clear': '只清参数，名字和说明保留',
+    'tip.lora_add': '再加一个 LoRA',
+    'tip.vae_dec': '成片解码精度',
+    'tip.splitter_open': '整段剧情 → 按窗口自动拆成 N 段并插 ||',
+    'tip.groups_open': '分段接力：每组独立 9 图 / 3 视频 / 3 音频、独立词与秒数；组间勾选则取上组末帧引导，不勾硬切',
+    'tip.submode_standard': '纯文生，或者挂一张参考图（不挂就是纯文生）',
+    'tip.submode_inpaint': '局部重绘：底片（视频 / 帧序列 latent）+ 遮罩，只重绘遮罩里的区域',
+    'tip.submode_shots': '故事板连拍：每镜独立提示词 / 时长 / 种子，可链式接下一镜',
+    'tip.insert_cut': '插入 || 分窗符：只在需要分段接力时用；不加 || 默认整段一次生成',
+    'tip.fill_template': '填入官方三段式骨架，按镜头替换内容',
+    'tip.split_prompt': '按当前时长和单窗帧数算出要拆几窗，把一段总提示词拆成 窗1 || 窗2 || …（配了大模型就让模型逐窗改写，没配就原样按窗复制）',
+    'tip.cli_prev': '后端即时编译的参数段；提示词走临时文件，不会出现在命令行里',
+    'tip.copy_cmd': '复制这条命令',
+    'tip.swp_ref_cache': '角色替换时角色图/原视频固定可缓存其编码结果；tela 0.4.9+ 的 DnA 档约 1.45× 加速',
+    'tip.render_from_params': '照参数重新出画面（默认）',
+    'tip.extend_anchor': '拿上一段成片的画面与音轨当锚点，接着往下生成',
+    'tip.seconds_dec': '时长（可填小数，长片也走这里）',
+    'tip.sec_from_groups': '把时长设成「素材组 · 分段接力」里各组秒数的合计',
+    'tip.blend_hint': '接缝处用哪种方式接；长片「记住多远」选 local',
+    'tip.blend_mode': '接缝融合方式：warmup 预热续接（0.4.33 起，推荐）；pin 锁上一帧硬接；average 重叠区取平均；auto 交引擎判断（0.4.22 旧行为）',
+    'tip.rope_scope': '位置编码范围：local 只按当前段算（长片必须用这个）；global 按整条算，超过 22 秒容易乱',
+    'tip.win_frames_long': '每段生成多少帧。按 17k+5 走（73 / 90 / 141 / 158 / 209 / 226 …），填歪了会自动吸到最近的那个',
+    'tip.win_overlap_long': '相邻两段重叠多少帧，同样按 17k+5 吸附；39 帧≈1.6 秒，调大接缝更软但更慢',
+    'tip.warmup_steps': '每个窗口前先空跑几步再正式采样，让接缝更自然；留空按总步数自动取，平时别填',
+    'tip.spark_warmup': '每个窗口前 K 步顺序采样、只承接少量帧；留空按总步数自动取（6 步 → 4）',
+    'tip.carry_frames': '从上一段硬带到下一段的帧数：5 最松、39 等同 pin；默认 5，平时别动',
+    'tip.carry_frames_win': '从上一窗硬带到下一窗的帧数：5 最松、39 等同 pin；留空用 5',
+    'tip.cq': '默认 16；数值越小则码率越高。编码器选 h264_nvenc 时引擎把它当 NVENC 的 -cq 用，含义一致',
+    'tip.pix_fmt': '色彩格式（对应 --pix-fmt）',
+    'tip.video_codec': '输出编码器：默认 auto（有显卡就挑 h264_nvenc、没有回落 libx264）；libx264 逐帧稳定可复现；h264_nvenc 纯显卡编码（官方对比 47.23 dB PSNR）',
+    'tip.nvenc_preset': '仅 h264_nvenc / auto 生效：p1 最快、p7 最慢最清，p4 是官方示例档',
+    'tip.ref_cache': '参考图/视频固定时缓存其编码结果；tela 0.4.9+ 的 DnA 档约 1.45× 加速',
+    'tip.free_mix': '关掉会顺手清掉冲突参数；打开可以自由混搭，必崩的硬冲突仍会拦',
+    'tip.steps_zero': '0 = 交给引擎按采样曲线定；填了就按你填的步数走',
+    'tip.seconds_direct': '直接填秒数，切片时按最接近的合法帧数走',
+    'tip.sec_from_source': '把时长设成原动作视频的可用长度（素材组合计）',
+    'tip.detail_by_role': '按角色类型自己定精细度：卡通 0.46，其它 0.23',
+    'tip.no_smooth': '不柔化的话只编码一遍',
+    'tip.blend_mode_swap': '接缝融合方式：warmup 预热续接（推荐）；pin 锁上一帧硬接；average 重叠区取平均；auto 交引擎判断',
+    'tip.win_frames_swap': '每段生成多少帧；按 17k+5 走（141 / 158 / 209 / 226 …），填别的会自动吸附',
+    'tip.win_overlap_swap': '相邻两段重叠多少帧，用来接动作；默认 39 帧≈1.6 秒，同样按 17k+5 吸附',
+    'tip.spark_warmup_swap': '每个窗口前 K 步顺序采样、只承接少量帧；留空按总步数自动取',
+    'tip.steps_zero_lora': '0 = 交给引擎按 LoRA 曲线定（换人快速档一般 4–6 步）；填了就按你填的走',
+    'tip.dry_run': '只算目标尺寸、帧数与预计耗时，不真跑',
+    'tip.play_segments': '按勾选顺序把各段连着播一遍，不落盘',
+    'tip.preview_only': '只转预览，不改文件',
+    'tip.zoom_preview': '页内放大预览',
+    'tip.import_pack': '选一个导出的 .zip，把参数和素材摊回本机（不会自动开跑）',
+    'tip.close': '关闭',
+    'tip.rerun_queue': '按这条的参数直接重新入队（会占用显卡，先确认）',
+    'tip.apply_params': '只把参数回填到主页，不自动开跑',
+    'tip.open_out': '实在要外部查看再用这个',
+    'tip.drop_image': '点选上传，或直接把图片拖进来',
+    'tip.remove': '移除',
+    'tip.drop_file': '点选上传，或直接把文件拖进来',
+    'tip.move_up': '上移（更早融合）',
+    'tip.move_down': '下移',
+    'tip.remove_hist': '从生成历史移除（产物文件保留）',
+    'tip.unpack_pack': '把包摊回本机，素材落到 outputs/imported',
+    'tip.reveal_pack': '在资源管理器里定位这个包',
+    'ph.vid_prompt': '支持中文精排分镜脚本、|| 切镜符，或 H3 英文三段 / 六段式...（输入 @ 可插入 &lt;Picture n&gt; / &lt;Video n&gt; / &lt;Audio n&gt;）',
+    'ph.swap_prompt_note': '留空则按上方表单自动生成标准角色替换指令...',
+    'ph.lora_search': '搜索 LoRA 文件名…',
+    'ph.shot_prompt': '这一镜的画面描述...',
+    'ph.example_name': '例如 大马',
+    'ph.fixed_desc': '固定描述，引用时带进提示词',
+    'optv.lang_toggle': '界面语言 / UI language',
 },
 
 
@@ -8831,6 +8908,83 @@ const I18N = {
     'st.lora_cur': 'Current stack',
     'st.shots_follow_tt': 'Shot 1\'s CFG becomes the CFG for later shots',
     'st.pack_chain_tt': 'Ticked, the film itself goes into the zip; untick to seal only params, media, prompt and logs — far smaller',
+    'tip.nav_swap': 'Character swap',
+    'tip.nav_video': 'H3 text to video',
+    'tip.nav_image': 'H3 text to image',
+    'tip.nav_assets': 'Asset library: character and voice profiles shared by all four tabs',
+    'tip.lang_toggle': 'Switch UI language',
+    'tip.qc_entry': 'Task history and queue',
+    'tip.top_check': 'Health check: models for missing files, environment for driver / engine / ffmpeg / runtimes / weights — both in one page with two tabs',
+    'tip.top_logs': 'View the run log (works even when no task is running)',
+    'tip.mp_store': 'Save the sampler / steps / CFG / Shift / Knots / Spark / LoRA / quality tier / duration on this panel into the active preset',
+    'tip.mp_apply': 'Write the parameters stored in this preset back onto the panel',
+    'tip.mp_clear': 'Clear parameters only; the name and note stay',
+    'tip.lora_add': 'Add one more LoRA',
+    'tip.vae_dec': 'Decode precision for the delivered clip',
+    'tip.splitter_open': 'Split the whole script into N window-sized beats and insert ||',
+    'tip.groups_open': 'Segment relay: each group has its own 9 images / 3 videos / 3 audio, its own prompt and seconds; with the checkbox on, the previous group\'s last frame guides the next, otherwise it is a hard cut',
+    'tip.submode_standard': 'Text only, or attach one reference image (no image means pure text to video)',
+    'tip.submode_inpaint': 'Inpaint: a base clip (video / frame-sequence latent) plus a mask; only the masked area is repainted',
+    'tip.submode_shots': 'Storyboard: every shot gets its own prompt / duration / seed and can chain into the next shot',
+    'tip.insert_cut': 'Insert the || window separator: only needed for segment relay; without || the clip is generated in one pass',
+    'tip.fill_template': 'Fill in the official three-part skeleton and replace the content shot by shot',
+    'tip.split_prompt': 'Work out how many windows the current duration and window size need, and split one long prompt into win1 || win2 || … (with an LLM configured it rewrites each window, otherwise it copies verbatim)',
+    'tip.cli_prev': 'Parameters compiled on the fly by the backend; the prompt goes through a temp file and never appears on the command line',
+    'tip.copy_cmd': 'Copy this command',
+    'tip.swp_ref_cache': 'When the character image / source video stay fixed, their encodings can be cached; the DnA tier in tela 0.4.9+ is about 1.45x faster',
+    'tip.render_from_params': 'Re-render the picture from the parameters (default)',
+    'tip.extend_anchor': 'Use the previous clip\'s picture and audio track as the anchor and keep generating from there',
+    'tip.seconds_dec': 'Duration (decimals allowed; long clips use this field too)',
+    'tip.sec_from_groups': 'Set the duration to the sum of every group\'s seconds in Segment relay',
+    'tip.blend_hint': 'How the seams are joined; for long clips pick local for the memory range',
+    'tip.blend_mode': 'Seam blending: warmup continues with a warm start (since 0.4.33, recommended); pin locks the previous frame hard; average averages the overlap; auto lets the engine decide (old 0.4.22 behaviour)',
+    'tip.rope_scope': 'Position-encoding scope: local computes per segment (required for long clips); global computes across the whole clip and gets unstable past 22 s',
+    'tip.win_frames_long': 'Frames per segment. Follows 17k+5 (73 / 90 / 141 / 158 / 209 / 226 …); an off-grid value snaps to the nearest legal one',
+    'tip.win_overlap_long': 'How many frames adjacent segments overlap, also snapped to 17k+5; 39 frames is about 1.6 s, larger values soften the seam but run slower',
+    'tip.warmup_steps': 'Steps run before each window\'s real sampling so seams look more natural; leave empty to derive from the total steps, normally keep it blank',
+    'tip.spark_warmup': 'Sequential sampling for K steps before each window, carrying only a few frames; leave empty to derive from the total steps (6 steps -> 4)',
+    'tip.carry_frames': 'Frames carried hard from the previous segment into the next: 5 is the loosest, 39 equals pin; default 5, usually leave it alone',
+    'tip.carry_frames_win': 'Frames carried hard from the previous window into the next: 5 is the loosest, 39 equals pin; leave empty to use 5',
+    'tip.cq': 'Default 16; lower values raise the bitrate. With h264_nvenc the engine maps it to NVENC\'s -cq, same meaning',
+    'tip.pix_fmt': 'Colour format (maps to --pix-fmt)',
+    'tip.video_codec': 'Output encoder: auto by default (picks h264_nvenc when a GPU is present, falls back to libx264); libx264 is frame-stable and reproducible; h264_nvenc is GPU-only encoding (47.23 dB PSNR in the upstream comparison)',
+    'tip.nvenc_preset': 'Only applies to h264_nvenc / auto: p1 is fastest, p7 the slowest and cleanest, p4 is the upstream example',
+    'tip.ref_cache': 'When the reference image / video is fixed, cache its encoding; the DnA tier in tela 0.4.9+ is about 1.45x faster',
+    'tip.free_mix': 'Turning it off also clears conflicting parameters; turn it on to mix freely — hard conflicts that always crash are still blocked',
+    'tip.steps_zero': '0 = let the engine follow its sampling curve; a value you enter is used as-is',
+    'tip.seconds_direct': 'Type the seconds directly; slicing snaps to the nearest legal frame count',
+    'tip.sec_from_source': 'Set the duration to the source motion video\'s usable length (summed across groups)',
+    'tip.detail_by_role': 'Detail level by character type: 0.46 for cartoon, 0.23 for everything else',
+    'tip.no_smooth': 'Without smoothing the clip is encoded only once',
+    'tip.blend_mode_swap': 'Seam blending: warmup continues with a warm start (recommended); pin locks the previous frame hard; average averages the overlap; auto lets the engine decide',
+    'tip.win_frames_swap': 'Frames per segment; follows 17k+5 (141 / 158 / 209 / 226 …), anything else snaps automatically',
+    'tip.win_overlap_swap': 'Overlap between segments so the motion joins; default 39 frames is about 1.6 s, also snapped to 17k+5',
+    'tip.spark_warmup_swap': 'Sequential sampling for K steps before each window, carrying only a few frames; leave empty to derive from the total steps',
+    'tip.steps_zero_lora': '0 = let the engine follow the LoRA curve (the fast swap tier usually takes 4-6 steps); a value you enter is used as-is',
+    'tip.dry_run': 'Compute the target size, frame count and estimated time only - nothing actually runs',
+    'tip.play_segments': 'Play the checked segments back to back; nothing is written to disk',
+    'tip.preview_only': 'Convert a preview only; the file stays untouched',
+    'tip.zoom_preview': 'Zoom the preview in place',
+    'tip.import_pack': 'Pick an exported .zip and unpack its parameters and assets onto this machine (it will not start a run)',
+    'tip.close': 'Close',
+    'tip.rerun_queue': 'Queue this entry again with its own parameters (it takes the GPU, so confirm first)',
+    'tip.apply_params': 'Only fill the parameters back into the main page; nothing starts automatically',
+    'tip.open_out': 'Use this only when you really need to look at the file outside the app',
+    'tip.drop_image': 'Click to upload, or drop an image straight in',
+    'tip.remove': 'Remove',
+    'tip.drop_file': 'Click to upload, or drop a file straight in',
+    'tip.move_up': 'Move up (blend earlier)',
+    'tip.move_down': 'Move down',
+    'tip.remove_hist': 'Remove from generation history (the output file stays)',
+    'tip.unpack_pack': 'Unpack the package here; assets land in outputs/imported',
+    'tip.reveal_pack': 'Locate this package in File Explorer',
+    'ph.vid_prompt': 'Chinese shot-by-shot scripts, || cut markers, or H3 three-/six-part English prompts... (type @ to insert <Picture n> / <Video n> / <Audio n>)',
+    'ph.swap_prompt_note': 'Leave empty to auto-build a standard character-swap instruction from the form above...',
+    'ph.lora_search': 'Search LoRA filenames...',
+    'ph.shot_prompt': 'Describe this shot...',
+    'ph.example_name': 'e.g. Big Horse',
+    'ph.fixed_desc': 'Fixed description, carried into the prompt when referenced',
+    'optv.lang_toggle': 'UI language',
 },
 
 
@@ -10519,7 +10673,7 @@ function renderShotsEditor(){
     + '<button class="btn btn-sm" style="padding:1px 6px;font-size:11px;" onclick="moveShot(' + i + ',1)">↓</button>'
     + '<button class="btn btn-sm btn-red" style="padding:1px 6px;font-size:11px;" onclick="delShot(' + i + ')">删</button>'
     + '</div>'
-    + '<textarea rows="2" placeholder="这一镜的画面描述..." oninput="updShot(' + i + ',\'prompt\',this.value)">' + esc(sh.prompt || '') + '</textarea>'
+    + '<textarea rows="2" placeholder="这一镜的画面描述..." data-i18n-ph="ph.shot_prompt" oninput="updShot(' + i + ',\'prompt\',this.value)">' + esc(sh.prompt || '') + '</textarea>'
     + '<div class="g3" style="margin-top:5px;">'
     + '<div><div class="lbl">秒数</div><input type="number" class="mono" step="0.5" min="0.5" value="' + esc(sh.seconds ?? 5) + '" oninput="updShot(' + i + ',\'seconds\',this.value)"></div>'
     + '<div><div class="lbl">帧数（≥5 优先）</div><input type="number" class="mono" min="0" value="' + esc(sh.frames || 0) + '" oninput="updShot(' + i + ',\'frames\',this.value)"></div>'
@@ -12431,14 +12585,14 @@ function swapExtraTileHTML(slot) {
   const it = state.swap.extraRefs.find(x => (x.slot | 0) === slot);
   const label = `Picture ${slot + 2}`;
   if (!it) {
-    return `<div class="mref-tile" data-swapextra-slot="${slot}" onclick="pickSwapExtraSlot(${slot})" title="点选上传，或直接把图片拖进来">
+    return `<div class="mref-tile" data-swapextra-slot="${slot}" onclick="pickSwapExtraSlot(${slot})" title="点选上传，或直接把图片拖进来" data-i18n-tt="tip.drop_image">
       <span class="mref-plus">+</span><span class="mref-idx">${label}</span>
     </div>`;
   }
   return `<div class="mref-tile filled" data-swapextra-slot="${slot}" onclick="pickSwapExtraSlot(${slot})" title="${esc(it.name)}">
     <img src="${esc(it.url)}" alt="">
     <span class="mref-badge">${label}</span>
-    <button class="mref-del" title="移除" onclick="event.stopPropagation();removeSwapExtra(${slot})">×</button>
+    <button class="mref-del" title="移除" data-i18n-tt="tip.remove" onclick="event.stopPropagation();removeSwapExtra(${slot})">×</button>
     <div class="mref-name">${esc(it.name)}</div>
   </div>`;
 }
@@ -12674,7 +12828,7 @@ function mrefTileHTML(kind, slot) {
   const it = multiItemAt(kind, slot);
   const label = kind === 'image' ? `Picture ${slot + 1}` : (kind === 'video' ? `Video ${slot + 1}` : `Audio ${slot + 1}`);
   if (!it) {
-    return `<div class="mref-tile" data-kind="${kind}" data-slot="${slot}" onclick="pickMulti('${kind}',${slot})" title="点选上传，或直接把文件拖进来">
+    return `<div class="mref-tile" data-kind="${kind}" data-slot="${slot}" onclick="pickMulti('${kind}',${slot})" title="点选上传，或直接把文件拖进来" data-i18n-tt="tip.drop_file">
       <span class="mref-plus">+</span><span class="mref-idx">${label}</span>
     </div>`;
   }
@@ -12684,7 +12838,7 @@ function mrefTileHTML(kind, slot) {
   return `<div class="mref-tile filled" data-kind="${kind}" data-slot="${slot}" onclick="pickMulti('${kind}',${slot})" title="${esc(it.name)}">
     ${thumb}
     <span class="mref-badge">${label}</span>
-    <button class="mref-del" title="移除" onclick="event.stopPropagation();removeMultiItem('${kind}',${slot})">×</button>
+    <button class="mref-del" title="移除" data-i18n-tt="tip.remove" onclick="event.stopPropagation();removeMultiItem('${kind}',${slot})">×</button>
     <div class="mref-name">${esc(it.name)}</div>
   </div>`;
 }
@@ -12762,14 +12916,14 @@ function imgRefTileHTML(slot) {
   const it = state.image.refs.find(x => (x.slot | 0) === slot);
   const label = `Picture ${slot + 1}`;
   if (!it) {
-    return `<div class="mref-tile" data-imgref-slot="${slot}" onclick="pickImgRefSlot(${slot})" title="点选上传，或直接把图片拖进来">
+    return `<div class="mref-tile" data-imgref-slot="${slot}" onclick="pickImgRefSlot(${slot})" title="点选上传，或直接把图片拖进来" data-i18n-tt="tip.drop_image">
       <span class="mref-plus">+</span><span class="mref-idx">${label}</span>
     </div>`;
   }
   return `<div class="mref-tile filled" data-imgref-slot="${slot}" onclick="pickImgRefSlot(${slot})" title="${esc(it.name)}">
     <img src="${esc(it.url)}" alt="">
     <span class="mref-badge">${label}</span>
-    <button class="mref-del" title="移除" onclick="event.stopPropagation();removeImgRef(${slot})">×</button>
+    <button class="mref-del" title="移除" data-i18n-tt="tip.remove" onclick="event.stopPropagation();removeImgRef(${slot})">×</button>
     <div class="mref-name">${esc(it.name)}</div>
   </div>`;
 }
@@ -13833,9 +13987,9 @@ function renderLoraStack() {
         </div>
         <input type="range" class="ls-range" min="0" max="2" step="0.01" value="${s}" oninput="loraStackStrength(${i}, this.value); this.nextElementSibling.textContent = Number(this.value).toFixed(2);" />
         <span class="ls-val mono">${s}</span>
-        <button type="button" class="ls-mini" title="上移（更早融合）" onclick="loraStackMove(${i}, -1)" ${i === 0 ? 'disabled' : ''}>↑</button>
-        <button type="button" class="ls-mini" title="下移" onclick="loraStackMove(${i}, 1)" ${i === window.__loraStack.length - 1 ? 'disabled' : ''}>↓</button>
-        <button type="button" class="ls-mini ls-del" title="移除" onclick="loraStackRemove(${i})">×</button>
+        <button type="button" class="ls-mini" title="上移（更早融合）" data-i18n-tt="tip.move_up" onclick="loraStackMove(${i}, -1)" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" class="ls-mini" title="下移" data-i18n-tt="tip.move_down" onclick="loraStackMove(${i}, 1)" ${i === window.__loraStack.length - 1 ? 'disabled' : ''}>↓</button>
+        <button type="button" class="ls-mini ls-del" title="移除" data-i18n-tt="tip.remove" onclick="loraStackRemove(${i})">×</button>
       </div>`;
     }).join('') : '<div class="ls-empty">栈是空的。从左边点选 LoRA 加入。</div>';
   }
@@ -15030,7 +15184,7 @@ function renderGallery() {
       <div class="gal-th">
         ${g.kind === 'image' ? `<img src="${esc(g.url)}" loading="lazy" />` : `<video src="${esc(g.url)}" muted preload="metadata"></video>`}
         <span class="gal-t">${tagMap[g.kind] || g.kind}</span>
-        <button class="gal-x" title="从生成历史移除（产物文件保留）" onclick="event.stopPropagation();deleteGallery('${esc(g.kind)}','${esc(g.name)}')">×</button>
+        <button class="gal-x" title="从生成历史移除（产物文件保留）" data-i18n-tt="tip.remove_hist" onclick="event.stopPropagation();deleteGallery('${esc(g.kind)}','${esc(g.name)}')">×</button>
       </div>
       <div class="gal-n mono" title="${esc(g.name)}">${esc(g.name)}</div>
     </div>`).join('');
@@ -15158,8 +15312,8 @@ async function openPackLib() {
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0;">
             ${p.zip_url ? `<a class="btn btn-sm btn-blue" href="${esc(p.zip_url)}" download>下载 zip</a>` : ''}
-            <button class="btn btn-sm" onclick="packImportOne('${escJson(p.name)}')" title="把包摊回本机，素材落到 outputs/imported">导回</button>
-            <button class="btn btn-sm" onclick="packOpenOne('${escJson(p.name)}')" title="在资源管理器里定位这个包">打开</button>
+            <button class="btn btn-sm" onclick="packImportOne('${escJson(p.name)}')" title="把包摊回本机，素材落到 outputs/imported" data-i18n-tt="tip.unpack_pack">导回</button>
+            <button class="btn btn-sm" onclick="packOpenOne('${escJson(p.name)}')" title="在资源管理器里定位这个包" data-i18n-tt="tip.reveal_pack">打开</button>
           </div>
         </div>
         ${rows ? `<div style="margin-top:7px;display:flex;flex-direction:column;gap:2px;">${rows}</div>` : `<div class="sub" style="font-size:11.5px;margin-top:6px;">这个包还没有复跑记录。</div>`}
@@ -17085,8 +17239,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.53"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.53" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.54"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.54" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -19304,11 +19458,11 @@ function phAssetDetail(it, isDraft) {
       <h4 style="margin:0">${d.id ? esc(d.id) : (d.kind === 'char' ? '新建人物' : '新建音色')}</h4>
       <span class="ast-chip k-${d.kind}">${astKindLabel(d.kind)}</span>
     </div>
-    <div class="ast-row"><label>名字</label><input id="astName" class="ast-input" value="${esc(d.name)}" placeholder="例如 大马" oninput="AST.draft.name=this.value"></div>`;
+    <div class="ast-row"><label>名字</label><input id="astName" class="ast-input" value="${esc(d.name)}" placeholder="例如 大马" data-i18n-ph="ph.example_name" oninput="AST.draft.name=this.value"></div>`;
 
   const charBody = `
     <div class="ast-row" style="align-items:flex-start"><label style="padding-top:6px">提示词片段</label>
-      <textarea class="ast-input" style="height:64px;padding:7px 10px;resize:vertical" placeholder="固定描述，引用时带进提示词" oninput="AST.draft.snippet=this.value">${esc(d.snippet)}</textarea>
+      <textarea class="ast-input" style="height:64px;padding:7px 10px;resize:vertical" placeholder="固定描述，引用时带进提示词" data-i18n-ph="ph.fixed_desc" oninput="AST.draft.snippet=this.value">${esc(d.snippet)}</textarea>
     </div>
     <div class="ast-row"><label>默认视图</label>
       <select class="ast-input" style="height:30px" onchange="AST.draft.default_views=this.value">
