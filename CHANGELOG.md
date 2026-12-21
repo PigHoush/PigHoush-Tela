@@ -14,6 +14,13 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.64
+
+- **现象**（0.15.63 合并后自查发现，还没人报）：英文界面下点空提示词的「+ ||」，示例文案正确变成英文 `Shot one...` / `Shot two...`，但光标落在整段末尾（第二段结尾），不是第二段开头。
+- **根因**：peng 那版空态分支用 `sample.indexOf('第二段画面')` 定光标。0.15.63 把 sample 换成 `T('prompt.cut_sample')` 后，英文界面 sample 是英文，`indexOf('第二段画面')` 拿回 `-1`，`setSelectionRange(-1, -1)` 不成立，光标留在 `syncVidField` 写值后的默认位置（末尾）。这是 0.15.63 那次 i18n 改造留下的口子。
+- **改法**：`web/index.html::insertCutSymbol()` 把 `sep = '\n||\n'` 提到函数第一行，空态光标改成 `sample.indexOf(sep) + sep.length`（找不到就退到 `sample.length`），不再依赖任何中文字面量。新增 `tests/unit/test_prompt_cut_sample_i18n.py` 3 条：空态走 i18n、中英 key 都在、函数里禁止出现 `indexOf('第二段画面')` 且必须有 `indexOf(sep)`。
+- **验证**：全量 550 条全绿。浏览器实点（自带浏览器 17861，英文界面）三组：①光标停在正文中间点按钮 → 在 20 字符处插入 `\n||\n`，长度 77→81，光标落到 24；②空态点按钮 → 得 `Shot one...\n||\nShot two...`，光标在分隔符之后；③`onmousedown` 的 `defaultPrevented=true`、`document.activeElement` 仍是 textarea、`selectionStart` 点前点后都是 20 —— 焦点与选区没丢。
+- **回滚**：`git revert` 本版提交；与 0.15.63 只差这一个函数 + 一个新测试文件。
 ## 0.15.63
 
 - **现象**（issue #17，peng9725 报的）：正向提示词里点「+ ||」，分隔符永远追加到末尾，光标停在中间也不动；连点两次底部会叠出两个 `||`。他自己提了 PR #18 修这个。
