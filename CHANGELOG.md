@@ -14,6 +14,17 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.59
+
+- **现象**（issue #14）：全新克隆、还没配 `engine/tela.exe` 时，顶栏红点写着 `NVIDIA GeForce RTX 4090 D (sm_0) · 架构不支持`；设置 → 运行显卡写 `48 GB · CUDA · sm<86`；模型体检写 `sm_?`。用户看到的是「这张卡不被支持」，实际只是**还没探测**。
+- **根因**：后端 `app/modelcat.py` 在读不到 doctor 时给占位值 `gpu_cc: 0, cc_supported: false`；前端把「占位 false」和「已探测且不支持」压成同一个 `!cc_supported` 分支（`topHardwareSummary`），并用 `doc.gpu_cc || 0` 拼出 `sm_0`。设置页显卡下拉的 `sm<86` 标签早前已加过 `cc &&` 护栏，但缺 `cc=0` 时的中性文案；模型体检面板则直接 `sm_${doc.gpu_cc || '?'}`。
+- **改法**（3 处前端 + 1 个词表键）：
+  1. `topHardwareSummary`：`cc=0` 分支按「卡名有没有拿到」给两种中性提示——有名 `… · 架构待检测，先跑环境体检`，无名 `… · 未检测到显卡，先跑环境体检`，灯由 `dot err` 改 `dot warn`；`(sm_0)` 不再出现。同时把该函数四条结论（架构不支持 / 需补装运行库 / 待配置模型 / 提交 xG）全部走 `uiLang`，英文态 `architecture not supported` / `commit`。
+  2. 设置页显卡下拉：`cc=0` 时标签给 `· 架构待检测`（en `· arch not detected`），只有 `cc>0 && cc_supported===false` 才 `· sm<86`。
+  3. 模型体检硬件头：`gpu_cc` 为空时显示 `架构待检测`（新键 `check.arch_unknown`，zh/en 各一条），不再 `sm_?`。
+- **验证**：把 `topHardwareSummary` 抽出来在 node 里喂三组假状态——`cc=0` → `dot warn | NVIDIA GeForce RTX 4090 D · 架构待检测，先跑环境体检`（en：`architecture not detected yet — run the health check`）；`cc=75 + cc_supported:false` → `dot err | (sm_75) · 架构不支持`；`cc=89` → `dot | (48G) · 提交 60G`（en `commit 60G`）。本机截图 `i14_top_en.png`（0.15.59 顶栏英文态 `commit 101.6G`）。新增 `tests/unit/test_hardware_unknown_arch.py` 4 条断言，全量单测 523 passed。
+- **回滚**：`_backup\2026-12-21-01559-arch\index.html`（改动前 = 0.15.58 状态）。
+
 ## 0.15.58
 
 - **现象**（issue #13）：H3 生图页右侧结果区那行灰字，显示的是 `16:9 横屏 · 5s · 自然长镜头 · 124 帧 / 5.17s · 种子 -1`；角色替换页显示的是 `跟随原片 · 5s · 自然长镜头 · 124 帧 / …`。也就是**明明在生图/换人页，脚下那行却在讲视频页的秒数、长镜头和帧数**——秒数、124 帧这两项跟图、跟换人都不存在任何关系。
