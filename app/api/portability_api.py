@@ -97,6 +97,7 @@ def migrate() -> dict[str, typing.Any]:
     """把工程外产物搬进工程内 outputs/，顺手把配置与索引里的路径改过来。
 
     只复制不删原件：搬完让用户自己确认没问题再清旧目录，避免一次性不可逆操作。
+    `data/gallery_hidden.json` 里的隐藏名单一并按新 mtime 重新登记，换机后卡片不会复活。
     """
     from ..paths import OUTPUTS
     ensure_dirs()
@@ -138,9 +139,15 @@ def migrate() -> dict[str, typing.Any]:
                if (DATA / name).exists()]
     for name in ("history.json", "queue.json", "groups.json"):
         _rewrite_index(DATA / name, old, new)
+    # 隐藏名单的键是「文件名|mtime」：搬运会把 mtime 改掉，不重新登记的话被摘掉的卡片会自己长回来
+    from .. import library
+    hidden_rebound = library.rebind_hidden()
     return {"ok": True, "copied": copied, "skipped": skipped, "bytes": total,
             "from": str(old), "to": str(new), "indexes": touched, "problems": details,
-            "note": "已复制进工程内并清了 output_dir；重启服务后 /media 才切到新目录，旧目录确认无误后可自行清理"}
+            "hidden_rebound": hidden_rebound,
+            "note": ("已复制进工程内并清了 output_dir；"
+                     f"隐藏名单按新 mtime 重新登记 {hidden_rebound} 条；"
+                     "重启服务后 /media 才切到新目录，旧目录确认无误后可自行清理")}
 
 
 @router.get("/api/portability")

@@ -287,3 +287,32 @@ def forget_output(path: str, mtime: str = "") -> bool:
     if len(kept) != len(items):
         _write(kept)
     return True
+
+def rebind_hidden() -> int:
+    """搬迁后修隐藏名单：文件名还在、mtime 变了的条目按新 mtime 重新登记。
+
+    键是「文件名|mtime」。换机或搬运产物时 mtime 可能被复制工具重置（时区不同也会
+    让本地时间换算变），键对不上，被摘掉的卡片就会自己长回来。这里按文件名把条目
+    重新对到实际文件上；文件已经不在了就直接丢掉（`_drop_hidden` 本来也会清）。
+    返回重新登记的条目数。
+    """
+    hidden = _hidden_read()
+    if not hidden:
+        return 0
+    from .paths import UPS as _UPS
+    live: dict[str, set[str]] = {}
+    for row in _scan(VIDEOS, "video") + _scan(IMAGES, "image") + _scan(_UPS, "video"):
+        live.setdefault(str(row.get("name") or ""), set()).add(_row_key(row))
+    fresh: set[str] = set()
+    changed = 0
+    for key in hidden:
+        name = key.split("|", 1)[0]
+        known = live.get(name) or set()
+        if key in known:
+            fresh.add(key)
+        elif known:
+            fresh.add(max(known))
+            changed += 1
+    if fresh != hidden:
+        _hidden_write(fresh)
+    return changed

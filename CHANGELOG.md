@@ -14,6 +14,38 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.28 · 2026-12-21
+
+换机器时「生成历史」里隐藏过的卡片会自己长回来——0.15.26 的隐藏名单键对不上新机器上的 mtime。
+
+### 现象
+
+0.15.26 把删除改成「只摘列表记录」后，被摘掉的卡片靠 `data/gallery_hidden.json` 压着不显示。但那会儿就把一条遗留写进了日志：这份名单没接进 `portability_api` 的搬迁流程。实际后果是：用户把工程目录搬到另一台机器（或换个盘、用不保留 mtime 的工具拷），隐藏名单的键是「文件名|mtime」，mtime 一变，键全部对不上，之前删掉的卡片在新机器上又列了出来。
+
+### 根因
+
+`app/library.py` 的 `_row_key()` 用 `time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(st_mtime))` 生成键：既是本地时间换算（跨时区会变），也依赖 mtime 本身（复制工具重置 mtime 就会变）。`app/api/portability_api.py` 的 `migrate()` 只重写了 `history.json` / `queue.json` / `groups.json` 三个索引里的路径，对隐藏名单一无所知。
+
+### 改法
+
+- `app/library.py` 新增 `rebind_hidden()`：按文件名把名单条目重新对到 `outputs/`（含 `upscaled/`）里的实际文件，mtime 变了的条目用新 mtime 重新登记；文件已经不在了的条目直接丢掉。返回重新登记的条数。
+- `app/api/portability_api.py` 的 `migrate()` 在搬完产物、改完三个索引之后调用它，返回体新增 `hidden_rebound` 字段，`note` 里报出重新登记了几条；docstring 同步写明。
+- 文档：`docs/user-guide.md` 第 14 节「换机器」那条补了一句隐藏名单会重新登记；`docs/features.md` C5 的键说明后补「搬迁/换机时按文件名重新登记 mtime」。
+
+### 验证
+
+- 新增 `tests/unit/test_gallery_hidden_rebind.py` 三条：键有效则不动、mtime 变了则重登并让 `_drop_hidden` 继续滤掉、文件没了则清条目。
+- `pytest tests/unit` 451 项全过（含新增 3 条）。
+- 未验证：真实换机器（跨时区）场景没有第二台机器可试；只在同一个时区里用 `os.utime` 模拟 mtime 变化。
+
+### 回滚
+
+改前副本在 `_backup/2026-12-21-gallery-hidden-portability/`（`app__library.py`、`app__api__portability_api.py`、`docs__user-guide.md`、`docs__features.md`、`app__settings.py`、`pyproject.toml`、`web__index.html`、`CHANGELOG.md`）。
+
+### 遗留
+
+无。这条把 0.15.26 记下的遗留关掉；真换了机器之后仍建议跑一次「可搬迁」检查确认产物与名单都在工程内。
+
 ## 0.15.27 · 2026-12-21
 
 合并社区 PR #12（作者 peng9725）：前端壳层中英双语（Phase 1）。代码来自贡献者，本地合入后按仓库口径补版本号、文档与两处日志。
