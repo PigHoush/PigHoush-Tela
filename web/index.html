@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.55" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.55" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.56" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.56" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.55</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.56</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -9143,6 +9143,160 @@ function applyLang(root) {
 /* 动态文本兜底：JS 拼 innerHTML / textContent 写死的中文没有 data-i18n，
    这里按整节点文本查表 + 正则规则补译；中文态从 WeakMap 还原原文。 */
 const DYN_TEXT = {
+  '取消全选': 'Clear selection',
+  '复制路径': 'Copy path',
+  '下载': 'Download',
+  '下载视频': 'Download video',
+  '保存原图': 'Save original',
+  '显存': 'VRAM',
+  '内存': 'RAM',
+  '页面文件': 'Page file',
+  '跟随原片': 'Follow the source',
+  '约 9 s': 'about 9 s',
+  '总 -- GB': 'total -- GB',
+  '浅色': 'Light',
+  '展开日志': 'Show log',
+  '停止任务': 'Stop task',
+  '全选': 'Select all',
+  '取消': 'Cancel',
+  '双栏对照': 'Side by side',
+  '拉幕对照': 'Slider compare',
+  '取尾帧 → 首帧': 'Last frame → first frame',
+  '复用参数': 'Reuse settings',
+  '导出素材包': 'Export material pack',
+  '同步播放': 'Sync play',
+  '同步暂停': 'Sync pause',
+  '归零对齐': 'Reset alignment',
+  '预览旋转 90°': 'Rotate preview 90°',
+  '→ 送去角色替换': '→ Send to swap',
+  '→ 送去生视频': '→ Send to video',
+  '多留余量 --': 'Extra headroom --',
+  '常规 --': 'Normal --',
+  '少留余量 --': 'Less headroom --',
+  '本次会用：待解析': 'This run uses: pending',
+  '默认走': 'Defaults to',
+  '填完时长点生成就行，这几栏不用碰': 'Just fill in the duration and hit generate; these fields can stay',
+  '勾选已编译的 RefMod 模块即挂到本次生成，自动追加': 'Tick a compiled RefMod module to attach it to this run; it appends',
+  '勾选已编译的 RefMod 模块即挂到本次角色替换，自动追加': 'Tick a compiled RefMod module to attach it to this swap; it appends',
+  '勾选已编译的 RefMod 模块即挂到本次生图，自动追加': 'Tick a compiled RefMod module to attach it to this image run; it appends',
+  '上传角色参考图与原动作视频，一键完成角色替换': 'Upload a character image and the source video to swap in one click',
+  '双栏 / 拉幕双屏对照': 'Side-by-side / slider dual view',
+  '文生 / 参考图 / 多参 / 首尾帧，任意长视频': 'Text / reference / multi-ref / first-last frame, any length',
+  '自带 32kHz 立体声 · 支持 CZX 15 步渐进曲线': '32 kHz stereo · CZX 15-step progressive curve',
+  'H3-Image 6 步直出 4–16MP 图片': 'H3-Image 6-step straight to 4–16 MP images',
+  '生成后可一键送去角色替换或作首帧': 'After generating, send it to swap or use it as the first frame',
+  '正在核对…': 'Checking…',
+  '正在算缺件…': 'Checking missing pieces…',
+  '正在检查能不能整个目录拷走…': 'Checking whether the whole folder can be copied',
+  '本地版本读取中…': 'Reading local version…',
+  '不用预设 · 直接用本页参数': 'No preset · use this page as-is',
+  'dna:4 (4 步)': 'dna:4 (4 steps)',
+  'dna:8 (8 步)': 'dna:8 (8 steps)',
+  'dna:16 (16 步)': 'dna:16 (16 steps)',
+  'dna:4（4 步）': 'dna:4 (4 steps)',
+  'dna:8（8 步）': 'dna:8 (8 steps)',
+  'dna:16（16 步）': 'dna:16 (16 steps)',
+  'liteca（≥10 步确定性 ODE，提速 1.7–1.8×）': 'liteca (deterministic ODE at ≥10 steps, 1.7–1.8× faster)',
+  '0.23MP · 极速（默认）': '0.23MP · fastest (default)',
+  '0.46MP · 保轮廓（推荐）': '0.46MP · keeps contours (recommended)',
+  '0.70MP · 高精': '0.70MP · high detail',
+  '— 或直接从生成历史里选 —': '— or pick one from history —',
+  'RelayVSR 极速': 'RelayVSR fast',
+  '按显卡容量自动调度（推荐）': 'Auto-schedule by VRAM (recommended)',
+  '极速优先（预载编解码，显存预算放到最高档）': 'Speed first (preload codecs, largest VRAM budget)',
+  '画质优先（不压显存预算，VAE 量化按面板走）': 'Quality first (no VRAM squeeze, VAE quant follows the panel)',
+  '低显存保护（硬性压缩预算）': 'Low-VRAM guard (hard budget cap)',
+  'steering 向量': 'steering vectors',
+  '--dial，可多条': '--dial, repeatable',
+  '参考图用在第几窗': 'Which window the reference applies to',
+  '音频只取这一段': 'Use only this slice of the audio',
+  '--audio :起-止': '--audio start-end',
+  '参考图像素档': 'Reference image size tier',
+  '只进提示词编码器': 'Prompt encoder only',
+  '重绘强度': 'Denoise strength',
+  '差异扩散': 'Differential diffusion',
+  '面部修复': 'Face restore',
+  '外扩 px': 'Expand px',
+  '羽化 px': 'Feather px',
+  '负向提示词': 'Negative prompt',
+  '--prompt-neg，仅 CFG > 1.0 生效': '--prompt-neg, only with CFG > 1.0',
+  '外部音轨': 'External audio track',
+  '0 个': '0 items',
+  '引擎预设': 'Engine preset',
+  '参考缓存 DnA': 'Reference cache DnA',
+  '追加服装 / 道具 / 场景参考图': 'Extra costume / prop / scene reference',
+  '可选 <Picture 2..9>，点格上传或拖入': 'Optional <Picture 2..9>; click a cell or drag in',
+  '关键帧锚定': 'Keyframe anchors',
+  '--pins，可选，逗号分隔': '--pins, optional, comma separated',
+  '关键帧释放点': 'Keyframe release point',
+  '默认 H3-Image 原生 · 6 步 PDD': 'Default native H3-Image · 6-step PDD',
+  '2D 出图 VAE': '2D image VAE',
+  '续接上一段': 'Continue from the previous clip',
+  '整段视频 + 音轨当锚点': 'Whole video + audio track as the anchor',
+  '时长': 'Duration',
+  '单段上限': 'Per-segment cap',
+  '段长看显存': 'Segment length by VRAM',
+  '段间重叠': 'Segment overlap',
+  '预热步数': 'Warmup steps',
+  '留空自动，别填': 'Blank = auto, leave it empty',
+  '从上段带几帧': 'Frames carried from the previous segment',
+  '默认 5，别动': 'Default 5, leave it alone',
+  '视频 CRF': 'Video CRF',
+  '色彩格式': 'Pixel format',
+  '视频编码器': 'Video encoder',
+  'NVENC 预设': 'NVENC preset',
+  '成片元数据': 'Clip metadata',
+  '从成片读回参数': 'Read settings back from the clip',
+  '合成引导': 'Fused guidance',
+  '步间缓存': 'Step cache',
+  '自动步数': 'Auto steps',
+  '附加 CLI 参数': 'Extra CLI args',
+  '可选；与受保护项重复时将提示': 'Optional; warns when it duplicates a protected item',
+  '自定义参考遮罩': 'Custom reference mask',
+  '--ref-mask，可选': '--ref-mask, optional',
+  '步数 / Seed / 连跑 / Spark': 'Steps / Seed / batch / Spark',
+  '待修改原图': 'Image to edit',
+  '遮罩': 'Mask',
+  '--mask，白色=重绘区': '--mask, white = repaint area',
+  'latent 超分': 'Latent upscale',
+  '实验': 'Experimental',
+  '原动作片段': 'Source action clip',
+  '替换成片 · 锁帧': 'Swapped clip · frame-locked',
+  '原动作视频': 'Source action video',
+  '角色替换成片': 'Swapped clip',
+  '任务运行中': 'Task running',
+  '角色替换对比': 'Swap comparison',
+  '视频生成结果': 'Video result',
+  '图片生成结果': 'Image result',
+  '0.2 MP（极省）': '0.2 MP (ultra-lean)',
+  '0.3 MP（轻量）': '0.3 MP (light)',
+  '0.4 MP（极速）': '0.4 MP (fastest)',
+  '0.5 MP（流畅）': '0.5 MP (smooth)',
+  '0.6 MP（省显存）': '0.6 MP (VRAM saver)',
+  '0.7 MP（均衡）': '0.7 MP (balanced)',
+  '0.8 MP（均衡+）': '0.8 MP (balanced+)',
+  '0.9 MP（高清）': '0.9 MP (HD)',
+  '0.98 MP（标准高清）': '0.98 MP (standard HD)',
+  '1.0 MP（高清+）': '1.0 MP (HD+)',
+  '1.2 MP（超清）': '1.2 MP (UHD)',
+  '1.5 MP（超清+）': '1.5 MP (UHD+)',
+  '1.8 MP（极致）': '1.8 MP (max)',
+  '2.0 MP（官方上限）': '2.0 MP (official cap)',
+  '0.2 MP (极省)': '0.2 MP (ultra-lean)',
+  '0.3 MP (轻量)': '0.3 MP (light)',
+  '0.4 MP (极速)': '0.4 MP (fastest)',
+  '0.5 MP (流畅)': '0.5 MP (smooth)',
+  '0.6 MP (省显存)': '0.6 MP (VRAM saver)',
+  '0.7 MP (均衡)': '0.7 MP (balanced)',
+  '0.8 MP (均衡+)': '0.8 MP (balanced+)',
+  '0.9 MP (高清)': '0.9 MP (HD)',
+  '0.98 MP (标准高清)': '0.98 MP (standard HD)',
+  '1.0 MP (高清+)': '1.0 MP (HD+)',
+  '1.2 MP (超清)': '1.2 MP (UHD)',
+  '1.5 MP (超清+)': '1.5 MP (UHD+)',
+  '1.8 MP (极致)': '1.8 MP (max)',
+  '2.0 MP (官方上限)': '2.0 MP (official cap)',
+  'Failed：已取消：任务未完成': 'Failed: cancelled, the task did not finish',
   '按模型体检自动匹配': 'Follow the health check',
   '随底座自动配': 'Follow the base model',
   '不使用 DWD': 'No DWD',
@@ -9307,6 +9461,11 @@ const DYN_RULES2 = [
   [/^已将 (.+) 从记录中移除$/, 'Removed $1 from the record'],
   [/^共 (\d+) 段$/, '$1 segments in total'],
   [/^已合成 (\S+)（(\d+) 段）：(.+)$/, 'Assembled $1 ($2 segments): $3'],
+  [/(\d+) 组 · 无可用素材/, '$1 groups · no usable material'],
+  [/图片 (\d+x\d+)/, 'Image $1'],
+  [/视频 (\d+\.?\d*)s \/ (\d+)帧 \/ (\d+x\d+)/, 'Video $1s / $2 frames / $3'],
+  [/角色替换 (\d+\.?\d*)s \/ (\d+)帧 \/ (\d+x\d+)/, 'Swapped $1s / $2 frames / $3'],
+  [/Failed：引擎退出码 (\d+)，详情见日志/, 'Failed: engine exit code $1, see the log'],
 ];
 const DYN_SUBS = [
   [/16:9 横屏/g, '16:9 landscape'],
@@ -9345,7 +9504,8 @@ function __dynNode(n) {
   if (!raw || !/[\u4e00-\u9fff]/.test(raw)) return;
   const p = n.parentElement;
   if (!p || DYN_SKIP.has(p.tagName)) return;
-  if (p.closest('[data-i18n],[data-i18n-html],[data-i18n-ph],[data-i18n-al],[data-i18n-tt]')) return;
+  /* data-i18n-html 里含 <code> 等内联标签，交给 applyLang 整段替换，别让这里拆碎 */
+  if (p.closest('[data-i18n-html]')) return;
   const tr = __dynTr(raw);
   if (tr == null) return;
   __dynOrig.set(n, raw);
@@ -9387,6 +9547,7 @@ function setUiLang(lang, persist) {
     try { localStorage.setItem(LANG_STORAGE_KEY, uiLang); } catch (e) {}
   }
   applyLang(document);
+  if (typeof applyLangDyn === 'function') applyLangDyn(document);
 }
 
 function toggleLang() {
@@ -17324,8 +17485,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.55"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.55" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.56"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.56" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
