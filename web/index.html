@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.37" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.37" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.38" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.38" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3216,7 +3216,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.37</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.38</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3852,7 +3852,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <button type="button" class="ast-btn" onclick="phAssetNew('voice')" data-i18n="btn.new_voice">+ 新建音色</button>
             </div>
             <div>
-              <div class="ast-stat"><span data-i18n="sec.list">清单</span><span><b id="astCount">0 条</b> · 库内共 <b id="astTotal">0 条</b></span></div>
+              <div class="ast-stat"><span data-i18n="sec.list">清单</span><span><b id="astCount">0 条</b> · <span data-i18n="ast.lib_total">库内共</span> <b id="astTotal">0 条</b></span></div>
             </div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px">
@@ -3868,13 +3868,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
             <div class="ph"><span data-i18n="hint.pick_asset">从左边挑一条资产</span><br><span data-i18n="hint.zoom_block">选中的图就放大到这一整块</span></div>
           </div>
           <div class="ast-strip" id="astStrip"></div>
-          <div class="ast-stage-note" id="astStageNote">资产是引用，不是拷贝：删资产不动 input/ 里的文件。这里登记一次，四个页签都能引用。</div>
+          <div class="ast-stage-note" id="astStageNote" data-i18n="ast.note.ref">资产是引用，不是拷贝：删资产不动 input/ 里的文件。这里登记一次，四个页签都能引用。</div>
         </div>
 
         <!-- 右栏：详情吃满高度自己滚；RefMod 折成一条，点开才占地方 -->
         <div class="ast-card ast-right">
           <div id="astDetail">
-            <div class="ast-empty"><div class="t" data-i18n="status.no_asset">还没选资产</div><div class="s">选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走左侧两个按钮。</div></div>
+            <div class="ast-empty"><div class="t" data-i18n="status.no_asset">还没选资产</div><div class="s" data-i18n="ast.no_asset.s">选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走左侧两个按钮。</div></div>
           </div>
           <div id="astRefmod">
             <div class="ast-rm-head" onclick="astRmToggle()">
@@ -4214,12 +4214,12 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <div class="ast-inline">
             <button type="button" class="btn btn-sm" onclick="phPickTo('imgRef')" data-i18n="btn.pick_from_lib">从资产库选图</button>
           </div>
-          <div class="lbl im-lbl-tight">画面描述 / 提示词（可用 &lt;Picture 1..9&gt; 指代上面各格）</div>
+          <div class="lbl im-lbl-tight" data-i18n="img.desc_lbl">画面描述 / 提示词（可用 &lt;Picture 1..9&gt; 指代上面各格）</div>
           <textarea
     id="imgPromptInp"
     data-atref="image"
     rows="10"
-    placeholder="中近景人像、光学质感或商业海报描述；中英文均可，可用 <Picture 1..9>...（输入 @ 插入）"
+    data-i18n-ph="ph.img_prompt" placeholder="中近景人像、光学质感或商业海报描述；中英文均可，可用 <Picture 1..9>...（输入 @ 插入）"
     oninput="syncImgField('prompt', this.value)"></textarea>
           <label class="im-check">
             <input type="checkbox" id="imgKeepRawInp" /> 保持原提示词（挂参考图时亦不补前缀）
@@ -7099,7 +7099,27 @@ const I18N = {
     'optv.warm_continue': '预热续接（推荐）',
     'optv.default': '默认',
     'optv.audio_inherit': '默认继承原声',
+    'ast.note.ref': '资产是引用，不是拷贝：删资产不动 input/ 里的文件。这里登记一次，四个页签都能引用。',
+    'ast.no_asset.s': '选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走左侧两个按钮。',
+    'ast.no_asset.s2': '选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走上面的两个按钮。',
+    'ast.empty.no_match': '没有匹配的资产',
+    'ast.empty.lib_empty': '库还是空的：点上面「新建人物」开始登记',
+    'mref.extra': '追加参考图',
+    'mref.img': '参考图',
+    'mref.vid': '参考视频',
+    'mref.aud': '参考音频',
+    'mref.hint.img': '点选或拖入，按槽位编号 <Picture 1..9>',
+    'mref.hint.vid': '按 1→3 依次作为参考，编号 <Video 1..N>',
+    'mref.hint.aud': '按 1→3 依次编号 <Audio 1..N>；音轨模式固定 generate',
+    'mref.hint.swap': 'Picture 1 是角色图，这里从 Picture 2 起',
+    'img.desc_lbl': '画面描述 / 提示词（可用 <Picture 1..9> 指代上面各格）',
+    'ph.img_prompt': '中近景人像、光学质感或商业海报描述；中英文均可，可用 <Picture 1..9>…（输入 @ 插入）',
+    'ast.lib_total': '库内共',
+    'ast.hint.pick': '从左边挑一条资产',
+    'ast.hint.zoom': '选中的图就放大到这一整块',
 },
+
+
   en: {
     'nav.swap': 'Swap',
     'nav.video': 'H3 Video',
@@ -7525,7 +7545,27 @@ const I18N = {
     'optv.warm_continue': 'Warm continuation (recommended)',
     'optv.default': 'Default',
     'optv.audio_inherit': 'Inherit source audio by default',
+    'ast.note.ref': 'Assets are references, not copies: deleting one leaves the files in input/ untouched. Register once here and all four tabs can use it.',
+    'ast.no_asset.s': 'Pick an asset on the left to edit its name, prompt fragment, reference images and view labels here; avatar sets can also take a still frame and a reference voice. Create one with the two buttons on the left.',
+    'ast.no_asset.s2': 'Pick an asset on the left to edit its name, prompt fragment, reference images and view labels here; avatar sets can also take a still frame and a reference voice. Create one with the two buttons above.',
+    'ast.empty.no_match': 'No matching assets',
+    'ast.empty.lib_empty': 'Library is empty: start with “New subject” above',
+    'mref.extra': 'Extra reference images',
+    'mref.img': 'Reference images',
+    'mref.vid': 'Reference videos',
+    'mref.aud': 'Reference audio',
+    'mref.hint.img': 'Click or drop; slots are numbered <Picture 1..9>',
+    'mref.hint.vid': 'Used as references in the order 1→3, numbered <Video 1..N>',
+    'mref.hint.aud': 'Numbered 1→3 as <Audio 1..N>; audio-track mode always uses generate',
+    'mref.hint.swap': 'Picture 1 is the character image; this grid starts at Picture 2',
+    'img.desc_lbl': 'Image description / prompt (use <Picture 1..9> to refer to the slots above)',
+    'ph.img_prompt': 'Describe a medium portrait, a glassy studio look or a commercial poster; Chinese or English, and <Picture 1..9> … (@ inserts)',
+    'ast.lib_total': 'library total',
+    'ast.hint.pick': 'Pick an asset on the left',
+    'ast.hint.zoom': 'The selected image fills this block',
 },
+
+
 };
 const LANG_STORAGE_KEY = 'pighoush_tela_lang';
 let uiLang = 'zh';
@@ -7741,6 +7781,14 @@ const DYN_RULES = [
   [/^读取后端状态失败：(.+)$/, 'Failed to read backend state: $1'],
   [/^RefMod 编译失败：(.+)$/, 'RefMod compile failed: $1'],
 ];
+const DYN_RULES3 = [
+  [/^(\d+) 条$/, '$1 items'],
+  [/^没有匹配的资产$/, 'No matching assets'],
+  [/^库还是空的：点上面「新建人物」开始登记$/, 'Library is empty: start with “New subject” above'],
+  [/^人物：(\d+) 张参考图，一张图一个槽；点缩略条换大窗，双击大图进全屏。$/, 'Person: $1 reference images, one per slot; click a thumb to swap the big view, double-click for fullscreen.'],
+  [/^形象档：(\d+) 帧，主静帧是第 (\d+) 帧。点缩略条只换大窗，主静帧在右边改。$/, 'Avatar set: $1 frames; frame $2 is the still. A thumb only swaps the big view; edit the still on the right.'],
+  [/^人物：(\d+) 张参考图(.*)$/, 'Person: $1 reference images$2'],
+];
 const DYN_RULES2 = [
   [/^已将 (.+) 从记录中移除$/, 'Removed $1 from the record'],
   [/^共 (\d+) 段$/, '$1 segments in total'],
@@ -7765,6 +7813,9 @@ function __dynTr(raw) {
   if (!t) return null;
   if (Object.prototype.hasOwnProperty.call(DYN_TEXT, t)) return DYN_TEXT[t];
   for (const [re, rep] of DYN_RULES) {
+    if (re.test(t)) return t.replace(re, rep);
+  }
+  for (const [re, rep] of DYN_RULES3) {
     if (re.test(t)) return t.replace(re, rep);
   }
   for (const [re, rep] of DYN_RULES2) {
@@ -11095,7 +11146,7 @@ function renderSwapExtraSlots() {
   const n = state.swap.extraRefs.length;
   const tiles = Array.from({ length: SWAP_EXTRA_SLOTS }, (_, i) => swapExtraTileHTML(i)).join('');
   el.innerHTML = `
-    <div class="mref-head"><span>追加参考图 <b>${n}</b> / 8（+ 角色图 = ${n + 1} / 9）</span><span class="mref-hint">Picture 1 是角色图，这里从 Picture 2 起</span></div>
+    <div class="mref-head"><span>${T('mref.extra', '追加参考图')} <b>${n}</b> / 8${uiLang === 'en' ? ' (+ role = ' : '（+ 角色图 = '}${n + 1} / 9${uiLang === 'en' ? ')' : '）'}</span><span class="mref-hint">${T('mref.hint.swap', 'Picture 1 是角色图，这里从 Picture 2 起')}</span></div>
     <div class="mref-grid" style="grid-template-columns:repeat(4,1fr);">${tiles}</div>`;
   bindSwapExtraDnD();
 }
@@ -11339,11 +11390,11 @@ function renderVidMultiList() {
   const vrow = Array.from({ length: 3 }, (_, i) => mrefTileHTML('video', i)).join('');
   const arow = Array.from({ length: 3 }, (_, i) => mrefTileHTML('audio', i)).join('');
   const html = `
-    <div class="mref-head"><span>参考图 <b>${imgs.length}</b> / 9</span><span class="mref-hint">点选或拖入，按槽位编号 &lt;Picture 1..9&gt;</span></div>
+    <div class="mref-head"><span>${T('mref.img', '参考图')} <b>${imgs.length}</b> / 9</span><span class="mref-hint">${T('mref.hint.img', '点选或拖入')}</span></div>
     <div class="mref-grid">${grid}</div>
-    <div class="mref-head"><span>参考视频 <b>${vids.length}</b> / 3</span><span class="mref-hint">按 1→3 依次作为参考，编号 &lt;Video 1..N&gt;</span></div>
+    <div class="mref-head"><span>${T('mref.vid', '参考视频')} <b>${vids.length}</b> / 3</span><span class="mref-hint">${T('mref.hint.vid', '按 1→3')}</span></div>
     <div class="mref-row">${vrow}</div>
-    <div class="mref-head"><span>参考音频 <b>${auds.length}</b> / 3</span><span class="mref-hint">按 1→3 依次编号 &lt;Audio 1..N&gt;；音轨模式固定 generate</span></div>
+    <div class="mref-head"><span>${T('mref.aud', '参考音频')} <b>${auds.length}</b> / 3</span><span class="mref-hint">${T('mref.hint.aud', '按 1→3')}</span></div>
     <div class="mref-row">${arow}</div>`;
   ['pVidMultiSlots'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
   bindMultiDnD();
@@ -11422,7 +11473,7 @@ function renderImgRefSlots() {
   const n = state.image.refs.length;
   const tiles = Array.from({ length: 9 }, (_, i) => imgRefTileHTML(i)).join('');
   const html = `
-    <div class="mref-head"><span>参考图 <b>${n}</b> / 9</span><span class="mref-hint">点选或拖入，按槽位编号 &lt;Picture 1..9&gt;</span></div>
+    <div class="mref-head"><span>${T('mref.img', '参考图')} <b>${n}</b> / 9</span><span class="mref-hint">${T('mref.hint.img', '点选或拖入')}</span></div>
     <div class="mref-grid">${tiles}</div>`;
   ['pImgRefSlots'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
   bindImgRefDnD();
@@ -15428,8 +15479,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.37"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.37" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.38"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.38" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -17461,8 +17512,8 @@ function astStageSync() {
      否则空态、音色档会残留上一条资产留下的 70px 空带 */
   if (strip) { strip.innerHTML = ''; strip.style.display = 'none'; }
   if (!d) {
-    stage.innerHTML = '<div class="ph">从左边挑一条资产<br>选中的图就放大到这一整块</div>';
-    if (note) note.textContent = '资产是引用，不是拷贝：删资产不动 input/ 里的文件。这里登记一次，四个页签都能引用。';
+    stage.innerHTML = '<div class="ph">' + T('ast.hint.pick', '从左边挑一条资产') + '<br>' + T('ast.hint.zoom', '选中的图就放大到这一整块') + '</div>';
+    if (note) note.textContent = T('ast.note.ref', '资产是引用，不是拷贝：删资产不动 input/ 里的文件。这里登记一次，四个页签都能引用。');
     return;
   }
   const imgs = d.images || [];
@@ -17539,7 +17590,7 @@ function phAssetPick(id) {
 function phAssetDetailEmpty() {
   AST.draft = null;
   const box = document.getElementById('astDetail');
-  if (box) box.innerHTML = '<div class="ast-empty"><div class="t">还没选资产</div><div class="s">选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走上面的两个按钮。</div></div>';
+  if (box) box.innerHTML = '<div class="ast-empty"><div class="t">' + T('status.no_asset', '还没选资产') + '</div><div class="s">' + T('ast.no_asset.s2', '选中后能在这里改名字…') + '</div></div>';
   astStageSync();
 }
 
