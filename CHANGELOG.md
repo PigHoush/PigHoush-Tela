@@ -14,6 +14,24 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.43 · 2026-12-21
+
+**体检弹窗双语（Phase 3c 第八批）**
+
+- 新增 `check.*` 词表 80 条（zh/en 各一套，前缀取 `check.` 而不是 `block.`，避免与后续可能由他人提交的体检改动撞键）。
+- 静态壳：装配结论、四道闸（显卡 / 引擎 / 运行库 / 权重目录）、目录输入占位、浏览 / 关联并扫描、补齐运行库、全选及其 title、表格三列表头、本机压制与 RefMod 两块工具标题+说明、INT4 / NVFP4 两个选项、开始压制、挑选素材 / 清空素材 / 未选择、编译 RefMod / 刷新已编译、下载进度 / 取消、底部已装 / 补齐环境 / 下载所选用途。
+- 开跑前核对弹窗的静态兜底：标题、副标题、返回修改、按建议改一遍、忽略提示照常开跑。
+- 动态正文（`mmPaintHardware` / `mmPaintPacks` / `mmPaintDetail` / `mmPaintSummary` / `syncPkgAllBtn`）：显卡未检测、引擎未识别、缺运行库 + 提示、目录表 N 项 · 已装 M 项、装配结论四种状态、档位说明、文件表头、已装 / 下载 / 无源、缺 N 件 / 齐、收起 / 展开、表外文件句、不兼容提示、底部“待下 N 件”。
+- **顺手修掉一个语义 bug**：底部汇总原来在“一个用途都没勾”时也说「所选用途已齐，无需下载」，现在分三种态：未选用途 / 待下 N 件 / 已齐。
+
+坑：`syncPkgAllBtn()` 每次都会重写 `#mgrPkgAllBtn` 的 `textContent`，光在 HTML 上挂 `data-i18n` 会被它盖回中文 —— 这类“JS 每轮重写”的节点一律要走 `T()`，`data-i18n` 只当首帧兜底。
+
+坑：把模板字符串改拼串时漏删一个反引号，`+ '</button>`'` 直接把整块 `<script>` 打成语法错误，连 `T` 都变成未定义（报的是 `ReferenceError: T is not defined`，看起来像翻译函数没加载，实际是上一行的语法坑）—— 所以 `node --check` 必须逐块跑，只看界面不看闸会误判成“函数没定义”。
+
+验证：`node --check` 9/9 全过、英文态 `open=check&scope=mdl` 0 处 `Uncaught`、截图肉眼核对（Verdict / GPU / Engine / Libraries / Weights folder / Link & scan / Select all / On demand / Optional / Download selected 全英）、`pytest` 498、`ruff` 全过。
+
+遗留：体检 **Env 页签**的正文（`envplan` 逐步清单、`正在体检`、`目录表 N 项`、`已装 X 档`）仍是中文，下一批做；设置弹窗（`setModalBox`）也还是中文。
+
 ## 0.15.42 · 2026-12-21
 
 **诊断拆成 code + params，插值文案也能双语（Phase 3c 第七批）**

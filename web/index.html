@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.42" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.42" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.43" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.43" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.42</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.43</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -5955,37 +5955,37 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <div id="mmMdlPane">
       <div class="mm3-verdict">
         <div class="mm3-v-l">
-          <div class="mm3-k">装配结论</div>
+          <div class="mm3-k" data-i18n="check.verdict">装配结论</div>
           <div class="mm3-v" id="mm3VerdictTxt">正在核对…</div>
           <div class="mm3-n" id="mm3VerdictNote"></div>
         </div>
         <div class="mm3-v-r">
           <div class="seg" id="mdlPrecSeg"></div>
-          <button class="mm3-btn" onclick="mm3Rescan(this)">重新扫描</button>
+          <button class="mm3-btn" data-i18n="check.rescan" onclick="mm3Rescan(this)">重新扫描</button>
         </div>
       </div>
 
       <dl class="mm3-gates">
-        <div><dt>显卡</dt><dd id="mm3GpuVal">—</dd></div>
-        <div><dt>引擎</dt><dd id="mm3EngVal">—</dd></div>
-        <div><dt>运行库</dt><dd id="mm3LibVal">—</dd></div>
-        <div><dt>权重目录</dt><dd id="mm3DirVal">—</dd></div>
+        <div><dt data-i18n="check.gpu">显卡</dt><dd id="mm3GpuVal">—</dd></div>
+        <div><dt data-i18n="check.engine">引擎</dt><dd id="mm3EngVal">—</dd></div>
+        <div><dt data-i18n="check.libs">运行库</dt><dd id="mm3LibVal">—</dd></div>
+        <div><dt data-i18n="check.models_dir">权重目录</dt><dd id="mm3DirVal">—</dd></div>
       </dl>
 
       <div class="mm3-dir">
         <input
     type="text"
     id="mdlDirInputInp"
-    placeholder="例如 D:\Tela_Models 或已有的 models 目录"/>
-        <button class="mm3-btn" onclick="browseFolder('mdlDirInputInp')">浏览</button>
-        <button class="mm3-btn steel" onclick="applyComfyDir()">关联并扫描</button>
+    placeholder="例如 D:\Tela_Models 或已有的 models 目录" data-i18n-ph="check.ph_dir"/>
+        <button class="mm3-btn" data-i18n="check.browse" onclick="browseFolder('mdlDirInputInp')">浏览</button>
+        <button class="mm3-btn steel" data-i18n="check.link_scan" onclick="applyComfyDir()">关联并扫描</button>
       </div>
 
       <div class="mm3-risk hidden" id="mm3RiskBox"></div>
       <div class="mm3-incompat hidden" id="mdlIncompatBox"></div>
       <div class="mm3-warn hidden" id="mdlEnvWarnBox">
         <span id="mdlEnvWarnTxt"></span>
-        <button class="mm3-btn" onclick="fixAllEnv()">补齐运行库</button>
+        <button class="mm3-btn" data-i18n="check.fix_libs" onclick="fixAllEnv()">补齐运行库</button>
       </div>
 
       <div class="mm3-tbl">
@@ -5994,35 +5994,35 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="mm3-btn"
     id="mgrPkgAllBtn"
     type="button"
-    title="把所有功能包都勾上"
-    onclick="toggleAllPkgs()">全选</button>
+    title="把所有功能包都勾上" data-i18n-tt="check.select_all_tt"
+    onclick="toggleAllPkgs()" data-i18n="check.select_all">全选</button>
         </div>
         <div class="mm3-thead">
-          <span>用途 · 需要哪几件</span><span>状态</span><span>待下</span><span></span>
+          <span data-i18n="check.th_use">用途 · 需要哪几件</span><span data-i18n="check.th_state">状态</span><span data-i18n="check.th_missing">待下</span><span></span>
         </div>
         <div id="mm3Rows"><div class="mm3-empty">正在算缺件…</div></div>
       </div>
 
       <div class="mm3-tools">
         <div class="mm3-trow" id="mm3ToolRow-quant" onclick="mm3ToggleTool('quant')">
-          <div class="mm3-tname">本机压制<em>把已有的 INT8 底座就地转成 INT4 / NVFP4，省一次下载</em></div>
-          <div class="mm3-tstate" id="mm3QuantState">按需</div>
+          <div class="mm3-tname"><span data-i18n="check.tool_quant">本机压制</span><em data-i18n="check.tool_quant_note">把已有的 INT8 底座就地转成 INT4 / NVFP4，省一次下载</em></div>
+          <div class="mm3-tstate" id="mm3QuantState" data-i18n="check.tstate_ondemand">按需</div>
           <div class="mm3-caret">▾</div>
         </div>
         <div class="mm3-tbody hidden" id="mm3Tool-quant">
           <div class="mm3-tline">
             <select id="mdlQuantSrc" style="flex: 1;"></select>
             <select id="mdlQuantFmt">
-              <option value="int4">INT4 · 通用</option>
-              <option value="nvfp4">NVFP4 · 50 系</option>
+              <option value="int4" data-i18n="check.opt_int4">INT4 · 通用</option>
+              <option value="nvfp4" data-i18n="check.opt_nvfp4">NVFP4 · 50 系</option>
             </select>
-            <button class="mm3-btn" onclick="runLocalQuantize()">开始压制</button>
+            <button class="mm3-btn" data-i18n="check.run_quant" onclick="runLocalQuantize()">开始压制</button>
           </div>
         </div>
 
         <div class="mm3-trow" id="mm3ToolRow-refmod" onclick="mm3ToggleTool('refmod')">
-          <div class="mm3-tname">RefMod 潜空间模块<em>把参考素材预编译成 .safetensors，用时装 --refmod；默认流程不接</em></div>
-          <div class="mm3-tstate" id="mm3RefmodState">可选</div>
+          <div class="mm3-tname"><span data-i18n="check.tool_refmod">RefMod 潜空间模块</span><em data-i18n="check.tool_refmod_note">把参考素材预编译成 .safetensors，用时装 --refmod；默认流程不接</em></div>
+          <div class="mm3-tstate" id="mm3RefmodState" data-i18n="check.tstate_optional">可选</div>
           <div class="mm3-caret">▾</div>
         </div>
         <div class="mm3-tbody hidden" id="mm3Tool-refmod">
@@ -6043,13 +6043,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </div>
           <div class="mm3-tline" style="margin-bottom: 8px;">
             <input id="mdlRmDesc" placeholder="描述，例如 红披风女将，短发" style="flex: 1;"/ data-i18n-ph="ph.person_desc">
-            <button class="mm3-btn" onclick="pickFile('refmodItems')">挑选素材</button>
-            <button class="mm3-btn" onclick="window.__refmodItems=[];renderRefModItems()">清空素材</button>
-            <span class="mm3-n" id="rmItemsHint">未选择</span>
+            <button class="mm3-btn" data-i18n="check.pick_items" onclick="pickFile('refmodItems')">挑选素材</button>
+            <button class="mm3-btn" data-i18n="check.clear_items" onclick="window.__refmodItems=[];renderRefModItems()">清空素材</button>
+            <span class="mm3-n" id="rmItemsHint" data-i18n="check.none_selected">未选择</span>
           </div>
           <div class="mm3-tline">
-            <button class="mm3-btn steel" onclick="buildRefMod()">编译 RefMod</button>
-            <button class="mm3-btn" onclick="loadRefMods(true)">刷新已编译</button>
+            <button class="mm3-btn steel" data-i18n="check.build_refmod" onclick="buildRefMod()">编译 RefMod</button>
+            <button class="mm3-btn" data-i18n="check.reload_refmod" onclick="loadRefMods(true)">刷新已编译</button>
             <span class="mm3-n" id="rmStatus"></span>
           </div>
           <div id="rmList" class="mm3-n" style="margin-top: 6px;"></div>
@@ -6058,8 +6058,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 
       <div id="mgrProgWrap" class="mm3-prog hidden">
         <div class="mm-prog-row">
-          <strong class="mm-prog-title" id="mgrProgTitle">下载进度</strong>
-          <button class="btn btn-sm" id="mgrProgCancel" onclick="mmCancelTask()">取消</button>
+          <strong class="mm-prog-title" id="mgrProgTitle" data-i18n="check.prog_title">下载进度</strong>
+          <button class="btn btn-sm" id="mgrProgCancel" data-i18n="check.cancel" onclick="mmCancelTask()">取消</button>
         </div>
         <div class="mm-prog-bar"><i id="mgrProgBar"></i></div>
         <div class="sub mono" id="mgrProgTxt">—</div>
@@ -6079,13 +6079,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     </div>
 
     <div class="mm3-foot">
-      <span class="mm3-k">已装</span>
+      <span class="mm3-k" data-i18n="check.installed">已装</span>
       <b class="mono" id="mm3FootCount">0 / 0</b>
       <span class="mm3-bar"><i id="mm3FootBar"></i></span>
       <span class="mm3-n" id="mm3FootTxt"></span>
       <div class="mm3-fact">
-        <button class="mm3-btn" onclick="fixAllEnv()">补齐环境</button>
-        <button class="mm3-btn steel" id="mdlDlBtn" onclick="downloadSelectedBundle()">下载所选用途</button>
+        <button class="mm3-btn" data-i18n="check.fix_env" onclick="fixAllEnv()">补齐环境</button>
+        <button class="mm3-btn steel" id="mdlDlBtn" data-i18n="check.dl_use" onclick="downloadSelectedBundle()">下载所选用途</button>
       </div>
     </div>
   </div>
@@ -6099,8 +6099,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="modal" style="max-width: 660px;">
     <div class="modal-h">
       <div>
-        <div id="preTitleBox" style="font-size: 15.5px; font-weight: 700;">开跑前核对</div>
-        <div id="preSubBox" class="sub">已按显存余量、帧数合法性与权重完整性逐项核对</div>
+        <div id="preTitleBox" style="font-size: 15.5px; font-weight: 700;" data-i18n="check.pre_title">开跑前核对</div>
+        <div id="preSubBox" class="sub" data-i18n="check.pre_sub">已按显存余量、帧数合法性与权重完整性逐项核对</div>
       </div>
       <button class="btn btn-sm" onclick="closeModal('preModalBox')">关闭</button>
     </div>
@@ -6110,17 +6110,17 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <div id="preVramBar" class="oom-bar"><span id="preVramTxt"></span></div>
     </div>
     <div class="modal-f">
-      <button class="btn" onclick="closeModal('preModalBox')">返回修改</button>
+      <button class="btn" data-i18n="check.back" onclick="closeModal('preModalBox')">返回修改</button>
       <div style="display: flex; gap: 8px; align-items: center;">
         <button
     id="preBtnFixAllBtn"
     class="btn btn-blue hidden"
-    onclick="preflightFixAll()">按建议改一遍</button>
+    onclick="preflightFixAll()" data-i18n="check.fix_suggested">按建议改一遍</button>
         <button
     id="preBtnProceedBtn"
     class="btn hidden"
     style="background: var(--blue); color: var(--surface); border: none; padding: 8px 18px;"
-    onclick="confirmPreflightRun()">忽略提示，照常开跑</button>
+    onclick="confirmPreflightRun()" data-i18n="check.run_anyway">忽略提示，照常开跑</button>
       </div>
     </div>
   </div>
@@ -7177,6 +7177,89 @@ const I18N = {
     'pf.layer.weights': '权重',
     'pf.layer.params': '参数',
     'pf.layer.swap': '替换',
+    'check.verdict': '装配结论',
+    'check.rescan': '重新扫描',
+    'check.gpu': '显卡',
+    'check.engine': '引擎',
+    'check.libs': '运行库',
+    'check.models_dir': '权重目录',
+    'check.ph_dir': '例如 D:\\Tela_Models 或已有的 models 目录',
+    'check.browse': '浏览',
+    'check.link_scan': '关联并扫描',
+    'check.fix_libs': '补齐运行库',
+    'check.select_all': '全选',
+    'check.select_all_tt': '把所有功能包都勾上',
+    'check.th_use': '用途 · 需要哪几件',
+    'check.th_state': '状态',
+    'check.th_missing': '待下',
+    'check.tool_quant': '本机压制',
+    'check.tool_quant_note': '把已有的 INT8 底座就地转成 INT4 / NVFP4，省一次下载',
+    'check.opt_int4': 'INT4 · 通用',
+    'check.opt_nvfp4': 'NVFP4 · 50 系',
+    'check.run_quant': '开始压制',
+    'check.tool_refmod': 'RefMod 潜空间模块',
+    'check.tool_refmod_note': '把参考素材预编译成 .safetensors，用时装 --refmod；默认流程不接',
+    'check.pick_items': '挑选素材',
+    'check.clear_items': '清空素材',
+    'check.none_selected': '未选择',
+    'check.build_refmod': '编译 RefMod',
+    'check.reload_refmod': '刷新已编译',
+    'check.prog_title': '下载进度',
+    'check.cancel': '取消',
+    'check.installed': '已装',
+    'check.fix_env': '补齐环境',
+    'check.dl_use': '下载所选用途',
+    'check.pre_title': '开跑前核对',
+    'check.pre_sub': '已按显存余量、帧数合法性与权重完整性逐项核对',
+    'check.back': '返回修改',
+    'check.fix_suggested': '按建议改一遍',
+    'check.run_anyway': '忽略提示，照常开跑',
+    'check.no_gpu': '未检测到',
+    'check.no_engine': '未识别',
+    'check.not_registered': '未登记',
+    'check.ready': '就绪',
+    'check.not_scanned': '还没扫描过',
+    'check.no_weights': '还没有登记权重：先在下面填目录',
+    'check.no_use': '还没有选用途：点左侧方块挑要跑的用途',
+    'check.all_present': '所选用途齐备，可以直接开跑',
+    'check.need_dir_first': '还没有可选用途：先在上面填权重目录，再点「关联并扫描」。',
+    'check.f_col': '文件',
+    'check.f_prec': '精度',
+    'check.f_size': '体积',
+    'check.f_state': '状态',
+    'check.dl': '下载',
+    'check.no_source': '无源',
+    'check.no_file_group': '这一组还没有登记文件',
+    'check.pick_on': '已选入下载计划，点一下移出',
+    'check.pick_off': '点一下加入下载计划',
+    'check.all_ok': '齐',
+    'check.collapse': '收起',
+    'check.expand': '展开',
+    'check.sum_all_ok': '所选用途已齐，无需下载',
+    'check.incompat': '与当前显卡不兼容',
+    'check.tight_title': '目录表待核对',
+    'check.missing_prefix': '缺 ',
+    'check.fix_lib_hint': '点下面「补齐环境」',
+    'check.pickle_join': '、',
+    'check.pin_label': '档位 ',
+    'check.pin_installed_a': ' · 已装 ',
+    'check.pin_installed_b': ' 个权重',
+    'check.pin_extras': ' · 表外文件 ',
+    'check.pin_extras_end': ' 个',
+    'check.table_installed_end': ' 项',
+    'check.lib_missing_prefix': '运行库缺：',
+    'check.file_count_end': ' 件',
+    'check.extras_end': ' 个表外文件，不参与用途计算',
+    'check.phys_mem': '物理内存 ',
+    'check.commit': ' / 总提交 ',
+    'check.gpu_in_use': ' · 用 #',
+    'check.cat_and': '、',
+    'check.deselect_all': '全不选',
+    'check.select_all_again_tt': '再点一次只留第一个功能包',
+    'check.no_use_tt': '还没有可选用途',
+    'check.tstate_ondemand': '按需',
+    'check.tstate_optional': '可选',
+    'check.sum_none': '未选用途：勾选要跑的用途后再下载',
 },
 
 
@@ -7668,6 +7751,89 @@ const I18N = {
     'pf.layer.weights': 'Weights',
     'pf.layer.params': 'Params',
     'pf.layer.swap': 'Swap',
+    'check.verdict': 'Verdict',
+    'check.rescan': 'Rescan',
+    'check.gpu': 'GPU',
+    'check.engine': 'Engine',
+    'check.libs': 'Libraries',
+    'check.models_dir': 'Weights folder',
+    'check.ph_dir': 'e.g. D:\\Tela_Models or an existing models folder',
+    'check.browse': 'Browse',
+    'check.link_scan': 'Link & scan',
+    'check.fix_libs': 'Fix libraries',
+    'check.select_all': 'Select all',
+    'check.select_all_tt': 'Tick every feature pack',
+    'check.th_use': 'Purpose · what it needs',
+    'check.th_state': 'State',
+    'check.th_missing': 'To fetch',
+    'check.tool_quant': 'Local quantize',
+    'check.tool_quant_note': 'Convert an existing INT8 base to INT4 / NVFP4 in place and skip one download',
+    'check.opt_int4': 'INT4 · universal',
+    'check.opt_nvfp4': 'NVFP4 · 50-series',
+    'check.run_quant': 'Start quantizing',
+    'check.tool_refmod': 'RefMod latent module',
+    'check.tool_refmod_note': 'Precompile reference material into .safetensors and pass --refmod at render time; the default flow leaves it off',
+    'check.pick_items': 'Pick material',
+    'check.clear_items': 'Clear material',
+    'check.none_selected': 'Nothing selected',
+    'check.build_refmod': 'Compile RefMod',
+    'check.reload_refmod': 'Reload compiled',
+    'check.prog_title': 'Download progress',
+    'check.cancel': 'Cancel',
+    'check.installed': 'Installed',
+    'check.fix_env': 'Fix environment',
+    'check.dl_use': 'Download selected',
+    'check.pre_title': 'Pre-run check',
+    'check.pre_sub': 'Checked item by item: VRAM headroom, frame validity, weight integrity',
+    'check.back': 'Back to edit',
+    'check.fix_suggested': 'Fix as suggested',
+    'check.run_anyway': 'Ignore and run anyway',
+    'check.no_gpu': 'Not detected',
+    'check.no_engine': 'Not recognised',
+    'check.not_registered': 'Not registered',
+    'check.ready': 'Ready',
+    'check.not_scanned': 'Not scanned yet',
+    'check.no_weights': 'No weights registered yet: fill the folder below first',
+    'check.no_use': 'No purpose selected yet: tick the ones you need on the left',
+    'check.all_present': 'Every selected purpose is complete; ready to run',
+    'check.need_dir_first': 'No purposes available yet: fill the weights folder above, then hit Link & scan.',
+    'check.f_col': 'File',
+    'check.f_prec': 'Precision',
+    'check.f_size': 'Size',
+    'check.f_state': 'State',
+    'check.dl': 'Download',
+    'check.no_source': 'No source',
+    'check.no_file_group': 'No files registered for this group yet',
+    'check.pick_on': 'In the download plan; click to remove',
+    'check.pick_off': 'Click to add to the download plan',
+    'check.all_ok': 'Complete',
+    'check.collapse': 'Collapse',
+    'check.expand': 'Expand',
+    'check.sum_all_ok': 'Every selected purpose is complete; nothing to download',
+    'check.incompat': 'Not compatible with the current GPU',
+    'check.tight_title': 'Folder list needs a check',
+    'check.missing_prefix': 'Missing ',
+    'check.fix_lib_hint': 'Use "Fix environment" below',
+    'check.pickle_join': ', ',
+    'check.pin_label': 'Tier ',
+    'check.pin_installed_a': ' · ',
+    'check.pin_installed_b': ' weights installed',
+    'check.pin_extras': ' · ',
+    'check.pin_extras_end': ' files outside the table',
+    'check.table_installed_end': ' installed',
+    'check.lib_missing_prefix': 'Runtime missing: ',
+    'check.file_count_end': ' files',
+    'check.extras_end': ' more files outside the table, not counted for purposes',
+    'check.phys_mem': 'RAM ',
+    'check.commit': ' / commit ',
+    'check.gpu_in_use': ' · using #',
+    'check.cat_and': ', ',
+    'check.deselect_all': 'Clear all',
+    'check.select_all_again_tt': 'Click again to keep only the first pack',
+    'check.no_use_tt': 'No purposes available yet',
+    'check.tstate_ondemand': 'On demand',
+    'check.tstate_optional': 'Optional',
+    'check.sum_none': 'No purpose selected: tick what you need first',
 },
 
 
@@ -14364,48 +14530,58 @@ function mmPaintHardware(f) {
   const doc = f.doc || {}, env = f.env || {}, mem = env.memory || {};
   const gpu = document.getElementById('mm3GpuVal');
   if (gpu) {
-    gpu.innerHTML = esc(doc.gpu_name || '未检测到')
+    gpu.innerHTML = esc(doc.gpu_name || T('check.no_gpu', '未检测到'))
       + `<em>${Number(doc.vram_total_gb) || 0}G · sm_${esc(String(doc.gpu_cc || '?'))}`
-      + (f.gpus.length > 1 ? ` · 用 #${f.activeDev}` : '') + '</em>';
+      + (f.gpus.length > 1 ? (T('check.gpu_in_use', ' · 用 #') + f.activeDev) : '') + '</em>';
   }
   const eng = document.getElementById('mm3EngVal');
   if (eng) {
-    eng.innerHTML = esc(doc.tela_version ? 'tela ' + doc.tela_version : '未识别')
-      + `<em>CUDA ${esc(doc.cuda_runtime || '—')}<br>物理内存 ${Number(mem.phys_total_gb) || 0}G / 总提交 ${Number(mem.commit_total_gb) || 0}G</em>`;
+    eng.innerHTML = esc(doc.tela_version ? 'tela ' + doc.tela_version : T('check.no_engine', '未识别'))
+      + `<em>CUDA ${esc(doc.cuda_runtime || '—')}<br>${T('check.phys_mem', '物理内存 ')}${Number(mem.phys_total_gb) || 0}G${T('check.commit', ' / 总提交 ')}${Number(mem.commit_total_gb) || 0}G</em>`;
   }
   const short = [!env.cublas_ok ? 'cuBLAS' : '', !env.ffmpeg_ok ? 'ffmpeg' : ''].filter(Boolean);
   const lib = document.getElementById('mm3LibVal');
   if (lib) {
-    lib.innerHTML = short.length ? `<span style="color: var(--ph-stop);">缺 ${esc(short.join('、'))}</span><em>点下面「补齐环境」</em>`
-      : '就绪' + '<em>cuBLAS · ffmpeg</em>';
+    lib.innerHTML = short.length
+      ? `<span style="color: var(--ph-stop);">${T('check.missing_prefix', '缺 ')}${esc(short.join(T('check.cat_and', '、')))}</span>`
+        + `<em>${T('check.fix_lib_hint', '点下面「补齐环境」')}</em>`
+      : T('check.ready', '就绪') + '<em>cuBLAS · ffmpeg</em>';
   }
   const dir = f.conf.models_dir || '';
   const dv = document.getElementById('mm3DirVal');
   if (dv) {
     const name = dir ? String(dir).split(/[\\\/]/).pop() : '';
-    dv.innerHTML = (name ? esc(name) : '未登记')
-      + `<em>${f.table.length ? `目录表 ${f.table.length} 项 · 已装 ${f.table.filter(r => r.installed).length} 项` : '还没扫描过'}</em>`;
+    dv.innerHTML = (name ? esc(name) : T('check.not_registered', '未登记'))
+      + `<em>${f.table.length
+        ? (uiLang === 'en'
+          ? f.table.length + ' entries in the folder list · ' + f.table.filter(r => r.installed).length + ' installed'
+          : '目录表 ' + f.table.length + ' 项 · 已装 ' + f.table.filter(r => r.installed).length + ' 项')
+        : T('check.not_scanned', '还没扫描过')}</em>`;
     dv.title = dir;
   }
   const warn = document.getElementById('mdlEnvWarnBox');
   if (warn) {
     warn.classList.toggle('hidden', short.length === 0);
     const txt = document.getElementById('mdlEnvWarnTxt');
-    if (txt && short.length) txt.textContent = `运行库缺：${short.join('、')}。`;
+    if (txt && short.length) txt.textContent = T('check.lib_missing_prefix', '运行库缺：') + short.join(T('check.cat_and', '、')) + (uiLang === 'en' ? '.' : '。');
   }
   const vt = document.getElementById('mm3VerdictTxt');
   const vn = document.getElementById('mm3VerdictNote');
   const v = mm3Verdict(f);
   if (vt) {
-    if (!f.table.length) vt.textContent = '还没有登记权重：先在下面填目录';
-    else if (!v.rows.length) vt.textContent = '还没有选用途：点左侧方块挑要跑的用途';
-    else if (!v.miss.length) vt.textContent = '所选用途齐备，可以直接开跑';
-    else vt.textContent = `缺 ${v.miss.length} 件 · 约 ${v.gb.toFixed(1)} GB`;
+    if (!f.table.length) vt.textContent = T('check.no_weights', '还没有登记权重：先在下面填目录');
+    else if (!v.rows.length) vt.textContent = T('check.no_use', '还没有选用途：点左侧方块挑要跑的用途');
+    else if (!v.miss.length) vt.textContent = T('check.all_present', '所选用途齐备，可以直接开跑');
+    else vt.textContent = uiLang === 'en'
+      ? v.miss.length + ' missing · about ' + v.gb.toFixed(1) + ' GB'
+      : '缺 ' + v.miss.length + ' 件 · 约 ' + v.gb.toFixed(1) + ' GB';
   }
   if (v && vn) {
     const label = (f.labels && f.labels[mgrPrec]) || String(mgrPrec).toUpperCase();
-    vn.textContent = `档位 ${label} · 已装 ${f.table.filter(r => r.installed).length} / ${f.table.length} 个权重`
-      + (f.extra.length ? ` · 表外文件 ${f.extra.length} 个` : '');
+    vn.textContent = T('check.pin_label', '档位 ') + label
+      + T('check.pin_installed_a', ' · 已装 ') + f.table.filter(r => r.installed).length + ' / ' + f.table.length
+      + T('check.pin_installed_b', ' 个权重')
+      + (f.extra.length ? T('check.pin_extras', ' · 表外文件 ') + f.extra.length + T('check.pin_extras_end', ' 个') : '');
   }
 }
 
@@ -14470,7 +14646,7 @@ function mmPaintPacks(f) {
   const box = document.getElementById('mm3Rows');
   if (!box) return;
   if (!f.packs.length) {
-    box.innerHTML = '<div class="mm3-empty">还没有可选用途：先在上面填权重目录，再点「关联并扫描」。</div>';
+    box.innerHTML = '<div class="mm3-empty">' + esc(T('check.need_dir_first', '还没有可选用途：先在上面填权重目录，再点「关联并扫描」。')) + '</div>';
     syncPkgAllBtn();
     return;
   }
@@ -14480,32 +14656,38 @@ function mmPaintPacks(f) {
     const open = mm3Open.has(p.id);
     let files = '';
     if (open) {
-      const head = '<div class="mm3-fhead"><span>文件</span><span>精度</span><span>体积</span><span>状态</span></div>';
+      const head = '<div class="mm3-fhead">'
+        + `<span>${T('check.f_col', '文件')}</span><span>${T('check.f_prec', '精度')}</span>`
+        + `<span>${T('check.f_size', '体积')}</span><span>${T('check.f_state', '状态')}</span></div>`;
       const body = st.rows.length ? st.rows.map(r => {
         const gb = Number(r.size_gb) || 0;
         const state = r.installed
-          ? '<span class="mm3-dot ok"></span>已装'
+          ? '<span class="mm3-dot ok"></span>' + esc(T('check.installed', '已装'))
           : (r.download_url
-            ? `<button class="mm3-fdl" onclick="downloadSingleModel('${escJson(r.id)}')">下载</button>`
-            : '<span class="mm3-dot none"></span>无源');
+            ? `<button class="mm3-fdl" onclick="downloadSingleModel('${escJson(r.id)}')">${esc(T('check.dl', '下载'))}</button>`
+            : '<span class="mm3-dot none"></span>' + esc(T('check.no_source', '无源')));
         return `<div class="mm3-frow">`
           + `<span class="mm3-fname" title="${esc(r.rel_path || r.target || r.name)}">${esc(r.name)}`
           + `<i>${esc(r.rel_path || r.target || '')}</i></span>`
           + `<span style="font-size: 11px; color: var(--ph-text-dim);" class="mono">${esc(String(r.precision || 'auto').toUpperCase())}</span>`
           + `<span style="font-size: 11.5px; color: var(--ph-text-mid);" class="mono">${gb > 0 ? gb.toFixed(2) + 'G' : '—'}</span>`
           + `<span class="mm3-fst">${state}</span></div>`;
-      }).join('') : '<div class="mm3-frow"><span class="mm3-fname">这一组还没有登记文件</span></div>';
+      }).join('') : '<div class="mm3-frow"><span class="mm3-fname">' + esc(T('check.no_file_group', '这一组还没有登记文件')) + '</span></div>';
       files = `<div class="mm3-files">${head}${body}</div>`;
     }
     return `<div class="mm3-row">`
       + `<div class="mm3-row-hd">`
-      + `<button class="mm3-sq ${on ? 'on' : ''}" title="${on ? '已选入下载计划，点一下移出' : '点一下加入下载计划'}" onclick="togglePkg('${p.id}')"></button>`
+      + `<button class="mm3-sq ${on ? 'on' : ''}" title="${on ? T('check.pick_on', '已选入下载计划，点一下移出') : T('check.pick_off', '点一下加入下载计划')}" onclick="togglePkg('${p.id}')"></button>`
       + `<div class="mm3-rname"><b>${esc(p.title)}</b><em>${esc(p.note || '')}`
-      + (st.total ? ` · ${st.total} 件` : '') + `</em></div>`
+      + (st.total ? ' · ' + st.total + T('check.file_count_end', ' 件') : '') + `</em></div>`
       + `<div class="mm3-rstat ${st.miss.length ? 'warn' : 'ok'}">`
-      + (st.total ? (st.miss.length ? `缺 ${st.miss.length} 件` : '齐') : '—') + `</div>`
+      + (st.total
+        ? (st.miss.length
+          ? (uiLang === 'en' ? st.miss.length + ' missing' : '缺 ' + st.miss.length + ' 件')
+          : T('check.all_ok', '齐'))
+        : '—') + `</div>`
       + `<div class="mm3-rgb">${st.gb > 0 ? '+' + st.gb.toFixed(1) + 'G' : '—'}</div>`
-      + `<button class="mm3-exp" onclick="mm3ToggleRow('${p.id}')">${open ? '收起' : '展开'}</button>`
+      + `<button class="mm3-exp" onclick="mm3ToggleRow('${p.id}')">${open ? T('check.collapse', '收起') : T('check.expand', '展开')}</button>`
       + `</div>${files}</div>`;
   }).join('');
   syncPkgAllBtn();
@@ -14524,7 +14706,11 @@ function mmPaintDetail(f) {
         + `<span class="mono" style="font-size: 11.5px; color: var(--ph-text-mid);">${(Number(r.size_gb) || 0).toFixed(2)}G</span>`
         + `<span class="mm3-fst"><span class="mm3-dot ok"></span>已装</span></div>`).join('') : '';
       box.innerHTML = `<button class="mm3-exp" style="text-align: left;" onclick="mm3ToggleRow('__extra')">`
-        + `${open ? '收起' : '展开'}：本机另有 ${f.extra.length} 个表外文件，不参与用途计算</button>`
+        + (open ? T('check.collapse', '收起') : T('check.expand', '展开'))
+        + (uiLang === 'en'
+          ? ': ' + f.extra.length + ' more files outside the table, not counted for purposes'
+          : '：本机另有 ' + f.extra.length + ' 个表外文件，不参与用途计算')
+        + '</button>'
         + rows;
     }
   }
@@ -14533,7 +14719,7 @@ function mmPaintDetail(f) {
     const bad = (f.rows || []).filter(r => r.incompatible || r.incompat_note);
     inc.classList.toggle('hidden', !bad.length);
     inc.innerHTML = bad.length
-      ? bad.map(r => `<div>· ${esc(r.name)}：${esc(r.incompat_note || '与当前显卡不兼容')}</div>`).join('')
+      ? bad.map(r => `<div>· ${esc(r.name)}${uiLang === 'en' ? ': ' : '：'}${esc(r.incompat_note || T('check.incompat', '与当前显卡不兼容'))}</div>`).join('')
       : '';
   }
 }
@@ -14561,9 +14747,13 @@ function mmPaintSummary(f) {
   if (bar) bar.style.width = (f.table.length ? (inst / f.table.length * 100) : 0).toFixed(1) + '%';
   const txt = document.getElementById('mm3FootTxt');
   if (txt) {
-    txt.textContent = todo.length
-      ? `所选用途待下 ${todo.length} 件 · ${gb.toFixed(1)} GB`
-      : '所选用途已齐，无需下载';
+    txt.textContent = !want.size
+      ? T('check.sum_none', '未选用途：勾选要跑的用途后再下载')
+      : (todo.length
+        ? (uiLang === 'en'
+          ? todo.length + ' files to fetch · ' + gb.toFixed(1) + ' GB'
+          : '所选用途待下 ' + todo.length + ' 件 · ' + gb.toFixed(1) + ' GB')
+        : T('check.sum_all_ok', '所选用途已齐，无需下载'));
   }
   const btn = document.getElementById('mdlDlBtn');
   if (btn) btn.disabled = todo.length === 0;
@@ -14755,10 +14945,10 @@ function syncPkgAllBtn() {
   const set = (m.catalog_packages_by_prec || {})[mgrPrec] || null;
   const all = (set ? (set.packages || []) : (m.catalog_packages || [])).map(p => p.id);
   const alreadyAll = all.length > 0 && all.every(id => mgrPkgs.has(id));
-  btn.textContent = alreadyAll ? '全不选' : '全选';
+  btn.textContent = alreadyAll ? T('check.deselect_all', '全不选') : T('check.select_all', '全选');
   btn.title = all.length
-    ? (alreadyAll ? '再点一次只留第一个功能包' : '把所有功能包都勾上')
-    : '还没有可选用途';
+    ? (alreadyAll ? T('check.select_all_again_tt', '再点一次只留第一个功能包') : T('check.select_all_tt', '把所有功能包都勾上'))
+    : T('check.no_use_tt', '还没有可选用途');
   btn.disabled = !all.length;
 }
 
@@ -15724,8 +15914,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.42"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.42" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.43"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.43" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
