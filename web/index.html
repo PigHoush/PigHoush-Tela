@@ -3789,7 +3789,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <!-- 正向提示词 -->
           <div>
             <div class="lbl">
-              <span class="sv-title-row"><span data-i18n="fld.prompt">正向提示词</span><button class="btn btn-sm" type="button" onclick="insertCutSymbol()" title="插入 || 分窗符：只在需要分段接力时用；不加 || 默认整段一次生成" data-i18n-tt="tip.insert_cut">+ ||</button><button class="btn btn-sm" type="button" onclick="fillVidTemplate()" title="填入官方三段式骨架，按镜头替换内容" data-i18n-tt="tip.fill_template" data-i18n="fld.structure_tpl">结构模板</button><button class="btn btn-sm" type="button" onclick="splitPromptByWindows(this)" title="按当前时长和单窗帧数算出要拆几窗，把一段总提示词拆成 窗1 || 窗2 || …（配了大模型就让模型逐窗改写，没配就原样按窗复制）" data-i18n-tt="tip.split_prompt" data-i18n="fld.per_window_tokenize">按窗拆词</button></span>
+              <span class="sv-title-row"><span data-i18n="fld.prompt">正向提示词</span><button class="btn btn-sm" type="button" onmousedown="event.preventDefault()" onclick="insertCutSymbol()" title="在光标处插入 || 分窗符：只在需要分段接力时用；不加 || 默认整段一次生成" data-i18n-tt="tip.insert_cut">+ ||</button><button class="btn btn-sm" type="button" onclick="fillVidTemplate()" title="填入官方三段式骨架，按镜头替换内容" data-i18n-tt="tip.fill_template" data-i18n="fld.structure_tpl">结构模板</button><button class="btn btn-sm" type="button" onclick="splitPromptByWindows(this)" title="按当前时长和单窗帧数算出要拆几窗，把一段总提示词拆成 窗1 || 窗2 || …（配了大模型就让模型逐窗改写，没配就原样按窗复制）" data-i18n-tt="tip.split_prompt" data-i18n="fld.per_window_tokenize">按窗拆词</button></span>
               <label class="sv-chk"><input type="checkbox" id="vidKeepRawInp" checked /> <span data-i18n="st.keep_script">保持原剧本（不自动拼接英文前置词）</span></label>
             </div>
             <textarea
@@ -7778,7 +7778,7 @@ const I18N = {
     'tip.submode_standard': '纯文生，或者挂一张参考图（不挂就是纯文生）',
     'tip.submode_inpaint': '局部重绘：底片（视频 / 帧序列 latent）+ 遮罩，只重绘遮罩里的区域',
     'tip.submode_shots': '故事板连拍：每镜独立提示词 / 时长 / 种子，可链式接下一镜',
-    'tip.insert_cut': '插入 || 分窗符：只在需要分段接力时用；不加 || 默认整段一次生成',
+    'tip.insert_cut': '在光标处插入 || 分窗符：只在需要分段接力时用；不加 || 默认整段一次生成',
     'tip.fill_template': '填入官方三段式骨架，按镜头替换内容',
     'tip.split_prompt': '按当前时长和单窗帧数算出要拆几窗，把一段总提示词拆成 窗1 || 窗2 || …（配了大模型就让模型逐窗改写，没配就原样按窗复制）',
     'tip.cli_prev': '后端即时编译的参数段；提示词走临时文件，不会出现在命令行里',
@@ -8977,7 +8977,7 @@ const I18N = {
     'tip.submode_standard': 'Text only, or attach one reference image (no image means pure text to video)',
     'tip.submode_inpaint': 'Inpaint: a base clip (video / frame-sequence latent) plus a mask; only the masked area is repainted',
     'tip.submode_shots': 'Storyboard: every shot gets its own prompt / duration / seed and can chain into the next shot',
-    'tip.insert_cut': 'Insert the || window separator: only needed for segment relay; without || the clip is generated in one pass',
+    'tip.insert_cut': 'Insert the || window separator at the cursor: only needed for segment relay; without || the clip is generated in one pass',
     'tip.fill_template': 'Fill in the official three-part skeleton and replace the content shot by shot',
     'tip.split_prompt': 'Work out how many windows the current duration and window size need, and split one long prompt into win1 || win2 || … (with an LLM configured it rewrites each window, otherwise it copies verbatim)',
     'tip.cli_prev': 'Parameters compiled on the fly by the backend; the prompt goes through a temp file and never appears on the command line',
@@ -13433,7 +13433,27 @@ async function aiImagePrompt(btn) {
 }
 
 function insertCutSymbol() {
-  syncVidField('prompt', (state.video.prompt ? state.video.prompt.trimEnd() + '\n|| ' : '第一段画面...\n|| 第二段画面...'));
+  const el = document.getElementById('vidPromptInp');
+  if (!el) return;
+  const cur = el.value || '';
+  if (!cur) {
+    const sample = '第一段画面...\n||\n第二段画面...';
+    syncVidField('prompt', sample);
+    el.focus();
+    const pos = sample.indexOf('第二段画面');
+    el.setSelectionRange(pos, pos);
+    return;
+  }
+  const start = typeof el.selectionStart === 'number' ? el.selectionStart : cur.length;
+  const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : start;
+  const sep = '\n||\n';
+  const scrollTop = el.scrollTop;
+  const next = cur.slice(0, start) + sep + cur.slice(end);
+  syncVidField('prompt', next);
+  el.focus();
+  const pos = start + sep.length;
+  el.setSelectionRange(pos, pos);
+  el.scrollTop = scrollTop;
 }
 function fillVidTemplate() {
   syncVidField('prompt', 'integrated_multimodal_description:\n[Shot 1] Medium cinematic tracking shot, ...\n\noverall_soundscape:\nNatural ambient environment sounds and crisp physical foley.\n\nnon_diegetic_music:\nN/A');
