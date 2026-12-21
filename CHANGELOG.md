@@ -14,6 +14,23 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.63
+
+- **现象**（issue #17，peng9725 报的）：正向提示词里点「+ ||」，分隔符永远追加到末尾，光标停在中间也不动；连点两次底部会叠出两个 `||`。他自己提了 PR #18 修这个。
+- **根因**（三处叠一起）：
+  1. `insertCutSymbol()` 直接 `state.video.prompt.trimEnd() + '\n|| '`，从不读 `selectionStart/selectionEnd`；
+  2. 按钮只有 `onclick`，没有 `onmousedown="event.preventDefault()"`——点下去的瞬间焦点从 textarea 跑到按钮，选区当场丢；
+  3. `syncMirror()` 里 `el.value = val`，写回时把光标重置到末尾。
+  另外他顺手指出：原来插的是 `'\n|| '`（`||` 后直接接正文），与手册第 252 行「`||` 独占一行，前后留空行」相反；0.4.36 及更早只认两侧带空格的 ` || `，独占行会被静默跳过，所以这个写法本来就是坑。
+- **改法**：合并 PR #18（`afc2646` + `8475273`，merge commit `57efb3f`，保留他的署名为贡献值）：
+  1. 按钮加 `onmousedown="event.preventDefault()"`；
+  2. `insertCutSymbol()` 读选区插入 `'\n||\n'`，`focus()` 后 `setSelectionRange(start+len, ...)`，并恢复 `scrollTop`；空提示词时插示例骨架并把光标放到第二段开头；
+  3. 新增 `tests/unit/test_prompt_cut_symbol.py` 3 条（正则核 `web/index.html` 的按钮属性与函数体内四件事）。
+  我们补的一处（他版本里示例文本是硬编码中文，英文界面也显示中文）：空态示例走 `T('prompt.cut_sample', …)`，中英两份 key 都加。
+- **验证**：本地全量 542 条全绿（他分支 worktree 里跑一遍 + 合并后主干再跑一遍）；他 PR 的四项 CI（3.11 / 3.12 / 3.13 / DCO）全绿，`mergeable: clean`。未验证：浏览器里真点一遍（合并时显卡被占用，没抢桌面；等空下来补截图）。
+- **回滚**：`git revert 57efb3f`（merge commit），或按 `_backup` 惯例单独回退 `web/index.html` 与新增测试。
+- **评审结论**：可合。两个小瑕疵留档——①他的测试用正则锚定 JS 字面量，以后动这个函数要连带改测试；②在 worktree 里跑测试必须 `cd` 进 worktree，否则 `test_version` 的根目录检测指回主仓会假红三条。
+
 ## 0.15.62
 
 - **现象**：issue #16 那条 49 秒提示词里，第 1 段 3096 字塞了两个 `Hard cut`（等于三个镜头）、`||` 落在引号里、还引用了不存在的 `<Audio 1/2>`。分窗修好之后，这一拍内部照样是两三个构图在打——叠影的另一半在提示词里，不在参数里。
