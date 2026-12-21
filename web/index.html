@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.44" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.44" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.45" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.45" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.44</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.45</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -6154,7 +6154,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <input
     id="setComfyFallbackInp"
     type="text"
-    placeholder="如 E:\ComfyUI\models; D:\ComfyUI\models"/>
+    placeholder="如 E:\ComfyUI\models; D:\ComfyUI\models" data-i18n-ph="set.comfy_fallback_ph"/>
         <div class="sub note-lh">只做只读回退：不搬文件、不建硬链接、不写别人的目录；主目录缺的模型由引擎从这里兜底（取第一个存在的目录）。想把 ComfyUI 的模型并进主目录，走「模型管理 → 关联并扫描目录」，那条只登记目录、不搬文件。</div>
       </div>
       <div>
@@ -6178,7 +6178,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           <span class="sub" data-i18n="settings.vram_policy">预算倾向</span>
           <div class="vbud-segs" id="vbudPolicySegs"></div>
           <!-- 真正的取值仍在这颗隐藏 select 上，按钮只做显示层 -->
-          <select id="setVramPolicySel"></select>
+          <select id="setVramPolicySel" class="hidden" aria-hidden="true" tabindex="-1"></select>
         </div>
 
         <div class="vbud-bar">
@@ -6186,9 +6186,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         </div>
 
         <div class="vbud-legend">
-          <span><i class="d1"></i>桌面占用 <span class="mono" id="vbudDeskVal">--</span></span>
-          <span><i class="d2"></i>安全缓冲 <span class="mono" id="vbudBufVal">--</span></span>
-          <span><i class="d3"></i>引擎可用 <span class="mono" id="vbudUseVal">--</span></span>
+          <span><i class="d1"></i><span data-i18n="set.vbud_desk">桌面占用</span> <span class="mono" id="vbudDeskVal">--</span></span>
+          <span><i class="d2"></i><span data-i18n="set.vbud_buf">安全缓冲</span> <span class="mono" id="vbudBufVal">--</span></span>
+          <span><i class="d3"></i><span data-i18n="set.vbud_use">引擎可用</span> <span class="mono" id="vbudUseVal">--</span></span>
           <b class="mono" id="vbudTotalVal">总 -- GB</b>
         </div>
 
@@ -6234,7 +6234,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="grow"
     type="text"
     id="setSpillDirInp"
-    placeholder="留空 = 引擎默认"/>
+    placeholder="留空 = 引擎默认" data-i18n-ph="set.spill_ph"/>
             <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFolder('setSpillDirInp')">浏览</button>
           </div>
         </div>
@@ -6303,7 +6303,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="grow"
     type="text"
     id="cfgPlatoKey"
-    placeholder="留空 = 不传"/>
+    placeholder="留空 = 不传" data-i18n-ph="set.plato_ph"/>
             <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFileInto('cfgPlatoKey')">浏览</button>
           </div>
           <div class="sub note-lh">引擎的可选键文件，只有需要时填；填错会直接报错，不确定就留空。</div>
@@ -6315,7 +6315,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="grow"
     type="text"
     id="cfgHessians"
-    placeholder="留空 = 不捕获（调试用）"/>
+    placeholder="留空 = 不捕获（调试用）" data-i18n-ph="set.hessians_ph"/>
             <button class="btn btn-sm" data-i18n="btn.browse" onclick="browseFolder('cfgHessians')">浏览</button>
           </div>
           <div class="sub note-lh">只给量化校准用，平时留空；开着会明显拖慢并写一堆文件。</div>
@@ -6348,7 +6348,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     step="1"
     placeholder="GB"
     style="width:78px;"
-    title="仅在自定义时生效，≥4GB 才注入"/>
+    title="仅在自定义时生效，≥4GB 才注入" data-i18n-tt="set.ram_custom_tt"/>
           </div>
           <div class="sub note-lh">自定义 ≥4GB 才会发 <code class="mono">--ram-budget Ngb</code>；内存撞墙时压到 48~64GB 最稳。</div>
         </div>
@@ -7277,6 +7277,22 @@ const I18N = {
     'env.fix_none_auto': '没有能自动修的，',
     'env.fix_manual': ' 项要手动处理',
     'env.fix_all_ok': '运行库已经齐了，不用修',
+    'set.comfy_fallback_ph': '如 E:\\ComfyUI\\models; D:\\ComfyUI\\models',
+    'set.vbud_desk': '桌面占用',
+    'set.vbud_buf': '安全缓冲',
+    'set.vbud_use': '引擎可用',
+    'set.policy_auto': '自动',
+    'set.policy_speed': '极速',
+    'set.policy_quality': '画质',
+    'set.policy_low_vram': '省显存',
+    'set.mark_low': '多留余量',
+    'set.mark_rec': '常规',
+    'set.mark_high': '少留余量',
+    'set.card_unknown': '未识别到显卡',
+    'set.spill_ph': '留空 = 引擎默认',
+    'set.plato_ph': '留空 = 不传',
+    'set.hessians_ph': '留空 = 不捕获（调试用）',
+    'set.ram_custom_tt': '仅在自定义时生效，≥4GB 才注入',
 },
 
 
@@ -7868,6 +7884,22 @@ const I18N = {
     'env.fix_none_auto': 'Nothing could be auto-fixed; ',
     'env.fix_manual': ' items need manual work',
     'env.fix_all_ok': 'The runtime is already complete',
+    'set.comfy_fallback_ph': 'e.g. E:\\ComfyUI\\models; D:\\ComfyUI\\models',
+    'set.vbud_desk': 'Desktop in use',
+    'set.vbud_buf': 'Safety buffer',
+    'set.vbud_use': 'Engine can use',
+    'set.policy_auto': 'Auto',
+    'set.policy_speed': 'Speed',
+    'set.policy_quality': 'Quality',
+    'set.policy_low_vram': 'Low VRAM',
+    'set.mark_low': 'Leave headroom',
+    'set.mark_rec': 'Balanced',
+    'set.mark_high': 'Tight',
+    'set.card_unknown': 'No GPU detected',
+    'set.spill_ph': 'Blank = engine default',
+    'set.plato_ph': 'Blank = not passed',
+    'set.hessians_ph': 'Blank = no capture (debug)',
+    'set.ram_custom_tt': 'Only applies in custom mode; needs 4GB or more',
 },
 
 
@@ -15236,6 +15268,7 @@ let cfgVramBudgetMode = 'recommended';
    不再摆四张并列档位卡；三档只留成可点的参考刻度，滑杆才是日常入口。 */
 const VRAM_BUDGET_MODES = ['low', 'recommended', 'high', 'custom'];
 const VRAM_POLICY_LABELS = { auto: '自动', speed: '极速', quality: '画质', low_vram: '省显存' };
+const VRAM_POLICY_KEYS = { auto: 'set.policy_auto', speed: 'set.policy_speed', quality: 'set.policy_quality', low_vram: 'set.policy_low_vram' };
 let __vramGauge = { vp: {}, cfg: {}, total: 0, occ: 0 };
 
 function vramGaugeGB(v) { return Number(v) > 0 ? Number(v).toFixed(1) : '--'; }
@@ -15270,7 +15303,9 @@ function paintVramGauge(vp, cfg, totalGb) {
   setTxt('vbudDeskVal', total ? vramGaugeGB(occ) : '--');
   setTxt('vbudBufVal', total ? vramGaugeGB(buf) : '--');
   setTxt('vbudUseVal', total ? vramGaugeGB(budget) : '--');
-  setTxt('vbudTotalVal', total ? `总 ${vramGaugeGB(total)} GB` : '总 -- GB');
+  setTxt('vbudTotalVal', total
+    ? (uiLang === 'en' ? `Total ${vramGaugeGB(total)} GB` : `总 ${vramGaugeGB(total)} GB`)
+    : (uiLang === 'en' ? 'Total -- GB' : '总 -- GB'));
 
   /* 堆叠条：桌面占用 / 安全缓冲 / 引擎可用，按占比铺 */
   const pct = (v) => (total > 0 ? Math.max(0, Math.min(100, v / total * 100)) : 0);
@@ -15294,15 +15329,15 @@ function paintVramGauge(vp, cfg, totalGb) {
   setTxt('vbudBufRangeTxt', total ? `${vramGaugeGB(buf)} GB` : '--');
 
   /* 三颗参考刻度可点：点回该档，模式跟着回到 low / recommended / high */
-  const mark = (id, mode, name) => {
+  const mark = (id, mode, key, name) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.textContent = `${name} ${vramGaugeGB(vramTierGb(vp, mode))}`;
+    el.textContent = `${T(key, name)} ${vramGaugeGB(vramTierGb(vp, mode))}`;
     el.classList.toggle('cur', cfgVramBudgetMode === mode);
   };
-  mark('vbudMarkLow', 'low', '多留余量');
-  mark('vbudMarkRec', 'recommended', '常规');
-  mark('vbudMarkHigh', 'high', '少留余量');
+  mark('vbudMarkLow', 'low', 'set.mark_low', '多留余量');
+  mark('vbudMarkRec', 'recommended', 'set.mark_rec', '常规');
+  mark('vbudMarkHigh', 'high', 'set.mark_high', '少留余量');
 }
 
 /* 拖安全缓冲 → 反算自定预算（预算 = 总显存 − 桌面占用 − 缓冲） */
@@ -15334,7 +15369,7 @@ function renderVramPolicySegs() {
   if (!sel || !box) return;
   box.innerHTML = VRAM_POLICIES.map(([v]) =>
     `<button type="button" class="vbud-seg${(sel.value || 'auto') === v ? ' on' : ''}" ` +
-    `onclick="pickVramPolicy('${v}')">${VRAM_POLICY_LABELS[v] || v}</button>`).join('');
+    `onclick="pickVramPolicy('${v}')">${T(VRAM_POLICY_KEYS[v], VRAM_POLICY_LABELS[v] || v)}</button>`).join('');
 }
 
 function pickVramPolicy(v) {
@@ -15365,7 +15400,9 @@ function paintCudaVisibility(gpus, cudaVis) {
   if (!el) return;
   el.textContent = cudaVis
     ? `CUDA_VISIBLE_DEVICES=${cudaVis}`
-    : (gpus.length > 1 ? `共检测到 ${gpus.length} 张显卡` : '');
+    : (gpus.length > 1
+      ? (uiLang === 'en' ? `${gpus.length} GPUs detected` : `共检测到 ${gpus.length} 张显卡`)
+      : '');
 }
 
 // 显存卡标题：多卡才带 GPU 编号，没读到总量就当没卡
@@ -15373,11 +15410,12 @@ function paintVramCardInfo(gpus, activeDev, doc, totalGb, freeGb) {
   const el = document.getElementById('setVramCardInfoTxt');
   if (!el) return;
   if (!totalGb) {
-    el.textContent = '未识别到显卡';
+    el.textContent = T('set.card_unknown', '未识别到显卡');
     return;
   }
   const devPrefix = gpus.length > 1 ? `GPU #${activeDev} · ` : '';
-  el.textContent = `${devPrefix}${doc.gpu_name || 'GPU'} · ${totalGb}G（空闲 ~${freeGb}G）`;
+  el.textContent = `${devPrefix}${doc.gpu_name || 'GPU'} · ${totalGb}G`
+    + (uiLang === 'en' ? ` (free ~${freeGb}G)` : `（空闲 ~${freeGb}G）`);
 }
 
 // 显卡被占用的提醒：占用不足 1G 不算占用，免得把驱动自身显存也说成在跑片
@@ -15386,7 +15424,13 @@ function paintVramBusyNote(vp) {
   if (!el) return;
   const occupied = Number(vp.occupied_gb || 0);
   if (vp.busy && occupied >= 1) {
-    el.textContent = `注意：这张卡现在已被占用 ${occupied} GB（多半是在跑片或别的计算），三档是按剩余 ${vp.vram_free_gb || 0} GB 如实算的，所以都压到了下限附近；等它跑完再打开这里看，数字才代表这台机器的常态。`;
+    el.textContent = uiLang === 'en'
+      ? `Heads-up: this card already has ${occupied} GB in use (likely rendering or another job). `
+        + `The tiers are computed from only ${vp.vram_free_gb || 0} GB free, so they all sit near the floor; `
+        + `reopen this after it finishes and the numbers will reflect the machine at rest.`
+      : `注意：这张卡现在已被占用 ${occupied} GB（多半是在跑片或别的计算），`
+        + `三档是按剩余 ${vp.vram_free_gb || 0} GB 如实算的，所以都压到了下限附近；`
+        + `等它跑完再打开这里看，数字才代表这台机器的常态。`;
     el.classList.remove('hidden');
   } else {
     el.textContent = '';
@@ -15399,7 +15443,9 @@ function paintVramTiers(vp, cfg) {
   const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   const minG = vp.min_custom_gb || 4.0;
   const maxG = vp.max_custom_gb || 30.5;
-  setTxt('setVramCustomRangeTxt', `允许范围：${minG} ~ ${maxG} GB`);
+  setTxt('setVramCustomRangeTxt', uiLang === 'en'
+    ? `Allowed range: ${minG} ~ ${maxG} GB`
+    : `允许范围：${minG} ~ ${maxG} GB`);
   const box = document.getElementById('setVramCustomGbInp');
   if (box) {
     box.min = String(minG);
@@ -15966,8 +16012,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.44"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.44" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.45"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.45" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）

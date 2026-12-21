@@ -14,6 +14,20 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.45 · 2026-12-21
+
+**设置弹窗上半双语（Phase 3c 第十批）**
+
+覆盖到「内存预算」为止（模型目录 / ComfyUI 回退 / 运行显卡 / 显存调度 / 换页目录 / 注意力分块 / 精炼器驻留 / GPU 上限 / 实时预览 / 预览缩放 / 柏拉图键 / Hessian 捕获 / 文本精度 / 内存预算）。
+
+- `set.*` 词表 16 条：ComfyUI 回退占位、显存图例三项、预算倾向四段（Auto / Speed / Quality / Low VRAM）、三颗刻度（Leave headroom / Balanced / Tight）、未识别显卡、三个「留空 = …」占位、内存预算的自定义提示。
+- 动态跟着走：`paintVramGauge` 的总显存读数、`mark()` 三颗刻度名、`paintVramCardInfo` 的空闲显存取法、`paintCudaVisibility` 的多卡张数、`paintVramBusyNote` 的占用提醒长句、`paintVramTiers` 的允许范围、`renderVramPolicySegs` 的四段标签。
+- **顺手修一个界面 bug**：`#setVramPolicySel` 注释写着「真正的取值在这颗隐藏 select 上」，但它其实没挂 `hidden`，所以界面上多出一颗内容重复的中文下拉（截图里「按显卡容量自动调度（推荐）」那行）。加上 `class="hidden" aria-hidden="true" tabindex="-1"`，控件没删、取值照旧，视觉上回到设计意图。
+
+**按既有口径不动**：`.sub.note-lh` 那批长段说明（ComfyUI 回退解释、显存上限算法、QKV 爆显存、refiner、preview auto 坑、预览缩放、柏拉图、Hessian、文本精度、内存预算）仍是中文 —— 之前定过「长段说明不做」，等单独批次再说。
+
+验证：`node --check` 9/9、pytest 504、英文态设置弹窗截图核过（Models folder / ComfyUI fallback placeholders / VRAM budget / Desktop in use · Safety buffer · Engine can use / Total 32.0 GB / Budget bias Auto·Speed·Quality·Low VRAM / Leave headroom·Balanced·Tight / Blank = engine default / Save settings）。
+
 ## 0.15.44 · 2026-12-21
 
 **环境体检（env 页签）双语（Phase 3c 第九批）**
