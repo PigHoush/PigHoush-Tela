@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.54" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.54" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.55" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.55" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.54</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.55</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -7836,6 +7836,45 @@ const I18N = {
     'ph.example_name': '例如 大马',
     'ph.fixed_desc': '固定描述，引用时带进提示词',
     'optv.lang_toggle': '界面语言 / UI language',
+    'toast.split_need_prompt': '先在正向提示词里写一段总描述，再按窗拆',
+    'toast.split_has_cut': '这段里已经有 || 了：先去掉分隔符再来拆，否则会拆成嵌套段',
+    'toast.split_need_sec': '先填时长（秒）：拆几窗是按总时长和单窗帧数算的',
+    'toast.split_off': '现在是「明确不分窗」，拆了也不会分段：先把「要不要拆段」改成手动分窗',
+    'toast.split_auto': '自动分窗时每段多长由引擎定，拆几段没有依据：先切到「手动分窗」再拆',
+    'toast.splitting': '拆分中…',
+    'toast.split_fail': '拆词失败：',
+    'common.unknown_reason': '未知原因',
+    'toast.preset_applied': '已应用参数档',
+    'toast.lora_cleared': '已清空 LoRA 叠加',
+    'oombar.hw_ready': '硬件就绪',
+    'cli.no_cmd': '（这一组参数暂时排不出命令：先补上提示词或素材）',
+    'toast.queued': '已入队，轮到就自动开跑',
+    'toast.rot_reset': '预览已转回 0°',
+    'toast.groups_ready': '素材组各段已出，可在「素材组 · 分段合成」里勾选拼成整片',
+    'task.state_fail': '任务状态获取失败，请刷新页面',
+    'toast.poll_stop': '无法获取任务状态，已停止刷新',
+    'btn.log_open': '展开日志',
+    'btn.log_close': '收起日志',
+    'log.empty_live': '暂无输出。跑片时的引擎日志会实时出现在这里；任务结束后也可以点顶栏「日志」回看最近一次。',
+    'log.title_hist': '历史日志',
+    'log.empty_none': '暂无日志：本进程启动后还没跑过任务。',
+    'toast.log_read_fail': '日志读取失败：',
+    'toast.log_no_path': '还没有日志路径',
+    'toast.path_copied': '路径已复制',
+    'toast.copy_fail': '复制失败，请手动选中',
+    'toast.cmd_not_ready': '命令还没编译出来',
+    'toast.cmd_copied': '命令已复制',
+    'toast.cancel_sent': '任务停止中...',
+    'toast.gal_removed': '已从列表移除，文件保留在 outputs',
+    'toast.del_fail': '删除失败',
+    'gal.btn_del_sel': '删除所选',
+    'gal.btn_unall': '取消全选',
+    'gal.btn_all': '全选',
+    'toast.gal_pick_none': '先点几张要删的',
+    'gal.btn_batch': '批量删',
+    'btn.cancel': '取消',
+    'toast.last_cleared': '已清除上次使用记录，刷新后回到默认参数',
+    'toast.last_restored': '已恢复上次使用的参数、提示词与参考素材',
 },
 
 
@@ -8988,6 +9027,45 @@ const I18N = {
 },
 
 
+    'toast.split_need_prompt': 'Write a general description in the positive prompt first, then split by window',
+    'toast.split_has_cut': 'This prompt already contains ||: strip the separators first, otherwise the split nests',
+    'toast.split_need_sec': 'Fill in the duration (seconds) first: the window count comes from total seconds and per-window frames',
+    'toast.split_off': 'Window mode is "off", so splitting would not create segments: switch the window mode to manual first',
+    'toast.split_auto': 'In auto mode the engine picks each segment length, so there is no basis for a split count: switch to manual first',
+    'toast.splitting': 'Splitting…',
+    'toast.split_fail': 'Split failed: ',
+    'common.unknown_reason': 'unknown reason',
+    'toast.preset_applied': 'Preset applied',
+    'toast.lora_cleared': 'LoRA stack cleared',
+    'oombar.hw_ready': 'Hardware ready',
+    'cli.no_cmd': '(No command can be built from these settings yet: add a prompt or some media first)',
+    'toast.queued': 'Queued; it starts as soon as its turn comes',
+    'toast.rot_reset': 'Preview rotation reset to 0°',
+    'toast.groups_ready': 'All segments are out; tick them in "Material groups · Merge segments" to build the full clip',
+    'task.state_fail': 'Could not fetch task state; please reload the page',
+    'toast.poll_stop': 'Task state unavailable; auto-refresh stopped',
+    'btn.log_open': 'Show log',
+    'btn.log_close': 'Hide log',
+    'log.empty_live': 'No output yet. Engine logs stream here while a job runs; after it ends you can still reopen the latest run from "Logs" in the top bar.',
+    'log.title_hist': 'Previous run log',
+    'log.empty_none': 'No log yet: no job has run since this process started.',
+    'toast.log_read_fail': 'Could not read the log: ',
+    'toast.log_no_path': 'No log path yet',
+    'toast.path_copied': 'Path copied',
+    'toast.copy_fail': 'Copy failed; select the text manually',
+    'toast.cmd_not_ready': 'The command has not been built yet',
+    'toast.cmd_copied': 'Command copied',
+    'toast.cancel_sent': 'Stopping the task...',
+    'toast.gal_removed': 'Removed from the list; the file stays in outputs',
+    'toast.del_fail': 'Delete failed',
+    'gal.btn_del_sel': 'Delete selected',
+    'gal.btn_unall': 'Clear selection',
+    'gal.btn_all': 'Select all',
+    'toast.gal_pick_none': 'Tick a few entries to delete first',
+    'gal.btn_batch': 'Batch delete',
+    'btn.cancel': 'Cancel',
+    'toast.last_cleared': 'Last-used record cleared; reload to return to defaults',
+    'toast.last_restored': 'Restored the last-used settings, prompt and reference media',
 };
 const LANG_STORAGE_KEY = 'pighoush_tela_lang';
 let uiLang = 'zh';
@@ -13158,31 +13236,33 @@ function fillVidTemplate() {
 async function splitPromptByWindows(btn) {
   const el = document.getElementById('vidPromptInp');
   const prompt = (el && el.value ? el.value : '').trim();
-  if (!prompt) return appToast('先在正向提示词里写一段总描述，再按窗拆');
-  if (prompt.includes('||')) return appToast('这段里已经有 || 了：先去掉分隔符再来拆，否则会拆成嵌套段');
+  if (!prompt) return appToast(T('toast.split_need_prompt', '先在正向提示词里写一段总描述，再按窗拆'));
+  if (prompt.includes('||')) return appToast(T('toast.split_has_cut', '这段里已经有 || 了：先去掉分隔符再来拆，否则会拆成嵌套段'));
   const sec = Number((document.getElementById('pVidSec') || {}).value || 0);
   const wf = Number((document.getElementById('vidWinFInp') || {}).value || 0);
   const wm = (document.getElementById('vidWinModeSel') || {}).value || 'auto';
-  if (!(sec > 0)) return appToast('先填时长（秒）：拆几窗是按总时长和单窗帧数算的');
-  if (wm === 'off') return appToast('现在是「明确不分窗」，拆了也不会分段：先把「要不要拆段」改成手动分窗');
-  if (wm !== 'manual') return appToast('自动分窗时每段多长由引擎定，拆几段没有依据：先切到「手动分窗」再拆');
+  if (!(sec > 0)) return appToast(T('toast.split_need_sec', '先填时长（秒）：拆几窗是按总时长和单窗帧数算的'));
+  if (wm === 'off') return appToast(T('toast.split_off', '现在是「明确不分窗」，拆了也不会分段：先把「要不要拆段」改成手动分窗'));
+  if (wm !== 'manual') return appToast(T('toast.split_auto', '自动分窗时每段多长由引擎定，拆几段没有依据：先切到「手动分窗」再拆'));
   const old = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = '拆分中…'; }
+  if (btn) { btn.disabled = true; btn.textContent = T('toast.splitting', '拆分中…'); }
   try {
     const r = await apiJson('/api/split-prompt', {
       method: 'POST',
       body: JSON.stringify({ prompt, seconds: sec, window_frames: wf, use_llm: true })
     });
     if (!r || r.ok === false) {
-      appToast('拆词失败：' + ((r && (r.error || r.detail)) || '未知原因'));
+      appToast(T('toast.split_fail', '拆词失败：') + ((r && (r.error || r.detail)) || T('common.unknown_reason', '未知原因')));
       return;
     }
     syncVidField('prompt', r.text || prompt);
     schedulePreview(true);
-    appToast('已拆成 ' + r.windows + ' 窗（共 ' + (r.frames || 0) + ' 帧）'
-      + (r.degraded ? '；' + (r.degraded_reason || '没配大模型，正文按窗复制原文') : ''));
+    appToast((uiLang === 'en'
+      ? ('Split into ' + r.windows + ' windows (' + (r.frames || 0) + ' frames)')
+      : ('已拆成 ' + r.windows + ' 窗（共 ' + (r.frames || 0) + ' 帧）'))
+      + (r.degraded ? (uiLang === 'en' ? '; ' : '；') + (uiLang === 'en' ? 'no LLM configured, each window keeps the original wording' : (r.degraded_reason || '没配大模型，正文按窗复制原文')) : ''));
   } catch (e) {
-    appToast('拆词失败：' + e.message);
+    appToast(T('toast.split_fail', '拆词失败：') + e.message);
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = old; }
   }
@@ -13593,7 +13673,7 @@ function applyRecipe(id, opts = {}) {
 
   drawSig();
   schedulePreview(true);
-  appToast((opts.toastText || '已应用参数档') + '：' + (rec.builtin ? rec.name : (rec.name)));
+  appToast((opts.toastText || T('toast.preset_applied', '已应用参数档')) + (uiLang === 'en' ? ': ' : '：') + rec.name);
 }
 
 // 画布基准坐标：左 24 / 右 390 / 顶 8 / 底 50，纵向满量程 42
@@ -13995,7 +14075,7 @@ function renderLoraStack() {
   }
 
   const total = document.getElementById('loraStackTotal');
-  if (total) total.textContent = window.__loraStack.length + ' 条';
+  if (total) total.textContent = window.__loraStack.length + (uiLang === 'en' ? ' items' : ' 条');
   const warn = document.getElementById('loraStackWarn');
   if (warn) warn.classList.toggle('hot', window.__loraStack.length > 4);
 }
@@ -14016,7 +14096,7 @@ function applyLoraStack() {
   closeLoraStack();
   markProCustom();
   schedulePreview();
-  appToast(st.length ? `已挂载 ${st.length} 条 LoRA` : '已清空 LoRA 叠加');
+  appToast(st.length ? (uiLang === 'en' ? ('Mounted ' + st.length + ' LoRA') : ('已挂载 ' + st.length + ' 条 LoRA')) : T('toast.lora_cleared', '已清空 LoRA 叠加'));
 }
 /* LoRA 栈管理 END */
 
@@ -14191,7 +14271,7 @@ function paintVramPlanBar(vp) {
   bar.className = 'oom-bar' + (vp.level === 'err' ? ' err' : (vp.level === 'warn' ? ' warn' : ''));
   // 常态（绿）只在生成入口上方的提示带里说一次，左栏这条留给真正吃紧的情况（带一键防 OOM）
   bar.classList.toggle('hidden', !(vp.level === 'err' || vp.level === 'warn'));
-  txt.textContent = vp.summary || '硬件就绪';
+  txt.textContent = vp.summary || T('oombar.hw_ready', '硬件就绪');
   if (fix) {
     const needsFix = !!(vp.commit_tight || vp.stream_floor_tight || (vp.level === 'warn' && vp.anti_wddm_triggered && task !== 'image'));
     fix.classList.toggle('hidden', !needsFix);
@@ -14260,7 +14340,7 @@ async function runLivePreview() {
     const cliBox = document.getElementById(task === 'swap' ? 'sCliOut' : (task === 'image' ? 'iCliOut' : 'vidOutBox'));
     if (cliBox) {
       const cmd = String(plan.cmd_display || '').trim();
-      cliBox.textContent = cmd || '（这一组参数暂时排不出命令：先补上提示词或素材）';
+      cliBox.textContent = cmd || T('cli.no_cmd', '（这一组参数暂时排不出命令：先补上提示词或素材）');
     }
   } catch (err) {
     // Non-fatal fallback
@@ -14638,7 +14718,7 @@ async function submitGeneration(skipWarningConfirm = false) {
     window.__phBusy = true;   // 关窗口确认用：入队即视为「有活在跑」
     const n = Number(res?.batch_total || 1);
     const extra = (Array.isArray(res?.notes) && res.notes.length) ? '｜' + res.notes.join('；') : '';
-    appToast((n > 1 ? `已入队 ${n} 条连跑任务，串行执行` : '已入队，轮到就自动开跑') + extra);
+    appToast((n > 1 ? (uiLang === 'en' ? ('Queued ' + n + ' runs, executed one after another') : ('已入队 ' + n + ' 条连跑任务，串行执行')) : T('toast.queued', '已入队，轮到就自动开跑')) + extra);
     if (typeof qcRefresh === 'function') qcRefresh();
     startTaskWatch((res?.tasks || []).map(t => t.id).filter(Boolean));
   } catch (err) {
@@ -14666,7 +14746,7 @@ function applyVidRotation() {
 function rotateStageVideo() {
   stVidRot = (stVidRot + 90) % 360;
   applyVidRotation();
-  appToast(stVidRot ? ('预览已转 ' + stVidRot + '°，只影响预览') : '预览已转回 0°');
+  appToast(stVidRot ? (uiLang === 'en' ? ('Preview rotated ' + stVidRot + '°, display only') : ('预览已转 ' + stVidRot + '°，只影响预览')) : T('toast.rot_reset', '预览已转回 0°'));
 }
 document.getElementById('vidOutMain')?.addEventListener('loadedmetadata', function () {
   applyVidRotation();
@@ -14993,14 +15073,16 @@ function startTaskWatch(ownIds = []) {
           const found = galleryItems.find(x => x.name === st.last_result.name) || st.last_result;
           selectGalleryItem(found);
           if (st.last_result.merged && st.last_result.merged.name) {
-            appToast('素材组已拼成整条 ' + (st.last_result.merged.seconds || '?') + 's，共 ' + (st.last_result.merged.segments || '?') + ' 段');
+            appToast(uiLang === 'en'
+              ? ('Material groups merged into one clip: ' + (st.last_result.merged.seconds || '?') + 's, ' + (st.last_result.merged.segments || '?') + ' segments')
+              : ('素材组已拼成整条 ' + (st.last_result.merged.seconds || '?') + 's，共 ' + (st.last_result.merged.segments || '?') + ' 段'));
           }
           if (Array.isArray(st.last_result.groups)) gmpShow(st.last_result.groups);
         } else if (st.last_result && Array.isArray(st.last_result.groups)) {
           /* 分段跑完了但没拼成整片：把分段刷进生成历史，别让人以为只出了一段 */
           await loadGallery();
           gmpShow(st.last_result.groups);
-          appToast('素材组各段已出，可在「素材组 · 分段合成」里勾选拼成整片');
+          appToast(T('toast.groups_ready', '素材组各段已出，可在「素材组 · 分段合成」里勾选拼成整片'));
         } else {
           await loadStatus();
           if (document.getElementById('mdlModalBox').classList.contains('open')) renderModelManager();
@@ -15018,8 +15100,8 @@ function startTaskWatch(ownIds = []) {
         document.getElementById('tskDismissTaskBtn').classList.remove('hidden');
         markCtasIdle();
         document.getElementById('tskProgTxt').textContent = '';
-        document.getElementById('tskTitleBox').textContent = '任务状态获取失败，请刷新页面';
-        appToast('无法获取任务状态，已停止刷新');
+        document.getElementById('tskTitleBox').textContent = T('task.state_fail', '任务状态获取失败，请刷新页面');
+        appToast(T('toast.poll_stop', '无法获取任务状态，已停止刷新'));
       }
     }
   }, 800);
@@ -15028,11 +15110,11 @@ function startTaskWatch(ownIds = []) {
 function toggleLogBox() {
   const p = document.getElementById('appLogPane');
   const h = p.classList.toggle('hidden');
-  document.getElementById('tskToggleLogBtn').textContent = h ? '展开日志' : '收起日志';
+  document.getElementById('tskToggleLogBtn').textContent = h ? T('btn.log_open', '展开日志') : T('btn.log_close', '收起日志');
   if (!h) {
     const tb = document.getElementById('appTermPane');
     if (tb && !tb.textContent.trim()) {
-      tb.textContent = '暂无输出。跑片时的引擎日志会实时出现在这里；任务结束后也可以点顶栏「日志」回看最近一次。';
+      tb.textContent = T('log.empty_live', '暂无输出。跑片时的引擎日志会实时出现在这里；任务结束后也可以点顶栏「日志」回看最近一次。');
     }
   }
 }
@@ -15041,7 +15123,7 @@ async function openLogConsole() {
   const banner = document.getElementById('tskBannerBox');
   banner.classList.remove('hidden');
   document.getElementById('appLogPane').classList.remove('hidden');
-  document.getElementById('tskToggleLogBtn').textContent = '收起日志';
+  document.getElementById('tskToggleLogBtn').textContent = T('btn.log_close', '收起日志');
   document.getElementById('tskDismissTaskBtn').classList.remove('hidden');
   const tb = document.getElementById('appTermPane');
   const st = await apiJson('/api/task').catch(() => null);
@@ -15064,7 +15146,7 @@ async function openLogConsole() {
   // 没在跑：收掉转圈与「停止任务」，标题落到历史日志
   spin.classList.add('hidden');
   cancelBtn.classList.add('hidden');
-  document.getElementById('tskTitleBox').textContent = '历史日志';
+  document.getElementById('tskTitleBox').textContent = T('log.title_hist', '历史日志');
   document.getElementById('tskProgTxt').textContent = '';
   try {
     const lines = (r && r.lines) || [];
@@ -15073,36 +15155,36 @@ async function openLogConsole() {
       tb.textContent = taskLogText;
       tb.scrollTop = tb.scrollHeight;
     } else {
-      tb.textContent = '暂无日志：本进程启动后还没跑过任务。';
+      tb.textContent = T('log.empty_none', '暂无日志：本进程启动后还没跑过任务。');
     }
   } catch (e) {
-    appToast('日志读取失败：' + (e && e.message ? e.message : e));
+    appToast(T('toast.log_read_fail', '日志读取失败：') + (e && e.message ? e.message : e));
   }
 }
 function copyLogPath() {
   const p = document.getElementById('logFilePath');
   const t = p ? p.textContent.trim() : '';
-  if (!t) return appToast('还没有日志路径');
+  if (!t) return appToast(T('toast.log_no_path', '还没有日志路径'));
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(t).then(function () { appToast('路径已复制'); }, function () { appToast('复制失败，请手动选中'); });
+    navigator.clipboard.writeText(t).then(function () { appToast(T('toast.path_copied', '路径已复制')); }, function () { appToast(T('toast.copy_fail', '复制失败，请手动选中')); });
   } else {
-    appToast('复制失败，请手动选中');
+    appToast(T('toast.copy_fail', '复制失败，请手动选中'));
   }
 }
 function copyCli(id) {
   const el = document.getElementById(id);
   const t = el ? String(el.textContent || '').trim() : '';
-  if (!t) return appToast('命令还没编译出来');
+  if (!t) return appToast(T('toast.cmd_not_ready', '命令还没编译出来'));
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(t).then(function () { appToast('命令已复制'); },
-      function () { appToast('复制失败，请手动选中'); });
+    navigator.clipboard.writeText(t).then(function () { appToast(T('toast.cmd_copied', '命令已复制')); },
+      function () { appToast(T('toast.copy_fail', '复制失败，请手动选中')); });
   } else {
-    appToast('复制失败，请手动选中');
+    appToast(T('toast.copy_fail', '复制失败，请手动选中'));
   }
 }
 async function cancelTask() {
   await apiJson('/api/task/cancel', { method: 'POST' }).catch(() => {});
-  appToast('任务停止中...');
+  appToast(T('toast.cancel_sent', '任务停止中...'));
 }
 
 /* STAGE & GALLERY & HANDOFF */
@@ -15197,14 +15279,17 @@ function renderGallery() {
 }
 
 async function deleteGallery(kind, name) {
-  if (!confirm('从生成历史移除「' + name + '」？\n只删这条列表记录，产物文件会留在 outputs/ 里，不进回收站。')) return;
+  const okDel = uiLang === 'en'
+    ? confirm('Remove "' + name + '" from history?\nThis only drops the list entry; the file stays in outputs/ and is not moved to the recycle bin.')
+    : confirm('从生成历史移除「' + name + '」？\n只删这条列表记录，产物文件会留在 outputs/ 里，不进回收站。');
+  if (!okDel) return;
   try {
     await apiJson('/api/gallery/delete', { method: 'POST', body: JSON.stringify({ kind, name }) });
     if (activeStageItem?.name === name) activeStageItem = null;
     await loadGallery();
     renderActiveStage();
-    appToast('已从列表移除，文件保留在 outputs');
-  } catch (err) { appToast(err.message || '删除失败'); }
+    appToast(T('toast.gal_removed', '已从列表移除，文件保留在 outputs'));
+  } catch (err) { appToast(err.message || T('toast.del_fail', '删除失败')); }
 }
 
 /* 长视频分拍规划 */
@@ -17239,8 +17324,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.54"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.54" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.55"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.55" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -17342,7 +17427,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     // 否则关页那一下的存档会把刚清掉的旧参数又写回去
     window.__lastRestored = true;
     window.__lastSuppressed = true;
-    if (typeof appToast === 'function') appToast('已清除上次使用记录，刷新后回到默认参数');
+    if (typeof appToast === 'function') appToast(T('toast.last_cleared', '已清除上次使用记录，刷新后回到默认参数'));
   }
 
   function readTab(t) {
@@ -17489,7 +17574,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       /* 整句里别把中文拆到插值两边（「已恢复 {{时间}} 的快照」），否则英文界面只剩「已恢复」「的快照」这种残片；
          时间与页签放后面，中文短语各自完整 */
       const tabName = ({ swap: '角色替换', video: 'H3生视频', image: 'H3生图片' })[d.tab || ptr] || '';
-      appToast(hhmm ? (`已恢复快照 ${hhmm}` + (tabName ? ' · ' + tabName : '')) : '已恢复上次使用的参数、提示词与参考素材');
+      appToast(hhmm ? ((uiLang === 'en' ? ('Restored snapshot ' + hhmm) : ('已恢复快照 ' + hhmm)) + (tabName ? ' · ' + tabName : '')) : T('toast.last_restored', '已恢复上次使用的参数、提示词与参考素材'));
     }
     // 探活放在回填之后，且错开一条 appToast 的时长（2.6s），
     // 否则「已恢复 xx:xx 的快照」会被失效提醒立刻顶掉
@@ -19069,12 +19154,12 @@ qcRefresh();
     });
     var acts = galHeadRow();
     var d = acts && acts.querySelector('.pv-gal-del');
-    if (d) d.textContent = galSel.length ? ('删除所选 ' + galSel.length) : '删除所选';
+    if (d) d.textContent = galSel.length ? (uiLang === 'en' ? ('Delete selected (' + galSel.length + ')') : ('删除所选 ' + galSel.length)) : T('gal.btn_del_sel', '删除所选');
     var a = acts && acts.querySelector('.pv-gal-all');
     if (a) {
       var all = row.querySelectorAll('.gal-card').length;
       var full = all > 0 && galSel.length >= all;
-      a.textContent = full ? '取消全选' : (galSel.length ? '全选（已 ' + galSel.length + '/' + all + '）' : '全选');
+      a.textContent = full ? T('gal.btn_unall', '取消全选') : (galSel.length ? (uiLang === 'en' ? ('Select all (' + galSel.length + '/' + all + ')') : ('全选（已 ' + galSel.length + '/' + all + '）')) : T('gal.btn_all', '全选'));
     }
   }
 
@@ -19110,11 +19195,14 @@ qcRefresh();
     decorateGal();
   }
   async function galDeleteSelected(){
-    if (!galSel.length) return appToast('先点几张要删的');
-    if (!confirm('把选中的 ' + galSel.length + ' 条从生成历史移除？\n只删列表记录，产物文件都留在 outputs/ 里，不进回收站。')) return;
+    if (!galSel.length) return appToast(T('toast.gal_pick_none', '先点几张要删的'));
+    const okBatch = uiLang === 'en'
+      ? confirm('Remove ' + galSel.length + ' selected entries from history?\nOnly the list entries are dropped; the files stay in outputs/ and are not moved to the recycle bin.')
+      : confirm('把选中的 ' + galSel.length + ' 条从生成历史移除？\n只删列表记录，产物文件都留在 outputs/ 里，不进回收站。');
+    if (!okBatch) return;
     var sel = galSel.slice();
     var ok = 0, bad = 0;
-    appToast('正在移除 ' + sel.length + ' 条…');
+    appToast(uiLang === 'en' ? ('Removing ' + sel.length + ' entries…') : ('正在移除 ' + sel.length + ' 条…'));
     for (var i = 0; i < sel.length; i++){
       try {
         await apiJson('/api/gallery/delete', { method: 'POST', body: JSON.stringify({ kind: sel[i].kind, name: sel[i].name }) });
@@ -19123,7 +19211,7 @@ qcRefresh();
     }
     setGalMode(false);
     try { await loadGallery(); } catch (e) {}
-    appToast(bad ? ('移除了 ' + ok + ' 条，' + bad + ' 条失败') : ('已移除 ' + ok + ' 条，文件保留在 outputs'));
+    appToast(bad ? (uiLang === 'en' ? ('Removed ' + ok + ', failed ' + bad) : ('移除了 ' + ok + ' 条，' + bad + ' 条失败')) : (uiLang === 'en' ? ('Removed ' + ok + ', files kept in outputs') : ('已移除 ' + ok + ' 条，文件保留在 outputs')));
   }
   function ensureGalBatch(){
     var row = document.getElementById('appGalRow');
@@ -19134,7 +19222,7 @@ qcRefresh();
       b.type = 'button';
       b.className = 'btn btn-sm pv-gal-batch';
       b.style.padding = '2px 8px';
-      b.textContent = '批量删';
+      b.textContent = T('gal.btn_batch', '批量删');
       b.addEventListener('click', function(){ setGalMode(!row.classList.contains('pv-gal-mode')); });
       acts.insertBefore(b, acts.firstChild);
       /* 回收站按钮已撤：删记录不再挪文件，留个入口只会误导（openRecycleBin 随之不再被引用） */
@@ -19142,21 +19230,21 @@ qcRefresh();
       d.type = 'button';
       d.className = 'btn btn-sm pv-gal-del hidden';
       d.style.padding = '2px 8px';
-      d.textContent = '删除所选';
+      d.textContent = T('gal.btn_del_sel', '删除所选');
       d.addEventListener('click', function(){ galDeleteSelected(); });
       acts.appendChild(d);
       var a = document.createElement('button');
       a.type = 'button';
       a.className = 'btn btn-sm pv-gal-all hidden';
       a.style.padding = '2px 8px';
-      a.textContent = '全选';
+      a.textContent = T('gal.btn_all', '全选');
       a.addEventListener('click', function(){ toggleGalAll(); });
       acts.appendChild(a);
       var c = document.createElement('button');
       c.type = 'button';
       c.className = 'btn btn-sm pv-gal-cancel hidden';
       c.style.padding = '2px 8px';
-      c.textContent = '取消';
+      c.textContent = T('btn.cancel', '取消');
       c.addEventListener('click', function(){ setGalMode(false); });
       acts.appendChild(c);
       row.addEventListener('click', function(e){
