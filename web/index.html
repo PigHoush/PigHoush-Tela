@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.36" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.36" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.37" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.37" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3216,7 +3216,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.36</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.37</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -7664,6 +7664,66 @@ const DYN_TEXT = {
   '3:4 竖屏': '3:4 portrait',
   '整段直出': 'Whole take',
   '说明': 'Info',
+  '已取消': 'Cancelled',
+  '生成中...': 'Generating...',
+  '就绪': 'Ready',
+  '硬件就绪': 'Hardware ready',
+  '未知': 'Unknown',
+  '未知原因': 'Unknown reason',
+  '省显存': 'saves VRAM',
+  '极速': 'fastest',
+  '加速': 'accelerated',
+  '稳': 'stable',
+  '(未命名)': '(untitled)',
+  '已选': 'Selected',
+  '错误：': 'Error: ',
+  '上传失败': 'Upload failed',
+  '删除失败': 'Delete failed',
+  '存在阻断冲突，无法启动：': 'Blocking conflict, cannot start: ',
+  '启动更新失败：': 'Failed to start the update: ',
+  '作品统计读不到：': 'Can\'t read the work stats: ',
+  '已经有一次更新在进行，等它跑完': 'An update is already running; wait for it to finish',
+  '任务历史与队列': 'Task history and queue',
+  '展开日志': 'Show log',
+  '收起日志': 'Hide log',
+  '删除所选': 'Delete selected',
+  '立即更新': 'Update now',
+  '更新中…': 'Updating…',
+  '从本地包安装': 'Install from a local package',
+  '把所有功能包都勾上': 'Check every feature pack',
+  '数值输入': 'Number input',
+  '只清参数，名字和说明保留': 'Clears params only; keeps the name and description',
+  '时长（可填小数，长片也走这里）': 'Duration (decimals allowed; long films also start here)',
+  '搜索 LoRA 文件名…': 'Search LoRA filename…',
+  '搜标题 / 提示词 / 任务号': 'Search title / prompt / task id',
+  '搜提示词 / 标题': 'Search prompt / title',
+  '页内放大预览': 'Preview enlarged in place',
+  '只转预览，不改文件': 'Preview only; the file is untouched',
+  '同一段文字只留最新一条': 'Keep only the latest entry for the same text',
+  '清空本次会话攒的临时词，收藏不动': 'Clear words collected this session; favorites stay',
+  '实在要外部查看再用这个': 'Only use this if you really need to look outside',
+  '只把参数回填到主页，不自动开跑': 'Fills params back into the main page only; does not start a run',
+  '留空 = 引擎默认': 'Blank = engine default',
+  '留空 = 不传': 'Blank = pass nothing',
+  '留空 = 不捕获（调试用）': 'Blank = don\'t capture (for debugging)',
+  '参数档': 'Preset',
+  '成片实况': 'Live film',
+  '说明 ▾': 'Info ▾',
+  '画幅|档位': 'Aspect | tier',
+  'Pika 6 步': 'Pika 6 steps',
+  'Pika 6步': 'Pika 6 steps',
+  'LightX2V 8 步': 'LightX2V 8 steps',
+  'LightX2V 8步': 'LightX2V 8 steps',
+  '8步': '8 steps',
+  '原生 25 步': 'Native 25 steps',
+  '原生 25步': 'Native 25 steps',
+  'pi-H3 DWD 4 步': 'pi-H3 DWD 4 steps',
+  'H3六段式': 'H3 six-part',
+  'Tela简洁单句': 'Tela short sentence',
+  '续接：': 'Continuation: ',
+  '遮罩：': 'Mask: ',
+  '镜 · 约': 'shots · about ',
+  '算不出来': 'Can\'t compute it',
 };
 const DYN_RULES = [
   [/^(\d+) 条阻断$/, '$1 blockers'],
@@ -7680,6 +7740,11 @@ const DYN_RULES = [
   [/^合成失败：(.+)$/, 'Assembly failed: $1'],
   [/^读取后端状态失败：(.+)$/, 'Failed to read backend state: $1'],
   [/^RefMod 编译失败：(.+)$/, 'RefMod compile failed: $1'],
+];
+const DYN_RULES2 = [
+  [/^已将 (.+) 从记录中移除$/, 'Removed $1 from the record'],
+  [/^共 (\d+) 段$/, '$1 segments in total'],
+  [/^已合成 (\S+)（(\d+) 段）：(.+)$/, 'Assembled $1 ($2 segments): $3'],
 ];
 const DYN_SUBS = [
   [/16:9 横屏/g, '16:9 landscape'],
@@ -7700,6 +7765,9 @@ function __dynTr(raw) {
   if (!t) return null;
   if (Object.prototype.hasOwnProperty.call(DYN_TEXT, t)) return DYN_TEXT[t];
   for (const [re, rep] of DYN_RULES) {
+    if (re.test(t)) return t.replace(re, rep);
+  }
+  for (const [re, rep] of DYN_RULES2) {
     if (re.test(t)) return t.replace(re, rep);
   }
   let sub = t;
@@ -15360,8 +15428,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.36"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.36" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.37"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.37" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
