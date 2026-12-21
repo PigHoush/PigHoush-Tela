@@ -14,6 +14,44 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.27 · 2026-12-21
+
+合并社区 PR #12（作者 peng9725）：前端壳层中英双语（Phase 1）。代码来自贡献者，本地合入后按仓库口径补版本号、文档与两处日志。
+
+### 现象
+
+社群用户在 issue #11 提需求：要一个中英双语界面，默认中文、能一键切英文，且不要为了 i18n 引入构建步骤。仓库 `CONTRIBUTING.md` 写着「前端文案走 `t()`」，但 `web/` 下并没有这个实现——约定在、实现不在。
+
+### 根因
+
+`web/` 里 i18n 命中 0，既没有取词层也没有字典；`const t =` 的 21 处全是局部变量（DOM 元素、`Date`、临时值）。取词函数若叫小写 `t`，在声明了局部 `t` 的作用域里调 `t(key)` 会静默拿到 DOM 元素，不报错也不提示。因此取词函数定名 `T(key, fallback)`。
+
+### 改法
+
+- 合并 `feat/i18n-shell-poc`（2 条提交，作者 peng9725 的作者信息原样保留），merge commit 走 `-s` 带 DCO 签名。
+- 取词层只加在 `web/index.html` 主脚本里：一处 `const I18N = { zh: {...}, en: {...} }` + `T(key, fallback)`；不新增 `web/i18n.js`、不引入构建步骤。
+- 回退链：英文缺条目 → 回落中文 → 回落 DOM 原文；界面不出现空串，也不出现裸 key。
+- 覆盖范围（Phase 1 只做壳层）：顶栏 4 个页签与 Tasks / Models / Env / Logs / Settings、三个页签空态、设置窗壳层（标题、Close/Save、Browse、Fetch、Test、更新 / MCP / 会话按钮、分组标题、带代码的字段名走 `data-i18n-html`）、`loadStatus()` 失败 toast 一条。
+- 切换入口放设置窗标题栏（`#langToggleBtn`「中文 / EN」），偏好存 `localStorage` 键 `pighoush_tela_lang`，刷新后保持。不放顶栏是因为 1280px 下顶栏本来就溢出（`scrollWidth`≈1351）。
+- 新增 `tests/unit/test_i18n_shell.py`：守字典键、DOM 标记、回退逻辑与 localStorage 持久化同步。
+
+### 验证
+
+- `pytest tests/unit` 447 项全过（含新增 6 项）。
+- PR 自身 CI 4/4 success：DCO 签名 + 单测 3.11 / 3.12 / 3.13。
+- 合并后在 0.15.26 的 main 上复核上一版的生成历史口径没被回退：`web/index.html` 里「只删列表记录」「不进回收站」文案仍在（3 处），`openRecycleBin` 只剩一行注释、没有按钮。
+- 生成历史删除接口探针：4 KB 探针 → `/api/gallery` 命中 1 → `POST /api/gallery/delete` 返回 `{"ok":true,"kept_file":true}` → 文件仍在、列表命中 0、隐藏名单写入 `_probe_i18n_121943.mp4|2026-12-21T12:19:43` → 清理探针并把名单重置为 `[]`。
+- 行尾：合并后 `web/index.html` 按 `.gitattributes`（`* text=auto eol=lf`）落 LF；暂存 diff 只有 275 增 48 删，没有整文件换行噪声。
+- 未验证：Phase 2 范围（页内帮助文本、下拉选项、徽标、`pig.js` 注入的「浅色」标签）仍是中文；外部静态资源的 `?v=` 未动。
+
+### 回滚
+
+`git revert -m 1 e21f7ee` 可退回 0.15.26 的壳层。改前副本在 `_backup/2026-12-21-i18n-pr12/`（`web__index.html`、`app__settings.py`、`pyproject.toml`、`CHANGELOG.md`）。
+
+### 遗留
+
+Phase 2：页内帮助文本、`pig.js` 注入文案、任务 / 故事 / 图片工作区里的徽标与下拉选项待接 `T()`。`data/gallery_hidden.json` 仍未进 `portability_api.py` 搬迁清单（沿用 0.15.26 的遗留）。
+
 ## 0.15.26 · 2026-12-21
 
 生成历史删除改成「只摘列表记录，产物文件留在 `outputs/`」。只有一处行为变化，但它是用户可见的删除语义，前后端一起动。
