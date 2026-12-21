@@ -14,6 +14,41 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.34 · 2026-12-21
+
+i18n Phase 3a：主页正文的分节标题、字段名、按钮全部接上双语。
+
+### 现象
+
+切到 `EN` 后，`模型参数 / 相关素材 / 生成历史 / 开始生成 / 查看明细 / 这条片子怎么做` 这些正文短标签仍是中文，只有壳层（顶栏、页签、设置、任务状态）是英文。
+
+### 根因
+
+Phase 1 的壳层与 Phase 2 的设置/任务区覆盖的只是「外壳 + 两个弹窗」，主页正文那 723 行里绝大多数短标签既没有 key 也没有 `data-i18n`，之前从未统计过。先做了一次全量扫描：`<main>` 区间里未英文化的中文共 615 处，剔除 HTML 注释残段与 `--refmod 名称:强度` 这类 CLI 写法（32 处，翻了反而看不懂）后落到 583 处。
+
+### 改法
+
+1. 分档：短标签（≤12 字且无标点）归 3a；`<option>` 与 `placeholder / aria-label` 归 3b；长句、tooltip、动态 toast 归 3c。
+2. 3a 映射 160 条唯一文本，按语义加新前缀：`sec.*`（分节标题与页签）、`fld.*`（字段名）、`btn.*`（按钮）、`opt.*`（模式选项）、`hint.*`（短提示）、`status.*`（状态词）。
+3. 接线策略改了两段：元素内容只有这段文字时给起始标签挂 `data-i18n`（177 处）；元素里还有子元素时**不能**挂父元素（`applyLang` 的 `textContent` 赋值会把子元素一起抹掉），改为把这段文字单独包成 `<span data-i18n>`（26 处）。
+4. 词表 zh/en 各 +160 条（126 → 286）。
+
+### 验证
+
+- 计数：`data-i18n` 113 → 303（含 13 处 `data-i18n-html`），distinct key 249，`T()` 调用仍 27 处。
+- 英文态截图三张（`i18n4_swap_en / i18n4_video_en / i18n4_image_en`）：`Model parameters / Swap engine / Reference main model / Related material / History / Material package / Output folder / Model health check / Save current params to this preset / Apply this preset / Clear this preset's params / Main DiT model / Text encoder / LoRA mount mode / VAE encode / VAE decode / Tokenizer / AI polish` 全部生效。
+- `pytest` 462 通过、`ruff` 全过、`compileall` 通过。
+
+### 回滚
+
+`_backup/2026-12-21-01533-i18n3a/index.html`（0.15.33 状态，未接线前）。
+
+### 坑
+
+- **英文值里的单引号会截断整个字符串**。`Don't pin previous audio track` 直接让 `const I18N = {...}` 语法报错，整段 JS 不执行，表现为「点了 EN 全站还是中文」——比缺词条严重得多。三条这类词条已转义为 `\'`，并在落盘后加了「裸引号扫描」。
+- 同一条中文散在多个元素（`清除` 6 处、`模型参数` 3 处、`相关素材` 3 处…，共 31 个 key）要逐个挂，只挂第一处会留下大片中文。
+- `title="…"` 属性的中文不属于这一步：给元素挂 `data-i18n` 只改可见文本，改不到属性，得另建 `data-i18n-title`。这类 7 条已剔出 3a，挪到 3b。
+
 ## 0.15.33 · 2026-12-21
 
 i18n Phase 2 固化：设置页与任务/队列状态的中英双语从预览件搬进正式 `index.html`。
