@@ -104,20 +104,20 @@ def normalize_shots(raw: typing.Any, diags: list[Diagnosis]) -> list[dict[str, t
         if frames and seconds:
             diags.append(Diagnosis("warn", "W_SHOT_BOTH",
                                    f"第 {idx} 镜同时给了帧数和秒数，引擎只收一个，已按帧数算",
-                                   {"seconds": 0}))
+                                   {"seconds": 0}, params={"idx": f"{idx}"}))
             seconds = 0.0
         if frames:
             if not frames_ok(frames):
                 fixed = nearest_legal_frame(frames)
                 diags.append(Diagnosis("warn", "W_SHOT_SNAP",
                                        f"第 {idx} 镜 {frames} 帧不在 17k+5 网格上，已收到 {fixed} 帧",
-                                       {"frames": fixed}))
+                                       {"frames": fixed}, params={"idx": f"{idx}", "frames": f"{frames}", "fixed": f"{fixed}"}))
                 frames = fixed
         elif seconds > 0:
             if seconds > SHOT_SECONDS_MAX:
                 diags.append(Diagnosis("warn", "W_SHOT_SECONDS",
                                        f"第 {idx} 镜 {seconds:g} 秒超出单段上限，已收到 {SHOT_SECONDS_MAX:g} 秒",
-                                       {"seconds": SHOT_SECONDS_MAX}))
+                                       {"seconds": SHOT_SECONDS_MAX}, params={"idx": f"{idx}", "seconds": f"{seconds:g}", "max": f"{SHOT_SECONDS_MAX:g}"}))
                 seconds = SHOT_SECONDS_MAX
         else:
             seconds = 5.0
@@ -403,7 +403,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     diags: list[Diagnosis] = []
     mode = str(req.get("mode", "video") or "video")
     if mode not in ("video", "image", "swap"):
-        diags.append(Diagnosis("error", "E_MODE", f"未知模式 {mode}"))
+        diags.append(Diagnosis("error", "E_MODE", f"未知模式 {mode}", params={"mode": f"{mode}"}))
         mode = "video"
 
     shots = normalize_shots(req.get("shots"), diags) if mode == "video" else []
@@ -438,7 +438,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         seconds = (frames / FPS) if frames else seconds
         if len(shots) > 12:
             diags.append(Diagnosis("warn", "W_SHOTS_MANY",
-                                   f"故事板有 {len(shots)} 镜，一次跑完很花时间，建议拆两批"))
+                                   f"故事板有 {len(shots)} 镜，一次跑完很花时间，建议拆两批", params={"count": f"{len(shots)}"}))
         if req.get("shots_follow_first") is False:
             # 引擎故事板只有 prompt/frames/seconds/seed，没有逐镜 CFG；页面那个勾选去掉也还是整段统一
             diags.append(Diagnosis("warn", "W_SHOT_CFG",
@@ -449,7 +449,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     elif seconds > 30:
         diags.append(Diagnosis("warn", "W_SECONDS_LONG",
                                f"{seconds:g} 秒超出单段上限 30 秒，需要分窗或多段衔接",
-                               {"seconds": 30}))
+                               {"seconds": 30}, params={"seconds": f"{seconds:g}"}))
     aspect = str(req.get("aspect", cfg.get("default_aspect", "16:9")))
     mp = str(req.get("mp", cfg.get("default_mp", "0.7")))
     explicit = str(req.get("size", "") or "")
@@ -462,7 +462,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     window_frames = int(req.get("window_frames", 0) or 0)
     window_overlap = int(req.get("window_overlap", 0) or 0)
     if window_mode not in WINDOW_MODES:
-        diags.append(Diagnosis("error", "E_WINDOW_MODE", f"分窗模式只接受 {sorted(WINDOW_MODES)}"))
+        diags.append(Diagnosis("error", "E_WINDOW_MODE", f"分窗模式只接受 {sorted(WINDOW_MODES)}", params={"modes": f"{sorted(WINDOW_MODES)}"}))
     if window_mode in ("manual",):
         # 底座按 17 帧一拍出帧：单窗、重叠都吸到 17k+5；窗比整段长不纠正，照发（实际只跑一窗），
         # 口径固定、不自己缩——自作聪明把它压短，会让「填几秒」变成「填了几秒却只出更短的片子」
@@ -471,18 +471,18 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
             if snapped != window_frames:
                 diags.append(Diagnosis("warn", "W_WINDOW_SNAP",
                                       f"单窗 {window_frames} 帧不在 17k+5 网格上，已收到 {snapped} 帧",
-                                      {"window_frames": snapped}))
+                                      {"window_frames": snapped}, params={"frames": f"{window_frames}", "fixed": f"{snapped}"}))
                 window_frames = snapped
             if frames and window_frames > frames:
                 diags.append(Diagnosis("info", "W_WINDOW_LONGER",
                                       f"单窗 {window_frames} 帧比整段 {frames} 帧长，实际只跑一窗",
-                                      {"window_frames": frames}))
+                                      {"window_frames": frames}, params={"frames": f"{window_frames}", "total": f"{frames}"}))
         if window_overlap:
             snapped_o = snap_window_overlap(window_overlap, window_frames)
             if snapped_o != window_overlap:
                 diags.append(Diagnosis("warn", "W_WINDOW_OVERLAP_SNAP",
                                       f"重叠 {window_overlap} 帧不在 17k+5 网格上，已收到 {snapped_o} 帧",
-                                      {"window_overlap": snapped_o}))
+                                      {"window_overlap": snapped_o}, params={"overlap": f"{window_overlap}", "fixed": f"{snapped_o}"}))
                 window_overlap = snapped_o
         if window_frames and window_overlap >= window_frames:
             diags.append(Diagnosis("error", "E_WINDOW_OVERLAP",
@@ -493,7 +493,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         diags.append(Diagnosis("error", "E_WINDOW_OFF_LONG",
                                f"不分窗一次只能跑 {FRAME_MAX} 帧（{FRAME_MAX / FPS:.2f} 秒），这段 {frames} 帧"
                                f"（{frames / FPS:.2f} 秒）：改成「自动分窗」或手动填单窗帧数",
-                               {"window_mode": "auto"}))
+                               {"window_mode": "auto"}, params={"max_frames": f"{FRAME_MAX}", "max_sec": f"{FRAME_MAX / FPS:.2f}", "frames": f"{frames}", "sec": f"{frames / FPS:.2f}"}))
 
     # 是否真的在分窗：后面一批互斥判断都看这一个口径
     windowing = window_mode == "manual" and bool(window_frames)
@@ -533,11 +533,11 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         # 「预设优先」是选预设后的既定结果，说明即可，不是问题
         diags.append(Diagnosis("info", "W_PRESET_OVERRIDES",
                                f"本次走引擎预设 {preset}：底座与 LoRA 以预设为准，"
-                               "采样器 / 步数 / CFG 仍按面板发（会盖掉预设里的同名项）"))
+                               "采样器 / 步数 / CFG 仍按面板发（会盖掉预设里的同名项）", params={"preset": f"{preset}"}))
         if checkpoint:
             diags.append(Diagnosis("warn", "W_PRESET_CHECKPOINT",
                                    f"预设与面板选的底座不能同时发，{checkpoint} 这次不生效",
-                                   {"preset": preset}))
+                                   {"preset": preset}, params={"checkpoint": f"{checkpoint}"}))
         if mode == "image":
             # 预设都是按视频底座写的一套（底座 + LoRA + 采样）。生图用上去，
             # 出来的就是「视频模型出一帧」，所以只有在预设点名的底座本身是生图模型时才放行。
@@ -548,19 +548,19 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
                 diags.append(Diagnosis("error", "E_PRESET_NOT_IMAGE",
                                        (f"生图不能走这个预设：{preset} 里点的是 {base or '没写底座'}，"
                                         "不是生图底座。清掉预设，让生图自己去挑 H3-Image"),
-                                       {"preset": ""}))
+                                       {"preset": ""}, params={"preset": f"{preset}", "base": f"{base or 'none'}"}))
     if not preset and not checkpoint and mode == "image":
         image_pick = _pick_ckpt_for(known_models, "image")
         if image_pick:
             checkpoint = image_pick
             # 主模型留在 auto 是正常用法，不是问题：只作说明，不占警示位
-            diags.append(Diagnosis("info", "W_CKPT_IMAGE", f"未指定主模型，生图将使用 {image_pick}"))
+            diags.append(Diagnosis("info", "W_CKPT_IMAGE", f"未指定主模型，生图将使用 {image_pick}", params={"model": f"{image_pick}"}))
     if not preset and not checkpoint and mode == "swap":
         swap_pick = _pick_swap_ckpt(known_models, str(req.get("swap_engine") or ""))
         if swap_pick:
             checkpoint = swap_pick
             diags.append(Diagnosis("info", "W_CKPT_SWAP",
-                                   f"未指定主模型，角色替换优先用 {checkpoint}"))
+                                   f"未指定主模型，角色替换优先用 {checkpoint}", params={"model": f"{checkpoint}"}))
         elif swapkit.is_viggle(req):
             diags.append(Diagnosis("error", "E_SWAP_CKPT_MISSING",
                                    "没找到这个角色替换引擎的底座，先在模型体检里下载对应 Remake 底座"))
@@ -569,7 +569,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         if pick:
             checkpoint = pick
             diags.append(Diagnosis("info", "W_CKPT_DEFAULT",
-                                   f"未指定主模型，将使用 {checkpoint}"))
+                                   f"未指定主模型，将使用 {checkpoint}", params={"model": f"{checkpoint}"}))
         else:
             diags.append(Diagnosis("error", "E_NO_CKPT", "没有可用的主模型，请先在设置里选"))
 
@@ -598,7 +598,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
                     "error", "E_QUANT_INT4_CKPT",
                     f"底座 {checkpoint} 是预量化 INT4，只能配 w4a8/w4a4，"
                     f"现在发的是 {_picked}，引擎会直接拒跑",
-                    {"dit_quant": "w4a8"}))
+                    {"dit_quant": "w4a8"}, params={"checkpoint": f"{checkpoint}", "picked": f"{_picked}"}))
 
     peer = req.get("expert_override") is True
     first_frame = str(req.get("first_frame", "") or "")
@@ -609,7 +609,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
 
     audio_mode = str(req.get("audio_mode", "none"))
     if audio_mode not in AUDIO_MODES:
-        diags.append(Diagnosis("error", "E_AUDIO_MODE", f"音频模式只接受 {sorted(AUDIO_MODES)}"))
+        diags.append(Diagnosis("error", "E_AUDIO_MODE", f"音频模式只接受 {sorted(AUDIO_MODES)}", params={"modes": f"{sorted(AUDIO_MODES)}"}))
     if audio_mode == "custom_file" and not req.get("audio_file"):
         diags.append(Diagnosis("error", "E_AUDIO_FILE", "选了自定义音频但没给文件"))
     # 角色替换默认沿用原片音轨，但引导片本身没音轨时发 forced 没有意义
@@ -637,11 +637,11 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         if lora_auto:
             lora_stack = [{"name": lora_auto, "strength": 1.0}]
             diags.append(Diagnosis("info", "I_LORA_AUTO",
-                                   f"没指定 LoRA，按底座角色自动挂 {lora_auto}"))
+                                   f"没指定 LoRA，按底座角色自动挂 {lora_auto}", params={"lora": f"{lora_auto}"}))
     lora_count = len([x for x in lora_stack if isinstance(x, dict) and x.get("name")])
     if lora_count > 4:
         diags.append(Diagnosis("warn", "W_LORA_MANY",
-                               f"挂 {lora_count} 条 LoRA，低位宽底座建议不超过 4 条"))
+                               f"挂 {lora_count} 条 LoRA，低位宽底座建议不超过 4 条", params={"count": f"{lora_count}"}))
     lora_family = modelcat.family_of(
         str((lora_stack[0] or {}).get("name") or "")) if lora_stack else "none"
 
@@ -666,7 +666,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
                         f"{_hit['key']} 这条 LoRA 的输入维是 {_hit['lora_in']}，"
                         f"底座是 {_hit['base_in']}（剪枝底座的 AdaLN 是低秩形态）。"
                         "引擎会在加载阶段直接拒绝，换一条配这个底座的 LoRA，或换未剪枝底座。",
-                        {"lora_mode": "off"}))
+                        {"lora_mode": "off"}, params={"lora": f"{_lname}", "checkpoint": f"{checkpoint}", "key": f"{_hit['key']}", "lora_dim": f"{_hit['lora_in']}", "base_dim": f"{_hit['base_in']}"}))
                     break
         except Exception:       # 任何意外都不该让参数预览 500
             pass
@@ -705,7 +705,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     if sampler_changed and str(sampler_raw or "").strip() not in ("", "auto"):
         diags.append(Diagnosis("warn", "W_SAMPLER_ALIAS",
                                f"采样器 {sampler_raw} 引擎没有，已按 {sampler} 跑",
-                               {"sampler": sampler}))
+                               {"sampler": sampler}, params={"raw": f"{sampler_raw}", "picked": f"{sampler}"}))
     # 曲线：pika 6 步那条 LoRA 没填曲线时按蒸馏曲线出，否则 25 步默认会把 6 步权重跑废
     knots_text = str(req.get("knots", "") or "")
     if not knots_text.strip() and lora_family == "pika" and mode != "image":
@@ -721,7 +721,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     if step_cache not in STEP_CACHES:
         diags.append(Diagnosis("warn", "W_STEP_CACHE_ALIAS",
                                f"步间缓存 {step_cache_raw or '空'} 引擎不认，已按 off 跑",
-                               {"step_cache": "off"}))
+                               {"step_cache": "off"}, params={"raw": f"{step_cache_raw or 'none'}"}))
         step_cache = "off"
     if windowing and step_cache != "off":
         # 引擎在分窗里会自己关掉缓存，这里提前说明，免得以为省了步数
@@ -738,13 +738,13 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         # 引擎口径：liteca 只加速 ≥10 步的确定性 ODE 采样（如 euler），步数不够就当没开
         diags.append(Diagnosis("info", "I_STEP_CACHE_LITECA_STEPS",
                                f"liteca 只对 ≥10 步的确定性 ODE 采样提速，这次 {_effective_steps} 步不生效",
-                               {"step_cache": step_cache}))
+                               {"step_cache": step_cache}, params={"steps": f"{_effective_steps}"}))
     if step_cache == "liteca" and sampler not in LITECA_SAMPLERS:
         # 随机采样器（默认 lcm / er_sde 等）上引擎直接跳过 liteca，不说清会以为一直在省
         diags.append(Diagnosis("info", "I_STEP_CACHE_LITECA_SAMPLER",
                                f"liteca 只跟确定性 ODE 采样（{', '.join(sorted(LITECA_SAMPLERS))}）配合，"
                                f"当前 {sampler} 会自动跳过缓存",
-                               {"step_cache": step_cache}))
+                               {"step_cache": step_cache}, params={"samplers": f"{', '.join(sorted(LITECA_SAMPLERS))}", "sampler": f"{sampler}"}))
     if step_cache != "off" and window_mode == "auto" and frames and frames > 241:
         # 自动分窗只在单趟放不进显存时才触发，且短片子基本不会触发；只对 ≥10s 的长片提示，
         # 免得每条带缓存的短片都刷一条无用提示
@@ -758,7 +758,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     if codec_raw and video_codec != codec_raw:
         diags.append(Diagnosis("warn", "W_VIDEO_CODEC",
                                f"视频编码器 {codec_raw} 引擎不认，已按 libx264 跑",
-                               {"video_codec": "libx264"}))
+                               {"video_codec": "libx264"}, params={"raw": f"{codec_raw}"}))
     video_preset = str(req.get("video_preset") or "").strip().lower()
     if video_preset and video_codec != "h264_nvenc":
         # auto 档可能回落到 libx264，而 p1–p7 是 NVENC 专用档，下发给 libx264 会成非法预设，
@@ -771,7 +771,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     if video_preset and video_preset not in ("p1", "p2", "p3", "p4", "p5", "p6", "p7"):
         diags.append(Diagnosis("warn", "W_VIDEO_PRESET",
                                f"NVENC 预设 {video_preset} 不认，已忽略",
-                               {"video_preset": ""}))
+                               {"video_preset": ""}, params={"preset": f"{video_preset}"}))
         video_preset = ""
 
     # Spark 稀疏注意力：用 --checkpoint 时引擎不会加载 preset/default.txt，必须显式开关，
@@ -792,7 +792,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     if residency not in ("auto", "host"):
         diags.append(Diagnosis("warn", "W_REFINER_RESIDENCY",
                                f"精炼器驻留 {residency or '空'} 引擎不认，已按 auto 跑",
-                               {"refiner_residency": "auto"}))
+                               {"refiner_residency": "auto"}, params={"raw": f"{residency or 'none'}"}))
         residency = "auto"
 
     def _num(key: str, hi: float) -> float:
@@ -817,7 +817,7 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     spark_reblock = str(req.get("spark_reblock") or "").strip().lower()
     if spark_reblock not in ("", "auto", "on", "off"):
         diags.append(Diagnosis("warn", "W_SPARK_REBLOCK_ALIAS",
-                               f"Spark 分块复用 {spark_reblock} 只认 on / off，已忽略"))
+                               f"Spark 分块复用 {spark_reblock} 只认 on / off，已忽略", params={"raw": f"{spark_reblock}"}))
         spark_reblock = ""
 
     effective = {
@@ -983,12 +983,12 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
                     "error", "E_EXTEND_FRAMES",
                     f"续接要锁 {anchors} 帧、整段只有 {total} 帧（{total / FPS:.2f} 秒）："
                     f"没有可生成的帧，引擎会直接拒单。时长到 {sugg / FPS:.2f} 秒（{sugg} 帧）才跑得动",
-                    {"seconds": round(sugg / FPS, 2)}))
+                    {"seconds": round(sugg / FPS, 2)}, params={"anchors": f"{anchors}", "total": f"{total}", "total_sec": f"{total / FPS:.2f}", "need_sec": f"{sugg / FPS:.2f}", "need_frames": f"{sugg}"}))
             elif total - anchors < FRAME_MIN:
                 diags.append(Diagnosis(
                     "warn", "W_EXTEND_TIGHT",
                     f"续接锁 {anchors} 帧、只剩 {total - anchors} 帧是新的：不足一拍，接缝处几乎不会推进",
-                    {"seconds": round(nearest_legal_frame(anchors + 51) / FPS, 2)}))
+                    {"seconds": round(nearest_legal_frame(anchors + 51) / FPS, 2)}, params={"anchors": f"{anchors}", "new_frames": f"{total - anchors}"}))
 
     if mode == "swap":
         if not effective.get("ref_images"):

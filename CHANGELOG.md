@@ -14,6 +14,23 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.42 · 2026-12-21
+
+**诊断拆成 code + params，插值文案也能双语（Phase 3c 第七批）**
+
+- `Diagnosis` 增 `params` 字段，`as_dict()` 有参数才带 `"params"`；句子 `note` 仍是原来的中文成品，不改成模板串 —— 日志、CLI 报错、测试断言都还在读它。
+- `plan.py` 32 处带插值的诊断各补一份 `params`：`{idx}`、`{frames}`、`{fixed}`、`{seconds}`、`{max}`、`{checkpoint}`、`{picked}`、`{anchors}`、`{total}`、`{need_sec}` 这类，值按原句子里的格式说明先 `f"{...:g}"` / `:.2f` 格式化好，页面拿到就能直接拼。
+- 页面新增 `DIAG_EN_TPL` 32 条英文模板，`diagMsg()` 先认模板再认静态 `DIAG_EN`；**占位少一个就整条回中文**，不出半截英文。
+- 新增 `tests/unit/test_diag_params.py`（36 条）：`Diagnosis` 序列化、模板占位必须被后端参数全覆盖、有参数的 code 必须都有模板。
+
+坑：`params` 的键名顺序必须跟句子里占位的顺序一一对上，而句子是**多段 f-string 隐式拼接**的（`f"…{a}…" f"…{b}…"`），拼出来的占位顺序才是真正的语序。改造脚本按「顶层实参切分 → 只从 note 实参里取占位」来算，用 `{…}` 正则通吃会连 `{"seconds": 5}` 这种 fix 字典里的花括号一起抓走。
+
+坑：后端自己写的兜底词（`base or '没写底座'`、`step_cache_raw or '空'`）在英文模板里必须换掉，所以 `params` 用 `or 'none'` 单独取一份，中文 `note` 保持原词 —— 一个词两种受众，别为了统一把中文句子也改成 `none`。
+
+验证：`pytest tests/unit` 498 通过（含新 36 条）、`ruff` 全过、`node --check` 9/9、节点侧直跑 `diagMsg()` 核过模板填充与缺参回退（`Shot 2: 120 frames is off the 17k+5 grid, snapped to 121` ↔ 缺 `params` 时回中文）、`/api/preview-cmd` 回包带 `params`、英文态 0 处 `Uncaught`。
+
+遗留：`app/modelcat.py` 拼的体检弹窗正文（`装配结论 / 显卡 / 引擎 / 运行库 / 权重目录 …`）仍未双语，那块留给社区那位；长段说明 54 条按约定不做。
+
 ## 0.15.41 · 2026-12-21
 
 **开跑前核对条与明细弹窗双语（Phase 3c 第六批）**

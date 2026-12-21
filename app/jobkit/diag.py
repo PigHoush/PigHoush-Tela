@@ -9,11 +9,15 @@ class Diagnosis:
     code: str
     note: str
     fix: dict[str, typing.Any] = dataclasses.field(default_factory=dict)
+    # 句子里的数字与名字另存一份：页面按 code 取模板再填，句子本身仍是给人看的中文
+    params: dict[str, typing.Any] = dataclasses.field(default_factory=dict)
 
     def as_dict(self) -> dict[str, typing.Any]:
         plain = {"level": self.level, "code": self.code, "message": self.note}
         if self.fix:
             plain["fix"] = self.fix
+        if self.params:
+            plain["params"] = self.params
         return plain
 
 
