@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.48" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.48" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.49" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.49" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.48</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.49</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -6601,7 +6601,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="btn btn-sm"
     onclick="qcPlayExternal()"
     title="实在要外部查看再用这个" data-i18n="btn.qc_open_ext">外部打开</button>
-        <button class="btn btn-sm btn-primary" onclick="qcPlayClose()">关闭</button>
+        <button class="btn btn-sm btn-primary" onclick="qcPlayClose()" data-i18n="qc.btn_close">关闭</button>
       </div>
     </div>
   </div>
@@ -6627,15 +6627,15 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     class="qc-x"
     id="qcCloseBtn"
     onclick="qcClose()"
-    title="收起">✕</button>
+    title="收起" data-i18n-tt="qc.tt_collapse">✕</button>
   </div>
   <div class="qc-body">
     <div class="qc-pane" id="qcPaneHistory">
-      <div class="qc-search"><span>⌕</span><input id="qcSearchInput" placeholder="搜标题 / 提示词 / 任务号" oninput="qcSearch(this.value)"></div>
+      <div class="qc-search"><span>⌕</span><input id="qcSearchInput" placeholder="搜标题 / 提示词 / 任务号" data-i18n-ph="qc.ph_hist" oninput="qcSearch(this.value)"></div>
       <div
     class="sub"
     id="qcStatsLine"
-    style="margin:0 0 6px;">作品统计读取中…</div>
+    style="margin:0 0 6px;" data-i18n="qc.stats_loading">作品统计读取中…</div>
       <div class="qc-card" id="qcHistList"></div>
       <div style="display:flex;gap:8px;">
         <button class="btn btn-sm" onclick="qcRefresh(true)" data-i18n="btn.refresh">刷新</button>
@@ -6655,32 +6655,32 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <button
     class="btn btn-sm"
     style="margin-left:auto;"
-    onclick="qcClearQueue()">清空待跑</button>
+    onclick="qcClearQueue()" data-i18n="qc.btn_clear_pending">清空待跑</button>
       </div>
     </div>
     <div class="qc-pane hidden" id="qcPanePrompts">
-      <div class="qc-search"><span>⌕</span><input id="qcPromptSearch" placeholder="搜提示词 / 标题" oninput="qcRenderPrompts()"></div>
+      <div class="qc-search"><span>⌕</span><input id="qcPromptSearch" placeholder="搜提示词 / 标题" data-i18n-ph="qc.ph_prompt" oninput="qcRenderPrompts()"></div>
       <div style="display:flex;gap:8px;align-items:center;">
         <select
     class="grow"
     id="qcPromptKind"
     onchange="qcRefreshPrompts()">
-          <option value="">全部类型</option>
-          <option value="video">视频</option>
-          <option value="swap">角色替换</option>
-          <option value="image">图片</option>
+          <option value="" data-i18n="qc.all_types">全部类型</option>
+          <option value="video" data-i18n="q.kind_video">视频</option>
+          <option value="swap" data-i18n="q.kind_swap">角色替换</option>
+          <option value="image" data-i18n="q.kind_image">图片</option>
         </select>
         <button class="btn btn-sm" onclick="qcRefreshPrompts(true)" data-i18n="btn.refresh">刷新</button>
       </div>
-      <div class="qc-sec-h"><span>本次会话</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px;"><span class="n" id="qcTempCount">0 条</span><button class="btn btn-sm" onclick="qcDedupePrompts()" title="同一段文字只留最新一条">去重</button><button class="btn btn-sm" onclick="qcClearTempPrompts()" title="清空本次会话攒的临时词，收藏不动">清空</button></span></div>
+      <div class="qc-sec-h"><span data-i18n="qc.sec_temp">本次会话</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px;"><span class="n" id="qcTempCount">0 条</span><button class="btn btn-sm" onclick="qcDedupePrompts()" title="同一段文字只留最新一条" data-i18n="qc.btn_dedupe" data-i18n-tt="qc.tt_dedupe">去重</button><button class="btn btn-sm" onclick="qcClearTempPrompts()" title="清空本次会话攒的临时词，收藏不动" data-i18n="qc.btn_clear_tmp" data-i18n-tt="qc.tt_clear_tmp">清空</button></span></div>
       <div class="qc-card" id="qcTempList"></div>
-      <div class="qc-sec-h"><span>收藏</span><span class="n" id="qcSavedCount">0 条</span></div>
+      <div class="qc-sec-h"><span data-i18n="qc.sec_saved">收藏</span><span class="n" id="qcSavedCount">0 条</span></div>
       <div class="qc-card" id="qcSavedList"></div>
     </div>
   </div>
   <div class="qc-foot">
-    <span class="qc-tip">队列串行：一条跑完才起下一条；暂停只拦后续，不打断当前。</span>
-    <button class="btn btn-sm" onclick="qcClose()">收起</button>
+    <span class="qc-tip" data-i18n="qc.foot_tip">队列串行：一条跑完才起下一条；暂停只拦后续，不打断当前。</span>
+    <button class="btn btn-sm" onclick="qcClose()" data-i18n="qc.tt_collapse">收起</button>
   </div>
 </aside>
 
@@ -7387,6 +7387,162 @@ const I18N = {
     'settings.note_out_a': '成片、超分、上传中转都落这里；换盘后 ',
     'settings.note_out_b': ' 挂载跟着换，必须重启服务。',
     'settings.note_preflight': '提示类问题默认走生成条，不遮挡操作；阻断类问题无法启动，仅在弹窗内提供修正入口。',
+    'q.err_internal': '内部错误（',
+    'q.colon_close': '）：',
+    'q.unknown': '未知原因',
+    'q.unknown_kind': '未知',
+    'q.count_unit': ' 条',
+    'q.groups': ' 组',
+    'q.steps_unit': ' 步',
+    'q.refs_unit': ' 张',
+    'q.stat_fail': '作品统计读不到：',
+    'q.stat_size': '占用 ',
+    'q.stat_vram': '显存 ',
+    'q.stat_util': '占用率 ',
+    'q.chain_break': '整链中断：',
+    'q.chain_done': '整链跑完：',
+    'q.refreshed': '已刷新',
+    'q.api_down': '任务中心接口不可用：',
+    'q.prompt_refreshed': '提示词已刷新',
+    'q.prompt_api_down': '提示词接口不可用：',
+    'q.kind_video': '视频',
+    'q.kind_image': '图片',
+    'q.kind_swap': '角色替换',
+    'q.kind_none': '未分类',
+    'q.tt_save': '收藏这条',
+    'q.tt_copy': '复制提示词',
+    'q.tt_del': '删除',
+    'q.empty_temp': '本次会话还没提交过提示词',
+    'q.empty_saved': '还没有收藏，点临时词右侧的 ★ 收藏',
+    'q.copied': '提示词已复制',
+    'q.copy_fail_manual': '复制失败，请手动选中',
+    'q.copy_fail': '复制失败：',
+    'q.no_clipboard': '复制失败：浏览器没给剪贴板权限',
+    'q.saved': '已收藏',
+    'q.deleted': '已删除',
+    'q.dedupe_fail': '去重失败：',
+    'q.temp_empty': '临时词已经是空的',
+    'q.clear_fail': '清空失败：',
+    'qd.default': '默认',
+    'qd.untitled': '(未命名)',
+    'qd.status': '状态 ',
+    'qd.submitted': ' 提交',
+    'qd.elapsed': '耗时 ',
+    'qd.once_hint': '同参数同种子可再出近似片',
+    'qd.random': '随机（引擎自摇，未回传）',
+    'qd.random_hint': '这条不可复现，需重跑',
+    'qd.seed': '种子 ',
+    'qd.actual': '成片实况',
+    'qd.px': ' 像素',
+    'qd.frames': ' 帧',
+    'qd.audio_yes': ' · 有音轨',
+    'qd.audio_no': ' · 无音轨',
+    'qd.source': '来源',
+    'qd.prompt': '提示词',
+    'qd.chars': ' 字符',
+    'qd.empty_short': '空',
+    'qd.sec_models': '模型与量化',
+    'qd.dit_quant': 'dit 量化',
+    'qd.attn_quant': 'attn 量化',
+    'qd.vae_quant': 'vae 解码',
+    'qd.sec_sampling': '采样',
+    'qd.submode': '子模式',
+    'qd.sec_size': '尺寸与时长',
+    'qd.sec_window': '分窗（长片）',
+    'qd.sec_audio': '音轨与输出',
+    'qd.sec_refs': '参考素材',
+    'qd.ref_alt': '参考图 ',
+    'qd.expand': '展开全文',
+    'qd.collapse': '收起',
+    'qd.copied_params': '参数 JSON 已复制',
+    'q.queue_wait': '队列里这条还没跑，等它开跑就行',
+    'q.rerun_enqueued': '已重新入队，进度看「队列」页签',
+    'q.rerun_fail': '重跑失败：',
+    'q.rerun_fail_short': '重跑失败',
+    'q.copy_name_ok': '已复制文件名：',
+    'q.copy_name_fail': '复制失败，请手动选中：',
+    'q.joined_queue': '已按原参数加入队列',
+    'q.no_output': '这条记录没有落盘成片',
+    'q.group_fail': '送进素材组失败',
+    'q.actual_tag': '成片 ',
+    'q.consistent': '与请求一致',
+    'q.hist_done': '完成 ',
+    'q.hist_fail': '失败',
+    'q.tt_open_out': '打开产物',
+    'q.no_output_tt': '没有产物',
+    'q.name_hint': '（点击复制文件名）',
+    'q.no_file': '无产物文件名',
+    'q.tt_detail': '点击看提示词与全部参数',
+    'q.tt_detail2': '看详情：提示词 / 种子 / 参数',
+    'q.tt_apply': '把这条的参数套用到主页（只填表，不自动跑）',
+    'q.tt_rerun': '按这条的原始参数直接重跑（直接进队列）',
+    'q.tt_group': '这条成片的末帧挂进素材组：新建一组、参考图就是末帧',
+    'q.group_badge': '组',
+    'q.tt_del_hist': '删除这条记录',
+    'q.chain_phase_start': '准备中',
+    'q.chain_phase_submit': '提交中',
+    'q.chain_phase_run': '这一组在生成',
+    'q.chain_phase_done': '这一组完成',
+    'q.chain_stop': '停止整链',
+    'q.chain_hint': '跑完这组会自动抽末帧接下一组；组间等引擎空出来再提交',
+    'q.chain_stopped': '已通知整链停止，正在跑的这一组会一起取消',
+    'q.chain_stop_fail': '停止整链失败：',
+    'q.stop': '停止',
+    'q.ran': '已跑 ',
+    'q.queue_empty': '队列空着。这个页签留着给挂机批量用，生成按钮接上入队接口后就会自动排进来。',
+    'q.apply_upscale': '已套用到「高清超分」：源文件与超分设置都填好了，确认后点「开始超分」',
+    'q.apply_no_params': '这条历史没存参数，套不上',
+    'q.apply_ok': '已套用到主页，确认或改完再点「开始生成」',
+    'q.apply_fail': '套用失败：',
+    'q.del_hist_ok': '已删除这条记录',
+    'q.del_fail': '删除失败：',
+    'q.preview': '预览',
+    'q.inline_preview': '页内预览 · ',
+    'q.clear_hist_q': '清空全部历史记录？产物文件不会删，只清记录。',
+    'q.clear_hist_ok': '历史已清空',
+    'q.move_fail': '调整失败：',
+    'q.remove_fail': '移除失败：',
+    'q.pause_fail': '暂停切换失败：',
+    'q.queue_none': '队列里没有待跑任务，不用清',
+    'q.clear_queue_q': '清空所有待跑任务？正在跑的那条不受影响。',
+    'q.clear_queue_ok': '待跑已清空',
+    'qd.stale': '这条已经不在列表里了，刷新一下再点',
+    'qd.no_prompt': '（没有记录提示词）',
+    'qd.no_prompt_short': '这条没有记录提示词',
+    'qd.image_px': '图片 ',
+    'qd.request_px': '（请求 ',
+    'qd.request_px_close': '，实际输出按引擎对齐规则调整）',
+    'qd.video_req': '（请求 ',
+    'qd.video_req_mid': ' 帧，引擎按自身节奏补到 ',
+    'qd.video_req_close': ' 帧）',
+    'qd.merged': '整片由 ',
+    'qd.merged_mid': ' 段合成：',
+    'qd.real_px_tt': '图片回读的真实像素',
+    'qd.apply_queue': '队列里的条目还没跑，等它开跑就行；想改参数请用“复制参数”',
+    'q.chain_title': '素材组整链 · 第 ',
+    'q.chain_of': ' / ',
+    'q.since': ' 起',
+    'q.tt_top': '置顶',
+    'q.tt_down': '下移',
+    'q.tt_remove': '移除',
+    'q.empty_nomatch': '没有匹配的记录',
+    'q.empty_hist': '还没有历史记录，跑完第一条就会出现在这里',
+    'q.empty_queue': '队列空着。这个页签留着给挂机批量用，生成按钮接上入队接口后就会自动排进来。',
+    'q.apply_assets_ok': '；',
+    'qc.tt_collapse': '收起',
+    'qc.btn_close': '关闭',
+    'qc.ph_hist': '搜标题 / 提示词 / 任务号',
+    'qc.stats_loading': '作品统计读取中…',
+    'qc.btn_clear_pending': '清空待跑',
+    'qc.ph_prompt': '搜提示词 / 标题',
+    'qc.all_types': '全部类型',
+    'qc.sec_temp': '本次会话',
+    'qc.sec_saved': '收藏',
+    'qc.btn_dedupe': '去重',
+    'qc.tt_dedupe': '同一段文字只留最新一条',
+    'qc.btn_clear_tmp': '清空',
+    'qc.tt_clear_tmp': '清空本次会话攒的临时词，收藏不动',
+    'qc.foot_tip': '队列串行：一条跑完才起下一条；暂停只拦后续，不打断当前。',
 },
 
 
@@ -8087,6 +8243,162 @@ const I18N = {
     'settings.note_out_a': 'Renders, upscales and upload staging all land here; after switching drives the ',
     'settings.note_out_b': ' mount follows, so restart the service.',
     'settings.note_preflight': 'Notices go to the status strip by default and never block you. Blockers cannot start, and only the dialog offers a fix.',
+    'q.err_internal': 'Internal error (',
+    'q.colon_close': '): ',
+    'q.unknown': 'unknown',
+    'q.unknown_kind': 'unknown',
+    'q.count_unit': ' items',
+    'q.groups': ' groups',
+    'q.steps_unit': ' steps',
+    'q.refs_unit': ' images',
+    'q.stat_fail': 'Could not read library stats: ',
+    'q.stat_size': 'Size ',
+    'q.stat_vram': 'VRAM ',
+    'q.stat_util': 'Util ',
+    'q.chain_break': 'Chain aborted: ',
+    'q.chain_done': 'Chain finished: ',
+    'q.refreshed': 'Refreshed',
+    'q.api_down': 'Task center API unavailable: ',
+    'q.prompt_refreshed': 'Prompts refreshed',
+    'q.prompt_api_down': 'Prompt API unavailable: ',
+    'q.kind_video': 'Video',
+    'q.kind_image': 'Image',
+    'q.kind_swap': 'Character swap',
+    'q.kind_none': 'Uncategorised',
+    'q.tt_save': 'Save this prompt',
+    'q.tt_copy': 'Copy prompt',
+    'q.tt_del': 'Delete',
+    'q.empty_temp': 'No prompt submitted this session yet',
+    'q.empty_saved': 'Nothing saved yet; hit the ★ next to a prompt',
+    'q.copied': 'Prompt copied',
+    'q.copy_fail_manual': 'Copy failed; select the text by hand',
+    'q.copy_fail': 'Copy failed: ',
+    'q.no_clipboard': 'Copy failed: the browser denied clipboard access',
+    'q.saved': 'Saved',
+    'q.deleted': 'Deleted',
+    'q.dedupe_fail': 'Dedupe failed: ',
+    'q.temp_empty': 'Temp prompts are already empty',
+    'q.clear_fail': 'Could not clear: ',
+    'qd.default': 'default',
+    'qd.untitled': '(untitled)',
+    'qd.status': 'Status ',
+    'qd.submitted': ' submitted',
+    'qd.elapsed': 'Elapsed ',
+    'qd.once_hint': 'Same params and seed give a near-identical take',
+    'qd.random': 'Random (engine-picked, not returned)',
+    'qd.random_hint': 'Not reproducible; rerun for another take',
+    'qd.seed': 'Seed ',
+    'qd.actual': 'Actual output',
+    'qd.px': ' px',
+    'qd.frames': ' frames',
+    'qd.audio_yes': ' · with audio',
+    'qd.audio_no': ' · no audio',
+    'qd.source': 'Source',
+    'qd.prompt': 'Prompt',
+    'qd.chars': ' chars',
+    'qd.empty_short': 'empty',
+    'qd.sec_models': 'Models and quantisation',
+    'qd.dit_quant': 'dit quantisation',
+    'qd.attn_quant': 'attn quantisation',
+    'qd.vae_quant': 'vae decoder',
+    'qd.sec_sampling': 'Sampling',
+    'qd.submode': 'Sub mode',
+    'qd.sec_size': 'Size and duration',
+    'qd.sec_window': 'Windowing (long clips)',
+    'qd.sec_audio': 'Audio and output',
+    'qd.sec_refs': 'References',
+    'qd.ref_alt': 'Reference ',
+    'qd.expand': 'Show full text',
+    'qd.collapse': 'Collapse',
+    'qd.copied_params': 'Parameter JSON copied',
+    'q.queue_wait': 'This queue entry has not run yet; just wait',
+    'q.rerun_enqueued': 'Re-queued; watch the Queue tab',
+    'q.rerun_fail': 'Rerun failed: ',
+    'q.rerun_fail_short': 'Rerun failed',
+    'q.copy_name_ok': 'File name copied: ',
+    'q.copy_name_fail': 'Copy failed; select it by hand: ',
+    'q.joined_queue': 'Queued with the original params',
+    'q.no_output': 'This record has no render on disk',
+    'q.group_fail': 'Could not send to a material group',
+    'q.actual_tag': 'Actual ',
+    'q.consistent': 'matches the request',
+    'q.hist_done': 'Done ',
+    'q.hist_fail': 'Failed',
+    'q.tt_open_out': 'Open the output',
+    'q.no_output_tt': 'No output',
+    'q.name_hint': ' (click to copy the file name)',
+    'q.no_file': 'no output file name',
+    'q.tt_detail': 'Click for the prompt and all params',
+    'q.tt_detail2': 'Details: prompt / seed / params',
+    'q.tt_apply': 'Copy these params to the main page (fills the form only)',
+    'q.tt_rerun': 'Rerun with the original params (goes into the queue)',
+    'q.tt_group': 'Attach this render\'s last frame as a material group; the last frame becomes the reference',
+    'q.group_badge': 'Grp',
+    'q.tt_del_hist': 'Delete this record',
+    'q.chain_phase_start': 'Getting ready',
+    'q.chain_phase_submit': 'Submitting',
+    'q.chain_phase_run': 'This group is rendering',
+    'q.chain_phase_done': 'This group finished',
+    'q.chain_stop': 'Stop the chain',
+    'q.chain_hint': 'Each finished group seeds the next with its last frame; groups wait for the engine',
+    'q.chain_stopped': 'Chain stop requested; the group running now is cancelled too',
+    'q.chain_stop_fail': 'Could not stop the chain: ',
+    'q.stop': 'Stop',
+    'q.ran': 'Running for ',
+    'q.queue_empty': 'The queue is empty. This tab is for unattended batches; jobs land here once queued.',
+    'q.apply_upscale': 'Applied to Upscale: source and settings are filled; hit Start upscale',
+    'q.apply_no_params': 'This history entry has no stored params',
+    'q.apply_ok': 'Applied to the main page; check it and hit Start generating',
+    'q.apply_fail': 'Could not apply: ',
+    'q.del_hist_ok': 'Record deleted',
+    'q.del_fail': 'Delete failed: ',
+    'q.preview': 'Preview',
+    'q.inline_preview': 'Inline preview · ',
+    'q.clear_hist_q': 'Clear all history records? Output files stay; only the records go.',
+    'q.clear_hist_ok': 'History cleared',
+    'q.move_fail': 'Could not reorder: ',
+    'q.remove_fail': 'Could not remove: ',
+    'q.pause_fail': 'Could not toggle pause: ',
+    'q.queue_none': 'No pending jobs in the queue',
+    'q.clear_queue_q': 'Clear all pending jobs? The one running is untouched.',
+    'q.clear_queue_ok': 'Pending jobs cleared',
+    'qd.stale': 'This entry is no longer in the list; refresh and try again',
+    'qd.no_prompt': '(no prompt recorded)',
+    'qd.no_prompt_short': 'This entry has no recorded prompt',
+    'qd.image_px': 'Image ',
+    'qd.request_px': ' (requested ',
+    'qd.request_px_close': '; the output follows the engine alignment rule)',
+    'qd.video_req': ' (requested ',
+    'qd.video_req_mid': ' frames, the engine padded to ',
+    'qd.video_req_close': ' frames)',
+    'qd.merged': 'Merged from ',
+    'qd.merged_mid': ' segments: ',
+    'qd.real_px_tt': 'real pixels read back from the image',
+    'qd.apply_queue': 'Queue entries have not run yet; to change params use Copy params',
+    'q.chain_title': 'Group chain · group ',
+    'q.chain_of': ' / ',
+    'q.since': ' since',
+    'q.tt_top': 'Move to top',
+    'q.tt_down': 'Move down',
+    'q.tt_remove': 'Remove',
+    'q.empty_nomatch': 'No matching records',
+    'q.empty_hist': 'No history yet; the first finished job shows up here',
+    'q.empty_queue': 'The queue is empty. This tab is for unattended batches; jobs land here once queued.',
+    'q.apply_assets_ok': ' · ',
+    'qc.tt_collapse': 'Collapse',
+    'qc.btn_close': 'Close',
+    'qc.ph_hist': 'Search title / prompt / job id',
+    'qc.stats_loading': 'Reading library stats…',
+    'qc.btn_clear_pending': 'Clear pending',
+    'qc.ph_prompt': 'Search prompt / title',
+    'qc.all_types': 'All types',
+    'qc.sec_temp': 'This session',
+    'qc.sec_saved': 'Saved',
+    'qc.btn_dedupe': 'Dedupe',
+    'qc.tt_dedupe': 'Keep only the newest copy of each text',
+    'qc.btn_clear_tmp': 'Clear',
+    'qc.tt_clear_tmp': 'Clear words collected this session; saved ones stay',
+    'qc.foot_tip': 'The queue runs serially: the next job starts only after the current one finishes; pausing blocks later jobs, not the running one.',
 },
 
 
@@ -16272,8 +16584,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.48"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.48" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.49"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.49" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -16623,7 +16935,7 @@ const QC = { tab: 'history', timer: null, history: [], queue: null, q: '', histF
     if (seen[k]) return;
     seen[k] = 1;
     try { console.error('[ph] ' + tag + ': ' + msg); } catch (e) {}
-    try { appToast('内部错误（' + tag + '）：' + String(msg).slice(0, 120)); } catch (e) {}
+    try { appToast(T('q.err_internal', '内部错误（') + tag + T('q.colon_close', '）：') + String(msg).slice(0, 120)); } catch (e) {}
   }
   window.addEventListener('error', function (e) {
     rep('js', (e.message || 'unknown') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0));
@@ -16661,21 +16973,23 @@ async function qcLoadStats(){
   if(!box) return;
   try{
     const s = await qcFetchJson('/api/stats');
-    if(!s || s.ok === false){ box.textContent = '作品统计读不到：' + ((s && s.detail) || '未知原因'); return; }
+    if(!s || s.ok === false){ box.textContent = T('q.stat_fail', '作品统计读不到：') + ((s && s.detail) || T('q.unknown', '未知原因')); return; }
     const gb = (n) => {
       const v = Number(n || 0);
       return v >= 1073741824 ? (v / 1073741824).toFixed(2) + ' GB' : (v / 1048576).toFixed(1) + ' MB';
     };
     const parts = [
-      '作品 ' + (s.count || 0) + ' 条（视频 ' + (s.videos || 0) + ' · 图片 ' + (s.images || 0) + '）',
-      '占用 ' + gb(s.bytes)
+      uiLang === 'en'
+        ? 'Projects ' + (s.count || 0) + ' (video ' + (s.videos || 0) + ' · image ' + (s.images || 0) + ')'
+        : '作品 ' + (s.count || 0) + ' 条（视频 ' + (s.videos || 0) + ' · 图片 ' + (s.images || 0) + '）',
+      T('q.stat_size', '占用 ') + gb(s.bytes)
     ];
-    if(s.vram_total) parts.push('显存 ' + Math.round(s.vram_used || 0) + ' / ' + Math.round(s.vram_total) + ' MB');
-    if(s.gpu_util !== null && s.gpu_util !== undefined) parts.push('占用率 ' + Math.round(s.gpu_util) + '%');
+    if(s.vram_total) parts.push(T('q.stat_vram', '显存 ') + Math.round(s.vram_used || 0) + ' / ' + Math.round(s.vram_total) + ' MB');
+    if(s.gpu_util !== null && s.gpu_util !== undefined) parts.push(T('q.stat_util', '占用率 ') + Math.round(s.gpu_util) + '%');
     if(s.gpu_name) parts.push(s.gpu_name);
     box.textContent = parts.join(' · ');
   }catch(e){
-    box.textContent = '作品统计读不到：' + e.message;
+    box.textContent = T('q.stat_fail', '作品统计读不到：') + e.message;
   }
 }
 function qcClose(){
@@ -16730,8 +17044,8 @@ async function qcRefresh(manual){
     if (QC.chain.running) QC.chainWasRunning = true;
     else if (QC.chainWasRunning) {
       QC.chainWasRunning = false;
-      if (QC.chain.error) appToast('整链中断：' + QC.chain.error);
-      else if ((QC.chain.steps || []).length) appToast('整链跑完：' + (Number(QC.chain.total) || 0) + ' 组');
+      if (QC.chain.error) appToast(T('q.chain_break', '整链中断：') + QC.chain.error);
+      else if ((QC.chain.steps || []).length) appToast(T('q.chain_done', '整链跑完：') + (Number(QC.chain.total) || 0) + T('q.groups', ' 组'));
       /* 各段产物直接喂给「素材组 · 分段合成」，跑完就能勾选拼整片 */
       const outs = Array.isArray(QC.chain.outputs) ? QC.chain.outputs.filter(x => x && x.url) : [];
       if (outs.length >= 2) gmpShow(outs);
@@ -16739,9 +17053,9 @@ async function qcRefresh(manual){
     const fp = qcHistFingerprint();
     if(manual || fp !== QC.histFp){ QC.histFp = fp; qcRenderHistory(); }
     qcRenderQueue(); qcUpdateBadge();
-    if(manual) appToast('已刷新');
+    if(manual) appToast(T('q.refreshed', '已刷新'));
   }catch(e){
-    if(manual) appToast('任务中心接口不可用：' + e.message);
+    if(manual) appToast(T('q.api_down', '任务中心接口不可用：') + e.message);
   }
 }
 function qcUpdateBadge(){
@@ -16763,9 +17077,9 @@ async function qcRefreshPrompts(manual){
     QCP.temp = (r && r.temp) || [];
     QCP.saved = (r && r.saved) || [];
     qcRenderPrompts();
-    if(manual) appToast('提示词已刷新');
+    if(manual) appToast(T('q.prompt_refreshed', '提示词已刷新'));
   }catch(e){
-    if(manual) appToast('提示词接口不可用：' + e.message);
+    if(manual) appToast(T('q.prompt_api_down', '提示词接口不可用：') + e.message);
   }
 }
 /* 时间戳 → 「刚刚 / 12 分钟前 / 3 小时前 / 2 天前 / 12/13 21:05」，认不出就原样返回 */
@@ -16782,7 +17096,7 @@ function fmtAgo(iso){
   return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 function qcPromptKindChip(kind){
-  const t = kind === 'video' ? ['video', '视频'] : kind === 'image' ? ['image', '图片'] : kind === 'swap' ? ['swap', '角色替换'] : ['', '未分类'];
+  const t = kind === 'video' ? ['video', T('q.kind_video', '视频')] : kind === 'image' ? ['image', T('q.kind_image', '图片')] : kind === 'swap' ? ['swap', T('q.kind_swap', '角色替换')] : ['', T('q.kind_none', '未分类')];
   return '<span class="qc-chip ' + t[0] + '">' + t[1] + '</span>';
 }
 function qcFindPrompt(id, saved){
@@ -16793,15 +17107,15 @@ function qcPromptRow(it, saved){
   const title = esc(it.title || String(it.text || '').slice(0, 34));
   const body = esc(String(it.text || '').replace(/\s+/g, ' ').slice(0, 90));
   const time = esc(fmtAgo(it.saved_at || it.time_str || it.created_at || ''));
-  const saveBtn = saved ? '' : '<button class="qc-ico" title="收藏这条" onclick="qcSavePrompt(\'' + id + '\')">★</button>';
+  const saveBtn = saved ? '' : '<button class="qc-ico" title="' + esc(T('q.tt_save', '收藏这条')) + '" onclick="qcSavePrompt(\'' + id + '\')">★</button>';
   return '<div class="qc-row">'
     + qcPromptKindChip(it.kind)
     + '<span class="qc-main"><span class="qc-name" title="' + esc(it.text) + '">' + title + '</span>'
     + '<span class="qc-sub"><span>' + body + '</span><span class="qc-mono">' + time + '</span></span></span>'
     + '<span class="qc-acts">'
-    + '<button class="qc-ico" title="复制提示词" onclick="qcCopyPrompt(\'' + id + '\',' + (saved ? 'true' : 'false') + ')">⧉</button>'
+    + '<button class="qc-ico" title="' + esc(T('q.tt_copy', '复制提示词')) + '" onclick="qcCopyPrompt(\'' + id + '\',' + (saved ? 'true' : 'false') + ')">⧉</button>'
     + saveBtn
-    + '<button class="qc-ico" title="删除" onclick="qcDelPrompt(\'' + id + '\',' + (saved ? 'true' : 'false') + ')">✕</button>'
+    + '<button class="qc-ico" title="' + esc(T('q.tt_del', '删除')) + '" onclick="qcDelPrompt(\'' + id + '\',' + (saved ? 'true' : 'false') + ')">✕</button>'
     + '</span></div>';
 }
 function qcRenderPrompts(){
@@ -16810,17 +17124,17 @@ function qcRenderPrompts(){
   const cnt = document.getElementById('qcTempCount'), scnt = document.getElementById('qcSavedCount');
   const match = it => !q || ((it.title || '') + ' ' + (it.text || '')).toLowerCase().includes(q);
   const t = QCP.temp.filter(match), s = QCP.saved.filter(match);
-  if(cnt) cnt.textContent = t.length + ' 条';
-  if(scnt) scnt.textContent = s.length + ' 条';
-  if(tempBox) tempBox.innerHTML = t.length ? t.map(it => qcPromptRow(it, false)).join('') : '<div class="qc-empty">本次会话还没提交过提示词</div>';
-  if(savedBox) savedBox.innerHTML = s.length ? s.map(it => qcPromptRow(it, true)).join('') : '<div class="qc-empty">还没有收藏，点临时词右侧的 ★ 收藏</div>';
+  if(cnt) cnt.textContent = t.length + T('q.count_unit', ' 条');
+  if(scnt) scnt.textContent = s.length + T('q.count_unit', ' 条');
+  if(tempBox) tempBox.innerHTML = t.length ? t.map(it => qcPromptRow(it, false)).join('') : '<div class="qc-empty">' + esc(T('q.empty_temp', '本次会话还没提交过提示词')) + '</div>';
+  if(savedBox) savedBox.innerHTML = s.length ? s.map(it => qcPromptRow(it, true)).join('') : '<div class="qc-empty">' + esc(T('q.empty_saved', '还没有收藏，点临时词右侧的 ★ 收藏')) + '</div>';
 }
 function qcCopyFallback(text){
   const ta = document.createElement('textarea');
   ta.value = text;
   document.body.appendChild(ta);
   ta.select();
-  try { document.execCommand('copy'); appToast('提示词已复制'); } catch(e) { appToast('复制失败，请手动选中'); }
+  try { document.execCommand('copy'); appToast(T('q.copied', '提示词已复制')); } catch(e) { appToast(T('q.copy_fail_manual', '复制失败，请手动选中')); }
   document.body.removeChild(ta);
 }
 function qcCopyPrompt(id, saved){
@@ -16828,7 +17142,7 @@ function qcCopyPrompt(id, saved){
   if(!p) return;
   const text = p.text || '';
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(() => appToast('提示词已复制')).catch(() => qcCopyFallback(text));
+    navigator.clipboard.writeText(text).then(() => appToast(T('q.copied', '提示词已复制'))).catch(() => qcCopyFallback(text));
   } else {
     qcCopyFallback(text);
   }
@@ -16839,7 +17153,7 @@ async function qcSavePrompt(id){
   try{
     await qcPost('/api/prompts/saved', { kind: p.kind, text: p.text, title: p.title || '' });
     await qcRefreshPrompts();
-    appToast('已收藏');
+    appToast(T('q.saved', '已收藏'));
   }catch(e){ appToast(e.message); }
 }
 async function qcDelPrompt(id, saved){
@@ -16847,7 +17161,7 @@ async function qcDelPrompt(id, saved){
     const r = await fetch((saved ? '/api/prompts/saved/' : '/api/prompts/temp/') + encodeURIComponent(id), { method: 'DELETE' });
     if(!r.ok) throw new Error('HTTP ' + r.status);
     await qcRefreshPrompts();
-    appToast('已删除');
+    appToast(T('q.deleted', '已删除'));
   }catch(e){ appToast(e.message); }
 }
 
@@ -16856,19 +17170,27 @@ async function qcDedupePrompts(){
   try{
     const d = await qcPost('/api/prompts/clean', { bucket: 'temp', mode: 'dedupe' });
     await qcRefreshPrompts();
-    appToast(d && d.removed ? ('去掉重复 ' + d.removed + ' 条，剩 ' + d.after + ' 条') : '没有重复的，' + ((d && d.after) || 0) + ' 条原样留着');
-  }catch(e){ appToast('去重失败：' + e.message); }
+    appToast(d && d.removed
+      ? (uiLang === 'en' ? 'Removed ' + d.removed + ' duplicates, ' + d.after + ' left'
+                        : '去掉重复 ' + d.removed + ' 条，剩 ' + d.after + ' 条')
+      : (uiLang === 'en' ? 'No duplicates; ' + ((d && d.after) || 0) + ' kept as-is'
+                        : '没有重复的，' + ((d && d.after) || 0) + ' 条原样留着'));
+  }catch(e){ appToast(T('q.dedupe_fail', '去重失败：') + e.message); }
 }
 
 async function qcClearTempPrompts(){
   const n = (QCP.temp || []).length;
-  if(!n){ appToast('临时词已经是空的'); return; }
-  if(!confirm('清空本次会话记录的 ' + n + ' 条临时提示词？收藏的那栏不动。')) return;
+  if(!n){ appToast(T('q.temp_empty', '临时词已经是空的')); return; }
+  if(!confirm(uiLang === 'en'
+      ? 'Clear the ' + n + ' temp prompts recorded this session? The saved column stays.'
+      : '清空本次会话记录的 ' + n + ' 条临时提示词？收藏的那栏不动。')) return;
   try{
     const d = await qcPost('/api/prompts/clean', { bucket: 'temp', mode: 'clear', confirm: true });
     await qcRefreshPrompts();
-    appToast('已清空 ' + ((d && d.removed) || n) + ' 条临时词，收藏还在');
-  }catch(e){ appToast('清空失败：' + e.message); }
+    appToast(uiLang === 'en'
+      ? 'Cleared ' + ((d && d.removed) || n) + ' temp prompts; saved ones stay'
+      : '已清空 ' + ((d && d.removed) || n) + ' 条临时词，收藏还在');
+  }catch(e){ appToast(T('q.clear_fail', '清空失败：') + e.message); }
 }
 
 /* 详情预览：提示词 / 种子 / 全套参数 */
@@ -16880,7 +17202,7 @@ function qdSpecTags(p){
   if (p.size) out.push(String(p.size));
   else if (p.aspect) out.push(p.aspect + (p.mp ? ' · ' + p.mp + 'MP' : ''));
   if (p.seconds) out.push(Number(p.seconds) ? (Number(p.seconds) + 's') : '');
-  if (p.steps) out.push(p.steps + ' 步');
+  if (p.steps) out.push(p.steps + T('q.steps_unit', ' 步'));
   if (p.cfg) out.push('cfg ' + p.cfg);
   return out.filter(Boolean).map(t => '<span class="qc-mono">' + esc(t) + '</span>').join('');
 }
@@ -16897,7 +17219,7 @@ function qdUrl(p){
 function qdRow(k, v){
   const bad = (v === undefined || v === null || v === '' || v === false);
   return '<div><span class="k">' + esc(k) + '</span><span class="v' + (bad ? ' off' : '') + '">'
-    + esc(bad ? '默认' : String(v)) + '</span></div>';
+    + esc(bad ? T('qd.default', '默认') : String(v)) + '</span></div>';
 }
 function qdOpen(mode, id){
   let it = null;
@@ -16909,16 +17231,16 @@ function qdOpen(mode, id){
   } else {
     it = (QC.history || []).find(x => String(x.id) === String(id)) || null;
   }
-  if (!it) return appToast('这条已经不在列表里了，刷新一下再点');
+  if (!it) return appToast(T('qd.stale', '这条已经不在列表里了，刷新一下再点'));
   QD.cur = { mode: mode, item: it };
   document.getElementById('qdChip').innerHTML = qcKindChip(it.kind);
-  document.getElementById('qdTitle').textContent = it.title || '(未命名)';
+  document.getElementById('qdTitle').textContent = it.title || T('qd.untitled', '(未命名)');
   document.getElementById('qdBody').innerHTML = qdRender(it, mode);
   document.getElementById('qdFoot').innerHTML =
     '<span class="qc-mono">' + esc(it.id || '') + '</span>'
-    + (it.status ? '<span>状态 ' + esc(it.status) + '</span>' : '')
-    + (it.created_at ? '<span>' + esc(qcClock(it.created_at)) + ' 提交</span>' : '')
-    + (it.elapsed_text ? '<span>耗时 ' + esc(it.elapsed_text) + '</span>' : '');
+    + (it.status ? '<span>' + T('qd.status', '状态 ') + esc(it.status) + '</span>' : '')
+    + (it.created_at ? '<span>' + esc(qcClock(it.created_at)) + T('qd.submitted', ' 提交') + '</span>' : '')
+    + (it.elapsed_text ? '<span>' + T('qd.elapsed', '耗时 ') + esc(it.elapsed_text) + '</span>' : '');
   openModal('qcDetailModal');
 }
 function qdRender(it, mode){
@@ -16937,56 +17259,56 @@ function qdRender(it, mode){
   const rawSeed = (it.seed !== undefined && it.seed !== null) ? it.seed : p.seed;
   const seedOk = Number(rawSeed) >= 0;
   const seedCell = seedOk
-    ? '<b>' + esc(rawSeed) + '</b><span style="margin-left:auto;">同参数同种子可再出近似片</span>'
-    : '<b class="neg">' + esc('随机（引擎自摇，未回传）') + '</b><span style="margin-left:auto;">这条不可复现，需重跑</span>';
-  let h = '<div class="qd-seed">种子 ' + seedCell + '</div>';
+    ? '<b>' + esc(rawSeed) + '</b><span style="margin-left:auto;">' + T('qd.once_hint', '同参数同种子可再出近似片') + '</span>'
+    : '<b class="neg">' + esc(T('qd.random', '随机（引擎自摇，未回传）')) + '</b><span style="margin-left:auto;">' + T('qd.random_hint', '这条不可复现，需重跑') + '</span>';
+  let h = '<div class="qd-seed">' + T('qd.seed', '种子 ') + seedCell + '</div>';
   if (it.actual && Number(it.actual.width || 0) && !Number(it.actual.frames || 0)) {
     const ai = it.actual;
-    h += '<div class="qd-kv">' + qdRow('成片实况', '图片 ' + ai.width + 'x' + ai.height + ' 像素'
-      + ((p.width && Number(p.width) !== Number(ai.width)) ? '（请求 ' + p.width + 'x' + p.height + '，实际输出按引擎对齐规则调整）' : '')) + '</div>';
+    h += '<div class="qd-kv">' + qdRow(T('qd.actual', '成片实况'), T('qd.image_px', '图片 ') + ai.width + 'x' + ai.height + T('qd.px', ' 像素')
+      + ((p.width && Number(p.width) !== Number(ai.width)) ? T('qd.request_px', '（请求 ') + p.width + 'x' + p.height + T('qd.request_px_close', '，实际输出按引擎对齐规则调整）') : '')) + '</div>';
   }
   if (it.actual && Number(it.actual.frames || 0)) {
     const a = it.actual, want = Number(p.frames || 0);
     const diff = want > 0 && want !== Number(a.frames);
-    h += '<div class="qd-kv">' + qdRow('成片实况', a.frames + ' 帧 / ' + Number(a.seconds || 0).toFixed(2) + 's'
-      + ' · ' + a.width + 'x' + a.height + (a.has_audio ? ' · 有音轨' : ' · 无音轨')
-      + (diff ? '（请求 ' + want + ' 帧，引擎按自身节奏补到 ' + a.frames + ' 帧）' : '')) + '</div>';
+    h += '<div class="qd-kv">' + qdRow(T('qd.actual', '成片实况'), a.frames + T('qd.frames', ' 帧') + ' / ' + Number(a.seconds || 0).toFixed(2) + 's'
+      + ' · ' + a.width + 'x' + a.height + (a.has_audio ? T('qd.audio_yes', ' · 有音轨') : T('qd.audio_no', ' · 无音轨'))
+      + (diff ? T('qd.video_req', '（请求 ') + want + T('qd.video_req_mid', ' 帧，引擎按自身节奏补到 ') + a.frames + T('qd.video_req_close', ' 帧）') : '')) + '</div>';
   }
 
   const mergedFrom = Array.isArray(p.merged_from) ? p.merged_from.filter(Boolean) : [];
   if (mergedFrom.length) {
-    h += '<div class="qd-kv">' + qdRow('来源', '整片由 ' + mergedFrom.length + ' 段合成：' + mergedFrom.join(' + ')) + '</div>';
+    h += '<div class="qd-kv">' + qdRow(T('qd.source', '来源'), T('qd.merged', '整片由 ') + mergedFrom.length + T('qd.merged_mid', ' 段合成：') + mergedFrom.join(' + ')) + '</div>';
   }
 
-  h += '<div class="qd-sec"><div class="qd-sec-h">提示词<span class="n">'
-    + (prompt ? (prompt.length + ' 字符') : '空') + '</span></div>'
-    + '<pre class="qd-prompt clamp" id="qdPrompt">' + esc(prompt || '（没有记录提示词）') + '</pre>'
+  h += '<div class="qd-sec"><div class="qd-sec-h">' + T('qd.prompt', '提示词') + '<span class="n">'
+    + (prompt ? (prompt.length + T('qd.chars', ' 字符')) : T('qd.empty_short', '空')) + '</span></div>'
+    + '<pre class="qd-prompt clamp" id="qdPrompt">' + esc(prompt || T('qd.no_prompt', '（没有记录提示词）')) + '</pre>'
     + (prompt && prompt.length > 400
-      ? '<div class="qd-more"><button class="btn btn-sm" onclick="qdTogglePrompt(this)">展开全文</button></div>'
+      ? '<div class="qd-more"><button class="btn btn-sm" onclick="qdTogglePrompt(this)">' + T('qd.expand', '展开全文') + '</button></div>'
       : '') + '</div>';
 
-  h += '<div class="qd-sec"><div class="qd-sec-h">模型与量化</div><div class="qd-kv">'
+  h += '<div class="qd-sec"><div class="qd-sec-h">' + T('qd.sec_models', '模型与量化') + '</div><div class="qd-kv">'
     + qdRow('checkpoint', p.checkpoint)
     + qdRow('LoRA 1', p.loraText || (typeof p.lora === 'string' && p.lora !== 'auto' && p.lora !== 'none'
       ? (p.lora + ' @ ' + (p.lora_strength === undefined ? '?' : p.lora_strength)) : ''))
     + qdRow('LoRA 2', p.lora2 ? (p.lora2 + ' @ ' + (p.lora2_strength === undefined ? '?' : p.lora2_strength)) : '')
     + qdRow('text encoder', p.text_encoder)
-    + qdRow('dit 量化', p.dit_quant)
-    + qdRow('attn 量化', p.attn_quant)
-    + qdRow('vae 解码', p.vae_dec_quant)
+    + qdRow(T('qd.dit_quant', 'dit 量化'), p.dit_quant)
+    + qdRow(T('qd.attn_quant', 'attn 量化'), p.attn_quant)
+    + qdRow(T('qd.vae_quant', 'vae 解码'), p.vae_dec_quant)
     + qdRow('spark', p.spark_mode)
     + '</div></div>';
 
-  h += '<div class="qd-sec"><div class="qd-sec-h">采样</div><div class="qd-kv">'
+  h += '<div class="qd-sec"><div class="qd-sec-h">' + T('qd.sec_sampling', '采样') + '</div><div class="qd-kv">'
     + qdRow('sampler', p.sampler)
     + qdRow('steps', p.steps)
     + qdRow('cfg', p.cfg)
     + qdRow('shift', p.shift)
     + qdRow('step cache', p.step_cache)
-    + qdRow('子模式', p.video_submode)
+    + qdRow(T('qd.submode', '子模式'), p.video_submode)
     + '</div></div>';
 
-  h += '<div class="qd-sec"><div class="qd-sec-h">尺寸与时长</div><div class="qd-kv">'
+  h += '<div class="qd-sec"><div class="qd-sec-h">' + T('qd.sec_size', '尺寸与时长') + '</div><div class="qd-kv">'
     + qdRow('aspect', p.aspect)
     + qdRow('megapixels', p.mp)
     + qdRow('size', p.size)
@@ -16995,7 +17317,7 @@ function qdRender(it, mode){
     + '</div></div>';
 
   if (p.window_mode !== undefined || p.window_frames !== undefined){
-    h += '<div class="qd-sec"><div class="qd-sec-h">分窗（长片）</div><div class="qd-kv">'
+    h += '<div class="qd-sec"><div class="qd-sec-h">' + T('qd.sec_window', '分窗（长片）') + '</div><div class="qd-kv">'
       + qdRow('window mode', p.window_mode)
       + qdRow('window frames', p.window_frames)
       + qdRow('overlap', p.window_overlap)
@@ -17004,7 +17326,7 @@ function qdRender(it, mode){
       + '</div></div>';
   }
 
-  h += '<div class="qd-sec"><div class="qd-sec-h">音轨与输出</div><div class="qd-kv">'
+  h += '<div class="qd-sec"><div class="qd-sec-h">' + T('qd.sec_audio', '音轨与输出') + '</div><div class="qd-kv">'
     + qdRow('audio mode', p.audio_mode)
     + qdRow('crf', p.crf)
     + qdRow('pix fmt', p.pix_fmt)
@@ -17013,9 +17335,9 @@ function qdRender(it, mode){
 
   const refs = (p.ref_items || []).filter(Boolean);
   if (refs.length || p.first_frame || p.last_frame || p.audio_file || (it.result && it.result.url)){
-    h += '<div class="qd-sec"><div class="qd-sec-h">参考素材<span class="n">' + refs.length + ' 张</span></div>'
+    h += '<div class="qd-sec"><div class="qd-sec-h">' + T('qd.sec_refs', '参考素材') + '<span class="n">' + refs.length + T('q.refs_unit', ' 张') + '</span></div>'
       + (refs.length ? '<div class="qd-refs">' + refs.map((r2, i) =>
-          '<div class="qd-ref"><span>' + (i + 1) + '</span><img src="' + esc(qdUrl(r2)) + '" alt="参考图 ' + (i + 1) + '"></div>').join('') + '</div>' : '')
+          '<div class="qd-ref"><span>' + (i + 1) + '</span><img src="' + esc(qdUrl(r2)) + '" alt="' + T('qd.ref_alt', '参考图 ') + (i + 1) + '"></div>').join('') + '</div>' : '')
       + (it.result && it.result.kind === 'video' && it.result.url
         ? '<div class="qd-refs"><video src="' + esc(it.result.url) + '" controls preload="metadata" style="width:100%;max-height:220px;border-radius:8px;background:#000;"></video></div>'
         : '')
@@ -17027,53 +17349,57 @@ function qdTogglePrompt(btn){
   const pre = document.getElementById('qdPrompt');
   if (!pre) return;
   const clamped = pre.classList.toggle('clamp');
-  btn.textContent = clamped ? '展开全文' : '收起';
+  btn.textContent = clamped ? T('qd.expand', '展开全文') : T('qd.collapse', '收起');
 }
 function qdCopyText(txt, okMsg){
   try {
-    navigator.clipboard.writeText(txt).then(() => appToast(okMsg)).catch(() => appToast('复制失败：浏览器没给剪贴板权限'));
-  } catch (e) { appToast('复制失败：' + e.message); }
+    navigator.clipboard.writeText(txt).then(() => appToast(okMsg)).catch(() => appToast(T('q.no_clipboard', '复制失败：浏览器没给剪贴板权限')));
+  } catch (e) { appToast(T('q.copy_fail', '复制失败：') + e.message); }
 }
 function qdCopyPrompt(){
   if (!QD.cur) return;
   const it = QD.cur.item, p = it.params || {};
   const txt = it.prompt || p.prompt || '';
-  if (!txt) return appToast('这条没有记录提示词');
-  qdCopyText(txt, '提示词已复制');
+  if (!txt) return appToast(T('qd.no_prompt_short', '这条没有记录提示词'));
+  qdCopyText(txt, T('q.copied', '提示词已复制'));
 }
 function qdCopyParams(){
   if (!QD.cur) return;
   const it = QD.cur.item;
   const p = Object.assign({}, it.params || {});
   if (it.seed !== undefined) p.seed = it.seed;
-  qdCopyText(JSON.stringify(p, null, 2), '参数 JSON 已复制');
+  qdCopyText(JSON.stringify(p, null, 2), T('qd.copied_params', '参数 JSON 已复制'));
 }
 /* 历史详情里的「重跑」：走 /api/history/{id}/rerun，后端自己按 ui_params 复原并入队。
    先要一次确认——它会真的占显卡开跑。 */
 async function qdRerun(){
   if (!QD.cur) return;
   const it = QD.cur.item;
-  if (QD.cur.mode !== 'history') return appToast('队列里这条还没跑，等它开跑就行');
+  if (QD.cur.mode !== 'history') return appToast(T('q.queue_wait', '队列里这条还没跑，等它开跑就行'));
   /* 后端的 rerun 只走视频入队；生图/角色替换记录没有对应队列，别让用户点出一个 4xx */
-  if (it.kind && it.kind !== 'video') return appToast('这条是「' + (it.kind === 'image' ? '生图' : '角色替换') + '」记录，没有可用的入队通道，请用「套用到主页」');
-  if (!window.confirm('按这条的参数重新入队？\n会往队列里加一条，轮到它就占显卡开跑。')) return;
+  if (it.kind && it.kind !== 'video') return appToast(uiLang === 'en'
+      ? 'This is a ' + (it.kind === 'image' ? 'text-to-image' : 'character swap') + ' record; it has no queue channel — use Apply to main page'
+      : '这条是「' + (it.kind === 'image' ? '生图' : '角色替换') + '」记录，没有可用的入队通道，请用「套用到主页」');
+  if (!window.confirm(uiLang === 'en'
+      ? 'Queue this again with its params?\nIt adds one queue entry; when its turn comes it takes the GPU.'
+      : '按这条的参数重新入队？\n会往队列里加一条，轮到它就占显卡开跑。')) return;
   try {
     await qcPost('/api/history/' + encodeURIComponent(it.id) + '/rerun', {});
-    appToast('已重新入队，进度看「队列」页签');
+    appToast(T('q.rerun_enqueued', '已重新入队，进度看「队列」页签'));
     qcClose();
     qcRefresh(true);
-  } catch (e) { appToast('重跑失败：' + e.message); }
+  } catch (e) { appToast(T('q.rerun_fail', '重跑失败：') + e.message); }
 }
 async function qdApply(){
   if (!QD.cur) return;
   const it = QD.cur.item;
-  if (QD.cur.mode !== 'history') return appToast('队列里的条目还没跑，等它开跑就行；想改参数请用“复制参数”');
+  if (QD.cur.mode !== 'history') return appToast(T('qd.apply_queue', '队列里的条目还没跑，等它开跑就行；想改参数请用“复制参数”'));
   closeModal('qcDetailModal');
   await qcApplyHist(it.id);
 }
 
 function qcKindChip(kind){
-  const t = kind === 'video' ? ['video', '视频'] : kind === 'image' ? ['image', '图片'] : ['swap', '角色替换'];
+  const t = kind === 'video' ? ['video', T('q.kind_video', '视频')] : kind === 'image' ? ['image', T('q.kind_image', '图片')] : ['swap', T('q.kind_swap', '角色替换')];
   return '<span class="qc-chip ' + t[0] + '">' + t[1] + '</span>';
 }
 function qcDur(sec){
@@ -17092,7 +17418,7 @@ function qcRenderHistory(){
   const q = QC.q;
   const items = QC.history.filter(it => !q || (String(it.title || '') + ' ' + String(it.prompt || '') + ' ' + String(it.id || '') + ' ' + String(it.output_name || '') + ' ' + String((it.result && it.result.name) || '')).toLowerCase().includes(q));
   if(!items.length){
-    box.innerHTML = '<div class="qc-empty">' + (QC.history.length ? '没有匹配的记录' : '还没有历史记录，跑完第一条就会出现在这里') + '</div>';
+    box.innerHTML = '<div class="qc-empty">' + (QC.history.length ? T('q.empty_nomatch', '没有匹配的记录') : T('q.empty_hist', '还没有历史记录，跑完第一条就会出现在这里')) + '</div>';
     return;
   }
   // 重绘前记滚动位置，画完还原：轮询刷新时列表不会自己弹回顶部
@@ -17103,36 +17429,42 @@ function qcRenderHistory(){
 function qcCopyName(name){
   try{
     navigator.clipboard.writeText(name).then(
-      () => appToast('已复制文件名：' + name),
-      () => appToast('复制失败，请手动选中：' + name)
+      () => appToast(T('q.copy_name_ok', '已复制文件名：') + name),
+      () => appToast(T('q.copy_name_fail', '复制失败，请手动选中：') + name)
     );
-  }catch(e){ appToast('复制失败：' + e.message); }
+  }catch(e){ appToast(T('q.copy_fail', '复制失败：') + e.message); }
 }
 async function qcRerunHist(id){
   if (!id) return;
-  if (!window.confirm('按这条记录的原始参数再跑一次？会直接进队列排队。')) return;
+  if (!window.confirm(uiLang === 'en'
+      ? 'Run this record again with its original params? It goes straight into the queue.'
+      : '按这条记录的原始参数再跑一次？会直接进队列排队。')) return;
   try {
     const res = await qcPost('/api/history/' + encodeURIComponent(id) + '/rerun', {});
-    appToast('已按原参数加入队列');
+    appToast(T('q.joined_queue', '已按原参数加入队列'));
     const tid = res && res.task && res.task.id;
     if (typeof startTaskWatch === 'function') startTaskWatch(tid ? [tid] : []);
     qcRefresh();
-  } catch (err) { appToast(err.message || '重跑失败'); }
+  } catch (err) { appToast(err.message || T('q.rerun_fail_short', '重跑失败')); }
 }
 
 /* 成片 → 素材组：抽末帧当参考图新建一组，接着这一镜往下拍（只加组，不动别的组） */
 async function qcSendToGroup(id){
   const it = (QC.history || []).find(x => String(x.id) === String(id));
-  if (!it || !it.out_path) return appToast('这条记录没有落盘成片');
+  if (!it || !it.out_path) return appToast(T('q.no_output', '这条记录没有落盘成片'));
   const name = it.output_name || it.out_name || '';
-  if (!window.confirm('把这条成片的末帧挂进素材组？\n新建一组，参考图就是它的最后一帧。\n\n' + name)) return;
+  if (!window.confirm(uiLang === 'en'
+      ? 'Attach this render\'s last frame as a material group?\nA new group is created with that frame as its reference.\n\n' + name
+      : '把这条成片的末帧挂进素材组？\n新建一组，参考图就是它的最后一帧。\n\n' + name)) return;
   try {
     const res = await qcPost('/api/groups/from-video', { path: it.out_path });
-    appToast('已建「' + (res.name || '新组') + '」，参考图是这条的末帧');
+    appToast(uiLang === 'en'
+      ? 'Created "' + (res.name || 'new group') + '"; its reference is this render\'s last frame'
+      : '已建「' + (res.name || '新组') + '」，参考图是这条的末帧');
     const f = document.getElementById('groupsFrame');
     if (f) { try { f.contentWindow.location.reload(); } catch (e) { f.src = f.src; } }
     if (typeof grpPrime === 'function') grpPrime();
-  } catch (err) { appToast(err.message || '送进素材组失败'); }
+  } catch (err) { appToast(err.message || T('q.group_fail', '送进素材组失败')); }
 }
 
 // 成片实况：引擎会按自己的节奏补帧，请求的帧数不等于成片帧数，这里把回读值摊开
@@ -17142,13 +17474,16 @@ function qcActualTag(it){
   const iw = Number(a.width || 0), ih = Number(a.height || 0);
   if (!frames) {
     if (!iw || !ih) return '';
-    return '<span class="qc-mono" title="图片回读的真实像素">成片 ' + iw + '×' + ih + '</span>';
+    return '<span class="qc-mono" title="' + T('qd.real_px_tt', '图片回读的真实像素') + '">' + T('q.actual_tag', '成片 ') + iw + '×' + ih + '</span>';
   }
   const want = Number((it.params || {}).frames || 0);
   const secs = Number(a.seconds || 0);
   const diff = want > 0 && want !== frames;
-  const txt = '成片 ' + frames + ' 帧 / ' + secs.toFixed(2) + 's';
-  const tip = diff ? ('请求 ' + want + ' 帧，引擎实际输出 ' + frames + ' 帧（它会按自己的节奏补帧）') : '与请求一致';
+  const txt = T('q.actual_tag', '成片 ') + frames + T('qd.frames', ' 帧') + ' / ' + secs.toFixed(2) + 's';
+  const tip = diff
+    ? (uiLang === 'en' ? 'Requested ' + want + ' frames; the engine produced ' + frames + ' (it pads at its own pace)'
+                       : '请求 ' + want + ' 帧，引擎实际输出 ' + frames + ' 帧（它会按自己的节奏补帧）')
+    : T('q.consistent', '与请求一致');
   return '<span class="qc-mono"' + (diff ? ' style="color:#b45309;"' : '')
     + ' title="' + esc(tip) + '">' + esc(txt) + '' + '</span>';
 }
@@ -17156,24 +17491,24 @@ function qcHistRow(it){
   const st = String(it.status || 'done');
   const dot = st === 'done' ? 'ok' : (st === 'failed' ? 'bad' : 'mid');
   const stTxt = st === 'done'
-    ? '<span class="ok">完成 ' + esc(it.elapsed_text || qcDur(it.elapsed_sec)) + '</span>'
+    ? '<span class="ok">' + T('q.hist_done', '完成 ') + esc(it.elapsed_text || qcDur(it.elapsed_sec)) + '</span>'
     : st === 'failed'
-      ? '<span class="bad">失败' + (it.error ? '：' + esc(String(it.error).slice(0, 28)) : '') + '</span>'
+      ? '<span class="bad">' + T('q.hist_fail', '失败') + (it.error ? '：' + esc(String(it.error).slice(0, 28)) : '') + '</span>'
       : '<span class="mid">' + esc(T('status.cancelled', '已取消')) + '</span>';
   const out = it.output_url
-    ? '<button class="qc-ico" title="打开产物" onclick="qcOpenOut(\'' + esc(it.output_url) + '\')">▶</button>'
-    : '<button class="qc-ico" disabled title="没有产物">▶</button>';
+    ? '<button class="qc-ico" title="' + T('q.tt_open_out', '打开产物') + '" onclick="qcOpenOut(\'' + esc(it.output_url) + '\')">▶</button>'
+    : '<button class="qc-ico" disabled title="' + T('q.no_output_tt', '没有产物') + '">▶</button>';
   const seed = (it.seed !== undefined && it.seed !== null && Number(it.seed) >= 0) ? '<span class="qc-mono">seed ' + esc(it.seed) + '</span>' : '';
   const spec = qdSpecTags(it.params);
   const file = it.output_name || (it.result && it.result.name) || '';
   const fileBase = file ? String(file).replace(/\.(mp4|mov|png|jpg|jpeg|webp)$/i, '') : '';
-  const nameTxt = fileBase || it.title || '(未命名)';
-  const nameTitle = file ? (file + '（点击复制文件名）') : (it.title || '');
+  const nameTxt = fileBase || it.title || T('qd.untitled', '(未命名)');
+  const nameTitle = file ? (file + T('q.name_hint', '（点击复制文件名）') ) : (it.title || '');
   const nameCopy = file ? ' onclick="event.stopPropagation();qcCopyName(&quot;' + esc(file) + '&quot;)"' : '';
   // 主行给文件名（扫一眼就能对上「生成历史」里的片段），模板标题降为副行
   const subTitle = it.title ? '<span title="' + esc(it.title) + '">' + esc(it.title) + '</span>' : '';
-  const subNoFile = (!file && !it.title) ? '<span class="qc-file qc-file-miss" title="这条没有落盘产物">无产物文件名</span>' : '';
-  return '<div class="qc-row qc-clickable" onclick="qdOpen(\'history\',\'' + esc(it.id) + '\')" title="点击看提示词与全部参数">'
+  const subNoFile = (!file && !it.title) ? '<span class="qc-file qc-file-miss" title="' + T('q.no_output_tt', '没有产物') + '">' + T('q.no_file', '无产物文件名') + '</span>' : '';
+  return '<div class="qc-row qc-clickable" onclick="qdOpen(\'history\',\'' + esc(it.id) + '\')" title="' + T('q.tt_detail', '点击看提示词与全部参数') + '">'
     + '<span class="qc-dot ' + dot + '"></span>'
     + qcKindChip(it.kind)
     + '<span class="qc-main"><span class="qc-name" title="' + esc(nameTitle) + '"' + nameCopy + '>' + esc(nameTxt) + '</span>'
@@ -17181,14 +17516,14 @@ function qcHistRow(it){
     + '<span>' + esc(qcClock(it.finished_at || it.created_at)) + '</span>' + seed + qcActualTag(it) + spec + '</span>'
     + '</span>'
     + '<span class="qc-acts" onclick="event.stopPropagation()">'
-    + '<button class="qc-ico" title="看详情：提示词 / 种子 / 参数" onclick="qdOpen(\'history\',\'' + esc(it.id) + '\')">◉</button>'
-    + '<button class="qc-ico" title="把这条的参数套用到主页（只填表，不自动跑）" onclick="qcApplyHist(\'' + esc(it.id) + '\')">⤓</button>'
-    + '<button class="qc-ico" title="按这条的原始参数直接重跑（直接进队列）" onclick="qcRerunHist(\'' + esc(it.id) + '\')">⟳</button>'
+    + '<button class="qc-ico" title="' + T('q.tt_detail2', '看详情：提示词 / 种子 / 参数') + '" onclick="qdOpen(\'history\',\'' + esc(it.id) + '\')">◉</button>'
+    + '<button class="qc-ico" title="' + T('q.tt_apply', '把这条的参数套用到主页（只填表，不自动跑）') + '" onclick="qcApplyHist(\'' + esc(it.id) + '\')">⤓</button>'
+    + '<button class="qc-ico" title="' + T('q.tt_rerun', '按这条的原始参数直接重跑（直接进队列）') + '" onclick="qcRerunHist(\'' + esc(it.id) + '\')">⟳</button>'
     + (it.kind === 'video' && it.out_path
-      ? '<button class="qc-ico" title="这条成片的末帧挂进素材组：新建一组、参考图就是末帧" onclick="qcSendToGroup(\'' + esc(it.id) + '\')">组</button>'
+      ? '<button class="qc-ico" title="' + T('q.tt_group', '这条成片的末帧挂进素材组：新建一组、参考图就是末帧') + '" onclick="qcSendToGroup(\'' + esc(it.id) + '\')">' + T('q.group_badge', '组') + '</button>'
       : '')
     + out
-    + '<button class="qc-ico" title="删除这条记录" onclick="qcDelHist(\'' + esc(it.id) + '\')">✕</button>'
+    + '<button class="qc-ico" title="' + T('q.tt_del_hist', '删除这条记录') + '" onclick="qcDelHist(\'' + esc(it.id) + '\')">✕</button>'
     + '</span></div>';
 }
 
@@ -17198,20 +17533,20 @@ function qcChainBar(){
   if (!c.running) return '';
   const total = Number(c.total) || 0;
   const idx = Number(c.index) || 0;
-  const phaseMap = { starting:'准备中', submit:'提交中', running:'这一组在生成', done:'这一组完成', cancelled:T('status.cancelled', '已取消') };
+  const phaseMap = { starting:T('q.chain_phase_start', '准备中'), submit:T('q.chain_phase_submit', '提交中'), running:T('q.chain_phase_run', '这一组在生成'), done:T('q.chain_phase_done', '这一组完成'), cancelled:T('status.cancelled', '已取消') };
   const phase = phaseMap[c.phase] || c.phase || '';
   const pct = total ? Math.max(0, Math.min(100, Math.round(idx / total * 100))) : 0;
   return '<div class="qc-card qc-run" style="border-color:var(--blue-l);">'
     + '<div class="qc-run-top"><span class="qc-spin"></span>'
-    + '<span class="qc-run-title">素材组整链 · 第 ' + (idx || 1) + ' / ' + (total || '?') + ' 组</span>'
-    + '<button class="btn btn-sm btn-red" style="margin-left:auto;" onclick="qcChainCancel()">停止整链</button></div>'
+    + '<span class="qc-run-title">' + T('q.chain_title', '素材组整链 · 第 ') + (idx || 1) + ' / ' + (total || '?') + T('q.groups', ' 组') + '</span>'
+    + '<button class="btn btn-sm btn-red" style="margin-left:auto;" onclick="qcChainCancel()">' + T('q.chain_stop', '停止整链') + '</button></div>'
     + '<div class="qc-run-meta"><span>' + esc(phase) + (c.current_title ? '：' + esc(c.current_title) : '') + '</span>'
     + '<span class="qc-mono">' + pct + '%</span></div>'
-    + '<div class="qc-run-prog">跑完这组会自动抽末帧接下一组；组间等引擎空出来再提交</div></div>';
+    + '<div class="qc-run-prog">' + T('q.chain_hint', '跑完这组会自动抽末帧接下一组；组间等引擎空出来再提交') + '</div></div>';
 }
 async function qcChainCancel(){
-  try{ await qcPost('/api/groups/run/cancel', {}); appToast('已通知整链停止，正在跑的这一组会一起取消'); qcRefresh(); }
-  catch(e){ appToast('停止整链失败：' + e.message); }
+  try{ await qcPost('/api/groups/run/cancel', {}); appToast(T('q.chain_stopped', '已通知整链停止，正在跑的这一组会一起取消')); qcRefresh(); }
+  catch(e){ appToast(T('q.chain_stop_fail', '停止整链失败：') + e.message); }
 }
 function qcActiveCard(a){
   const startedMs = a.started_at ? Date.parse(a.started_at) : 0;
@@ -17219,25 +17554,25 @@ function qcActiveCard(a){
   return '<div class="qc-card qc-run">'
     + '<div class="qc-run-top"><span class="qc-spin"></span>' + qcKindChip(a.kind)
     + '<span class="qc-run-title" title="' + esc(a.title) + '">' + esc(a.title) + '</span>'
-    + '<button class="btn btn-sm btn-red" style="margin-left:auto;" onclick="cancelTask()">停止</button></div>'
-    + '<div class="qc-run-meta"><span>已跑 ' + esc(ran) + '</span><span class="qc-mono">' + esc(qcClock(a.started_at)) + ' 起</span></div>'
+    + '<button class="btn btn-sm btn-red" style="margin-left:auto;" onclick="cancelTask()">' + T('q.stop', '停止') + '</button></div>'
+    + '<div class="qc-run-meta"><span>' + T('q.ran', '已跑 ') + esc(ran) + '</span><span class="qc-mono">' + esc(qcClock(a.started_at)) + T('q.since', ' 起') + '</span></div>'
     + '<div class="qc-run-prog">' + esc(a.progress_text || T('status.starting', '正在启动...')) + '</div></div>';
 }
 function qcQueueRow(it, i, total){
   const seed = (it.seed !== undefined && it.seed !== null && Number(it.seed) >= 0) ? '<span class="qc-mono">seed ' + esc(it.seed) + '</span>' : '';
   const spec = qdSpecTags(it.params);
   const vid = qdPromptPreview(it.prompt, 64);
-  return '<div class="qc-row qc-clickable" onclick="qdOpen(\'queue\',\'' + esc(it.id) + '\')" title="点击看这条的提示词与全部参数">'
+  return '<div class="qc-row qc-clickable" onclick="qdOpen(\'queue\',\'' + esc(it.id) + '\')" title="' + T('q.tt_detail', '点击看提示词与全部参数') + '">'
     + '<span class="qc-idx">' + (i + 1) + '</span>' + qcKindChip(it.kind)
     + '<span class="qc-main"><span class="qc-name" title="' + esc(it.title) + '">' + esc(it.title) + '</span>'
     + '<span class="qc-sub"><span>' + esc(T('status.queued_short', '排队中')) + '</span>' + seed + spec + '<span class="qc-mono">' + esc(qcClock(it.created_at)) + '</span></span>'
     + (vid ? '<span class="qc-pv">' + esc(vid) + '</span>' : '')
     + '</span>'
     + '<span class="qc-acts" onclick="event.stopPropagation()">'
-    + '<button class="qc-ico" title="看详情：提示词 / 种子 / 参数" onclick="qdOpen(\'queue\',\'' + esc(it.id) + '\')">◉</button>'
-    + '<button class="qc-ico" title="置顶" onclick="qcMove(\'' + esc(it.id) + '\',\'top\')"' + (i === 0 ? ' disabled' : '') + '>↑</button>'
-    + '<button class="qc-ico" title="下移" onclick="qcMove(\'' + esc(it.id) + '\',\'down\')"' + (i === total - 1 ? ' disabled' : '') + '>↓</button>'
-    + '<button class="qc-ico" title="移除" onclick="qcRemove(\'' + esc(it.id) + '\')">✕</button>'
+    + '<button class="qc-ico" title="' + T('q.tt_detail2', '看详情：提示词 / 种子 / 参数') + '" onclick="qdOpen(\'queue\',\'' + esc(it.id) + '\')">◉</button>'
+    + '<button class="qc-ico" title="' + T('q.tt_top', '置顶') + '" onclick="qcMove(\'' + esc(it.id) + '\',\'top\')"' + (i === 0 ? ' disabled' : '') + '>↑</button>'
+    + '<button class="qc-ico" title="' + T('q.tt_down', '下移') + '" onclick="qcMove(\'' + esc(it.id) + '\',\'down\')"' + (i === total - 1 ? ' disabled' : '') + '>↓</button>'
+    + '<button class="qc-ico" title="' + T('q.tt_remove', '移除') + '" onclick="qcRemove(\'' + esc(it.id) + '\')">✕</button>'
     + '</span></div>';
 }
 function qcRenderQueue(){
@@ -17255,7 +17590,7 @@ function qcRenderQueue(){
   if(listBox){
     listBox.innerHTML = pend.length
       ? pend.map((it, i) => qcQueueRow(it, i, pend.length)).join('')
-      : '<div class="qc-empty">队列空着。这个页签留着给挂机批量用，生成按钮接上入队接口后就会自动排进来。</div>';
+      : '<div class="qc-empty">' + T('q.empty_queue', '队列空着。这个页签留着给挂机批量用，生成按钮接上入队接口后就会自动排进来。') + '</div>';
   }
 }
 
@@ -17383,23 +17718,27 @@ async function qcApplyHist(id){
           ], { duration: 900, easing: 'ease-out' });
         } catch (e) {}
       }
-      appToast('已套用到「高清超分」：源文件与超分设置都填好了，确认后点「开始超分」');
+      appToast(T('q.apply_upscale', '已套用到「高清超分」：源文件与超分设置都填好了，确认后点「开始超分」'));
       return;
     }
-    if (!['video', 'image', 'swap'].includes(kind)) return appToast('这条记录是「' + (kind || '未知') + '」类型，套不上主页');
+    if (!['video', 'image', 'swap'].includes(kind)) return appToast(uiLang === 'en'
+      ? 'This record is a "' + (kind || T('q.unknown_kind', '未知')) + '" type; it cannot be applied to the main page'
+      : '这条记录是「' + (kind || T('q.unknown_kind', '未知')) + '」类型，套不上主页');
     // 优先用页面原始参数（ui_params），老记录只有引擎口径的 params
     const ui = (it.ui_params && typeof it.ui_params === 'object' && Object.keys(it.ui_params).length) ? it.ui_params : null;
     const p = ui || ((it.params && typeof it.params === 'object') ? it.params : {});
-    if (!Object.keys(p).length) return appToast('这条历史没存参数，套不上');
+    if (!Object.keys(p).length) return appToast(T('q.apply_no_params', '这条历史没存参数，套不上'));
     // 只在目标面板当前没显示时才切页签：切页签会重挂舞台，已经在这一页就别重挂（避免界面抖动）
     const pane = document.getElementById('pane-' + kind);
     if (pane && pane.classList.contains('hidden')) setTask(kind);
     applyParamBag(kind, p);
     const back = await restoreAssets(kind, p);
-    appToast('已套用到主页，确认或改完再点「开始生成」'
-      + (back.ok ? '；' + back.ok + ' 个素材已重新挂上' : '')
-      + (back.miss ? '；' + back.miss + ' 个素材已不在原位（或在产物目录之外），需重挂' : '')
-      + (ui ? '' : '；这条是老记录，只有引擎参数，界面项可能套不全'));
+    appToast(T('q.apply_ok', '已套用到主页，确认或改完再点「开始生成」')
+      + (back.ok ? (uiLang === 'en' ? ' · ' + back.ok + ' assets re-attached' : '；' + back.ok + ' 个素材已重新挂上') : '')
+      + (back.miss ? (uiLang === 'en' ? ' · ' + back.miss + ' assets are gone (or outside the output dir) and need re-attaching'
+                                    : '；' + back.miss + ' 个素材已不在原位（或在产物目录之外），需重挂') : '')
+      + (ui ? '' : (uiLang === 'en' ? ' · legacy record: engine params only, some fields may be missing'
+                                   : '；这条是老记录，只有引擎参数，界面项可能套不全')));
     // 用高亮提示代替滚动：滚动会让整页跳一下，这里只闪一下页签和面板边框
     const tabEl = document.getElementById('nav-' + kind);
     [tabEl, pane].forEach(el => {
@@ -17412,11 +17751,11 @@ async function qcApplyHist(id){
         ], { duration: 900, easing: 'ease-out' });
       } catch (e) {}
     });
-  }catch(e){ appToast('套用失败：' + e.message); }
+  }catch(e){ appToast(T('q.apply_fail', '套用失败：') + e.message); }
 }
 async function qcDelHist(id){
-  try{ await qcPost('/api/history/delete-many', { ids: [id] }); qcRefresh(); appToast('已删除这条记录'); }
-  catch(e){ appToast('删除失败：' + e.message); }
+  try{ await qcPost('/api/history/delete-many', { ids: [id] }); qcRefresh(); appToast(T('q.del_hist_ok', '已删除这条记录')); }
+  catch(e){ appToast(T('q.del_fail', '删除失败：') + e.message); }
 }
 let qcPlayUrl = '';
 function qcMediaKind(url){
@@ -17433,7 +17772,7 @@ function qcOpenOut(url){
   body.innerHTML = '';
   const kind = qcMediaKind(url);
   const name = String(url).split('/').pop().split('?')[0];
-  document.getElementById('qcPlayTitle').textContent = name || '预览';
+  document.getElementById('qcPlayTitle').textContent = name || T('q.preview', '预览');
   if (kind === 'image') {
     const img = document.createElement('img');
     img.src = url;
@@ -17445,7 +17784,7 @@ function qcOpenOut(url){
     v.style.cssText = 'max-width:100%;max-height:76vh;border-radius:8px;display:block;background:#000;';
     body.appendChild(v);
   }
-  document.getElementById('qcPlayFoot').textContent = '页内预览 · ' + (kind === 'image' ? '图片' : '视频');
+  document.getElementById('qcPlayFoot').textContent = T('q.inline_preview', '页内预览 · ') + (kind === 'image' ? T('q.kind_image', '图片') : T('q.kind_video', '视频'));
   openModal('qcPlayModal');
 }
 function qcPlayClose(){
@@ -17455,29 +17794,29 @@ function qcPlayClose(){
 }
 function qcPlayExternal(){ if (qcPlayUrl) { try{ window.open(qcPlayUrl, '_blank'); }catch(e){} } }
 async function qcClearHistory(){
-  if(!confirm('清空全部历史记录？产物文件不会删，只清记录。')) return;
-  try{ await qcPost('/api/history/clear', {}); qcRefresh(); appToast('历史已清空'); }
-  catch(e){ appToast('清空失败：' + e.message); }
+  if(!confirm(T('q.clear_hist_q', '清空全部历史记录？产物文件不会删，只清记录。'))) return;
+  try{ await qcPost('/api/history/clear', {}); qcRefresh(); appToast(T('q.clear_hist_ok', '历史已清空')); }
+  catch(e){ appToast(T('q.clear_fail', '清空失败：') + e.message); }
 }
 async function qcMove(id, dir){
   try{ await qcPost('/api/queue/' + encodeURIComponent(id) + '/reorder', { direction: dir }); qcRefresh(); }
-  catch(e){ appToast('调整失败：' + e.message); }
+  catch(e){ appToast(T('q.move_fail', '调整失败：') + e.message); }
 }
 async function qcRemove(id){
   try{ await qcPost('/api/queue/' + encodeURIComponent(id) + '/remove', {}); qcRefresh(); }
-  catch(e){ appToast('移除失败：' + e.message); }
+  catch(e){ appToast(T('q.remove_fail', '移除失败：') + e.message); }
 }
 async function qcTogglePause(){
   const q = QC.queue || {};
   try{ await qcPost('/api/queue/pause', { paused: !q.paused }); qcRefresh(); }
-  catch(e){ appToast('暂停切换失败：' + e.message); }
+  catch(e){ appToast(T('q.pause_fail', '暂停切换失败：') + e.message); }
 }
 async function qcClearQueue(){
   const pend = (QC.queue || {}).pending || [];
-  if (!pend.length) return appToast('队列里没有待跑任务，不用清');
-  if(!confirm('清空所有待跑任务？正在跑的那条不受影响。')) return;
-  try{ await qcPost('/api/queue/clear', {}); qcRefresh(); appToast('待跑已清空'); }
-  catch(e){ appToast('清空失败：' + e.message); }
+  if (!pend.length) return appToast(T('q.queue_none', '队列里没有待跑任务，不用清'));
+  if(!confirm(T('q.clear_queue_q', '清空所有待跑任务？正在跑的那条不受影响。'))) return;
+  try{ await qcPost('/api/queue/clear', {}); qcRefresh(); appToast(T('q.clear_queue_ok', '待跑已清空')); }
+  catch(e){ appToast(T('q.clear_fail', '清空失败：') + e.message); }
 }
 
 document.addEventListener('keydown', e => { if(e.key === 'Escape') qcClose(); });
@@ -18623,7 +18962,7 @@ async function phAssetDelete(id) {
     if (AST.sel === id) { AST.sel = ''; AST.draft = null; }
     AST.loaded = false;
     await phAssetsLoad(true);
-    appToast('已删除');
+    appToast(T('q.deleted', '已删除'));
   } catch (e) { appToast('删除失败：' + e.message); }
 }
 
@@ -18858,6 +19197,7 @@ function phPlaceFromAsset(target, ent) {
     var open = q.get('open');
     if (open === 'check') openCheck(q.get('scope') || 'mdl');
     else if (open === 'settings') openModal('setModalBox');
+    else if (open === 'qc') qcOpen(q.get('tab') || 'history');
   } catch (e) {}
 })();
 </script>

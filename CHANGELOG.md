@@ -14,6 +14,21 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.49 · 2026-12-21
+
+**现象**：切到英文后，队列 / 历史 / 提示词三个页签里的即时反馈还是中文——「已刷新」「已删除这条记录」「队列里没有待跑任务，不用清」、历史行的「完成 12s」「失败：…」、详情弹窗的每个小节标题（「模型与量化」「采样」「尺寸与时长」……）全套英文界面里夹着中文。队列抽屉的静态文案更明显：本会话、收藏、去重、清空、搜索框 placeholder 全中文。
+
+**根因**：i18n 3c 只覆盖了壳层静态文本与设置/体检等弹窗；`web/index.html` 里直接写在 JS 字符串里的中文（`appToast('…')`、`textContent = '…'`）没有被词表接住，共 215 处 / 117 个函数。运行时兜底 `DYN_TEXT` 只认得完全相同的整串文本，带变量拼接的 toast 与动态生成的 HTML 一律漏过；抽屉里那几条静态标签则压根没挂 `data-i18n`，也就没人翻。
+
+**改法**：
+1. 队列 / 历史 / 详情弹窗 / 提示词库这一区先收口（3d 第一批）：新增 `q.*` 28 键、`qd.*` 24 键、`qc.*` 14 键共 66 条词，改写 51 处 JS 中文串 + 14 处静态标签。凡是句子里带变量的（作品统计行、去重结果、清空确认、套用回执、末帧进素材组、`请求 N 帧` 这类）统一走 `uiLang === 'en' ? 整句英文 : 整句中文` 分支，不拆半句拼——`test_i18n_shell` 禁止空串值，半边拼句会直接挂测试。
+2. 抽屉静态面补 `data-i18n` / `data-i18n-ph` / `data-i18n-tt`：搜索框 placeholder（历史「搜标题 / 提示词 / 任务号」、提示词「搜提示词 / 标题」）、作品统计读取中、全部类型下拉四个 option、本次会话 / 收藏两个小节头、去重 / 清空按钮的文案与 tooltip、底部「队列串行」说明、两处「收起」。
+3. 加 dev 调试参数 `?open=qc&tab=history|queue|prompts` 直接开抽屉，和既有 `?open=settings|check` 同一套写法，截图与回归用。
+
+**验证**：`node --check` 9 块 0 错；`pytest tests/unit -o addopts=""` 508 全过；`ruff` 干净；升版 0.15.49（`settings.py` / `pyproject.toml` / `#appVerTag` / 4 处 `?v=`）后重启，`/healthz` 回 `{"ok":true,"version":"0.15.49"}`。英文态三个页签（1500 视口）逐个截图核对：历史空态 `No works yet, they appear here after generating`、提示词页 `This session / 0 items / Dedupe / Clear` + `No prompt submitted this session yet` + `Saved / Nothing saved yet…`、队列页 `Running / Idle / No task running right now / Pending queue / Clear pending`，底部串行说明与 `Collapse` 均英文。静态扫描复核：残余中文 215 → 164 处，117 → 90 个函数，`qc*`/`qd*` 整簇从清单里消失。
+
+**未验证**：本机历史库为空，带数据的行（完成/失败徽标、按钮行 tooltip、末帧进素材组回执）与详情弹窗正文本次没有真实数据可点，只核了空态与静态文案。
+
 ## 0.15.48 · 2026-12-21
 
 设置弹窗里最后一批中文清掉：`.sub.note-lh` 长段说明 14 段全部双语。
