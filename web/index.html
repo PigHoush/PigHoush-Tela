@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.49" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.49" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.50" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.50" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.49</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.50</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -7543,6 +7543,36 @@ const I18N = {
     'qc.btn_clear_tmp': '清空',
     'qc.tt_clear_tmp': '清空本次会话攒的临时词，收藏不动',
     'qc.foot_tip': '队列串行：一条跑完才起下一条；暂停只拦后续，不打断当前。',
+    'rm.deleted': '已删除 ',
+    'rm.none': '还没有编译过 RefMod 模块',
+    'rm.refreshed': '已刷新 RefMod 列表',
+    'rm.need_name': '先填模块名',
+    'rm.need_items': '先选择参考素材',
+    'rm.submitting': '正在提交...',
+    'rm.submitted_wait': '已提交，正在编译…',
+    'rm.submitted': '已提交 RefMod 编译任务',
+    'rm.submit_fail': '提交失败：',
+    'rm.poll_fail': '读不到编译状态：',
+    'rm.poll_stop': '读不到 RefMod 编译状态，已停止自动刷新',
+    'rm.building': '编译中：',
+    'rm.build_fail': '编译失败：',
+    'rm.build_fail_toast': 'RefMod 编译失败：',
+    'rm.build_done': '编译完成：',
+    'rm.build_done_toast': 'RefMod 编译完成',
+    'rm.ended': '已结束',
+    'rm.cleared': '已清空 RefMod 挂载',
+    'gmp.selectable': '分段可勾选合成：这次有 ',
+    'gmp.selectable_tail': ' 段',
+    'gmp.preview_one': '预览第 ',
+    'gmp.none_selected': '先勾选要预览的段',
+    'gmp.play_done': '连播结束：共 ',
+    'gmp.seg_min': '至少选 2 段',
+    'gmp.merging': '拼接中…',
+    'gmp.no_whole': '后端没返回整片',
+    'gmp.merged': '已合成 ',
+    'gmp.merged_mid': ' 段）：',
+    'gmp.merge_fail': '合成失败：',
+    'gmp.gal_fail': '画廊读不出来：',
 },
 
 
@@ -8399,6 +8429,36 @@ const I18N = {
     'qc.btn_clear_tmp': 'Clear',
     'qc.tt_clear_tmp': 'Clear words collected this session; saved ones stay',
     'qc.foot_tip': 'The queue runs serially: the next job starts only after the current one finishes; pausing blocks later jobs, not the running one.',
+    'rm.deleted': 'Deleted ',
+    'rm.none': 'No RefMod module compiled yet',
+    'rm.refreshed': 'RefMod list refreshed',
+    'rm.need_name': 'Fill in a module name first',
+    'rm.need_items': 'Pick reference material first',
+    'rm.submitting': 'Submitting…',
+    'rm.submitted_wait': 'Submitted, compiling…',
+    'rm.submitted': 'RefMod build queued',
+    'rm.submit_fail': 'Submit failed: ',
+    'rm.poll_fail': 'Cannot read build status: ',
+    'rm.poll_stop': 'Cannot read RefMod build status; stopped auto-refresh',
+    'rm.building': 'Building: ',
+    'rm.build_fail': 'Build failed: ',
+    'rm.build_fail_toast': 'RefMod build failed: ',
+    'rm.build_done': 'Build finished: ',
+    'rm.build_done_toast': 'RefMod build finished',
+    'rm.ended': 'Ended',
+    'rm.cleared': 'RefMod mounts cleared',
+    'gmp.selectable': 'Segments can be merged; this run has ',
+    'gmp.selectable_tail': ' segments',
+    'gmp.preview_one': 'Previewing segment ',
+    'gmp.none_selected': 'Tick the segments to preview first',
+    'gmp.play_done': 'Playback finished: ',
+    'gmp.seg_min': 'Tick at least 2 segments',
+    'gmp.merging': 'Merging…',
+    'gmp.no_whole': 'the backend returned no merged clip',
+    'gmp.merged': 'Merged ',
+    'gmp.merged_mid': ' segments): ',
+    'gmp.merge_fail': 'Merge failed: ',
+    'gmp.gal_fail': 'Cannot read the gallery: ',
 },
 
 
@@ -8980,11 +9040,13 @@ function renderRefmodPickers(){
   });
 }
 async function deleteRefmod(name){
-  if(!confirm('删除 RefMod 模块「' + name + '」？文件会直接从 models\\refmods 移除。')) return;
+  if(!confirm(uiLang === 'en'
+      ? 'Delete the RefMod module "' + name + '"? Its file goes straight out of models\\refmods.'
+      : '删除 RefMod 模块「' + name + '」？文件会直接从 models\\refmods 移除。')) return;
   try{
     await apiJson('/api/refmods/' + encodeURIComponent(name), { method:'DELETE' });
     Object.keys(window.__refmodSel).forEach(k => { if(window.__refmodSel[k]) delete window.__refmodSel[k][name]; });
-    appToast('已删除 ' + name);
+    appToast(T('rm.deleted', '已删除 ') + name);
     await loadRefMods(true);
   }catch(e){ appToast(e.message); }
 }
@@ -8999,10 +9061,10 @@ async function loadRefMods(manual){
     if(box){
       box.innerHTML = items.length
         ? items.map(it => '<div style="display:flex;gap:10px;padding:3px 0;flex-wrap:wrap;"><span class="mono">' + esc(it.filename) + '</span><span>' + esc(it.concept || '-') + '</span><span>' + esc(it.size_mb) + ' MB</span><span style="color:var(--ink-3)">' + esc(it.mtime) + '</span><span class="mono" style="color:var(--ink-3)">' + esc(it.dtype || '') + '</span></div>').join('')
-        : '<span style="color:var(--ink-3)">还没有编译过 RefMod 模块</span>';
+        : '<span style="color:var(--ink-3)">' + esc(T('rm.none', '还没有编译过 RefMod 模块')) + '</span>';
     }
     astRmRender(items);
-    if(manual) appToast('已刷新 RefMod 列表');
+    if(manual) appToast(T('rm.refreshed', '已刷新 RefMod 列表'));
   }catch(e){ if(manual) appToast(e.message); }
 }
 
@@ -9054,7 +9116,7 @@ async function astRmLoad(manual){
     window.__refmodCache = (r && r.items) || [];
     astRmRender(window.__refmodCache);
     renderRefmodPickers();
-    if(manual) appToast('已刷新 RefMod 列表');
+    if(manual) appToast(T('rm.refreshed', '已刷新 RefMod 列表'));
   }catch(e){ if(manual) appToast(e.message); }
 }
 
@@ -9064,10 +9126,10 @@ async function astRmBuild(){
 
 async function buildRefMod(form){
   const f = refmodForm(form);
-  if(!f.name) return appToast('先填模块名');
-  if(!window.__refmodItems.length) return appToast('先选择参考素材');
+  if(!f.name) return appToast(T('rm.need_name', '先填模块名'));
+  if(!window.__refmodItems.length) return appToast(T('rm.need_items', '先选择参考素材'));
   const status = f.status;
-  if(status) status.textContent = '正在提交...';
+  if(status) status.textContent = T('rm.submitting', '正在提交...');
   try{
     await apiJson('/api/refmod', { method:'POST', body: JSON.stringify({
       name: f.name,
@@ -9077,10 +9139,10 @@ async function buildRefMod(form){
       description: f.desc,
       dtype: f.dtype,
     })});
-    if(status) status.textContent = '已提交，正在编译…';
-    appToast('已提交 RefMod 编译任务');
+    if(status) status.textContent = T('rm.submitted_wait', '已提交，正在编译…');
+    appToast(T('rm.submitted', '已提交 RefMod 编译任务'));
     watchRefmodBuild(f.key);
-  }catch(e){ if(status) status.textContent = '提交失败：' + e.message; appToast(e.message); }
+  }catch(e){ if(status) status.textContent = T('rm.submit_fail', '提交失败：') + e.message; appToast(e.message); }
 }
 
 /* RefMod 编译走的是它自己那条线程，不在渲染任务里：
@@ -9101,31 +9163,32 @@ function watchRefmodBuild(form) {
       /* 以前这里把错误吞掉，接着往下走会把「读不到」当成「编译结束」，显示一句「已结束」——
          等于告诉用户编完了。改成连续失败就停表并把原因写出来。 */
       fails += 1;
-      console.warn('[refmod] 读编译状态失败（第 ' + fails + ' 次）', e);
+      console.warn('[refmod] ' + (uiLang === 'en' ? 'status read failed (attempt ' : '读编译状态失败（第 ')
+        + fails + (uiLang === 'en' ? ')' : ' 次）'), e);
       if (fails >= 3) {
         clearInterval(refmodWatchTimer);
         refmodWatchTimer = null;
-        if (status) status.textContent = '读不到编译状态：' + (e && e.message ? e.message : e);
-        appToast('读不到 RefMod 编译状态，已停止自动刷新');
+        if (status) status.textContent = T('rm.poll_fail', '读不到编译状态：') + (e && e.message ? e.message : e);
+        appToast(T('rm.poll_stop', '读不到 RefMod 编译状态，已停止自动刷新'));
       }
       return;
     }
     if (st && st.running) {
-      if (status) status.textContent = '编译中：' + (st.step || 'running') + ' · ' + (st.name || '');
+      if (status) status.textContent = T('rm.building', '编译中：') + (st.step || 'running') + ' · ' + (st.name || '');
       return;
     }
     if (polls < 2) return;
     clearInterval(refmodWatchTimer);
     refmodWatchTimer = null;
     if (st && st.error) {
-      if (status) status.textContent = '编译失败：' + st.error;
-      appToast('RefMod 编译失败：' + st.error);
+      if (status) status.textContent = T('rm.build_fail', '编译失败：') + st.error;
+      appToast(T('rm.build_fail_toast', 'RefMod 编译失败：') + st.error);
     } else if (st && st.step === 'done') {
-      if (status) status.textContent = '编译完成：' + (st.name || '');
-      appToast('RefMod 编译完成');
+      if (status) status.textContent = T('rm.build_done', '编译完成：') + (st.name || '');
+      appToast(T('rm.build_done_toast', 'RefMod 编译完成'));
       loadRefMods(true);
     } else {
-      if (status) status.textContent = '已结束';
+      if (status) status.textContent = T('rm.ended', '已结束');
     }
   }, 2000);
 }
@@ -9314,7 +9377,7 @@ function gmpShow(groups) {
   if (arr.length < 2) return;  /* 只有一段没什么可选的，别占地方 */
   gmpItems = arr;
   gmpRender();
-  appToast('分段可勾选合成：这次有 ' + gmpItems.length + ' 段');
+  appToast(T('gmp.selectable', '分段可勾选合成：这次有 ') + gmpItems.length + T('gmp.selectable_tail', ' 段'));
 }
 
 function gmpRender() {
@@ -9361,12 +9424,12 @@ function gmpPlayOne(i) {
   const it = gmpItems[i];
   if (!it) return;
   selectGalleryItem(gmpStageItem(it));
-  appToast('预览第 ' + (i + 1) + ' 段：' + it.name);
+  appToast(T('gmp.preview_one', '预览第 ') + (i + 1) + (uiLang === 'en' ? ': ' : ' 段：') + it.name);
 }
 
 function gmpPlayAll() {
   const sel = gmpItems.filter(x => x.on);
-  if (!sel.length) return appToast('先勾选要预览的段');
+  if (!sel.length) return appToast(T('gmp.none_selected', '先勾选要预览的段'));
   const v = document.getElementById('vidOutMain');
   selectGalleryItem(gmpStageItem(sel[0]));
   if (!v) return;
@@ -9374,13 +9437,14 @@ function gmpPlayAll() {
   const next = () => {
     if (k >= sel.length) {
       v.onended = null;
-      appToast('连播结束：共 ' + sel.length + ' 段');
+      appToast(T('gmp.play_done', '连播结束：共 ') + sel.length + T('gmp.selectable_tail', ' 段'));
       return;
     }
     const it = sel[k];
     k += 1;
     document.getElementById('stgVidMetaTxt').textContent =
-      `连播 ${k}/${sel.length} · ${it.seconds ? it.seconds.toFixed(2) + 's' : ''}`;
+      (uiLang === 'en' ? `Playing ${k}/${sel.length} · ${it.seconds ? it.seconds.toFixed(2) + 's' : ''}`
+                       : `连播 ${k}/${sel.length} · ${it.seconds ? it.seconds.toFixed(2) + 's' : ''}`);
     v.src = it.url;
     stVidRot = 0;
     setTimeout(applyVidRotation, 0);
@@ -9392,25 +9456,27 @@ function gmpPlayAll() {
 
 async function gmpMerge() {
   const sel = gmpItems.filter(x => x.on);
-  if (sel.length < 2) return appToast('至少选 2 段');
+  if (sel.length < 2) return appToast(T('gmp.seg_min', '至少选 2 段'));
   const btn = document.getElementById('gmpMergeBtn');
   const old = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = '拼接中…'; }
+  if (btn) { btn.disabled = true; btn.textContent = T('gmp.merging', '拼接中…'); }
   try {
     const r = await apiJson('/api/groups/merge', {
       method: 'POST',
       body: JSON.stringify({ names: sel.map(x => x.name) }),
     });
     const m = (r && r.merged) || {};
-    if (!m.url) throw new Error('后端没返回整片');
+    if (!m.url) throw new Error(T('gmp.no_whole', '后端没返回整片'));
     await loadGallery();
     const found = galleryItems.find(x => x.name === m.name) || {
       kind: 'video', name: m.name, url: m.url, meta: { size: m.size, seconds: m.seconds },
     };
     selectGalleryItem(found);
-    appToast(`已合成 ${m.seconds}s（${m.segments} 段）：${m.name}`);
+    appToast(uiLang === 'en'
+      ? `Merged ${m.seconds}s (${m.segments} segments): ${m.name}`
+      : `已合成 ${m.seconds}s（${m.segments} 段）：${m.name}`);
   } catch (e) {
-    appToast('合成失败：' + (e && e.message ? e.message : e));
+    appToast(T('gmp.merge_fail', '合成失败：') + (e && e.message ? e.message : e));
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = old; }
     gmpRender();
@@ -9429,7 +9495,9 @@ async function loadGallery() {
       const b = Number(data.bytes || 0);
       const gb = b / 1073741824;
       foot.textContent = n
-        ? `${n} 条 · 共 ${gb >= 1 ? gb.toFixed(2) + 'G' : (b / 1048576).toFixed(1) + 'M'}`
+        ? (uiLang === 'en'
+            ? `${n} items · ${gb >= 1 ? gb.toFixed(2) + 'G' : (b / 1048576).toFixed(1) + 'M'} total`
+            : `${n} 条 · 共 ${gb >= 1 ? gb.toFixed(2) + 'G' : (b / 1048576).toFixed(1) + 'M'}`)
         : '';
     }
   } catch (e) {
@@ -9437,7 +9505,7 @@ async function loadGallery() {
        用户会以为片丢了。把原因写到脚下那行，并在控制台留全量。 */
     console.error('[gal] 画廊加载失败', e);
     const foot = document.getElementById('galFoot');
-    if (foot) foot.textContent = '画廊读不出来：' + (e && e.message ? e.message : e);
+    if (foot) foot.textContent = T('gmp.gal_fail', '画廊读不出来：') + (e && e.message ? e.message : e);
   }
 }
 
@@ -13444,7 +13512,7 @@ function clearRefmodsForCurrentTab() {
   const rkind = task === 'swap' ? 'swap' : (task === 'image' ? 'image' : 'video');
   window.__refmodSel[rkind] = {};
   renderRefmodPickers();
-  appToast('已清空 RefMod 挂载');
+  appToast(T('rm.cleared', '已清空 RefMod 挂载'));
 }
 
 // 视频页补丁：底座/量化/VAE/LoRA 先落，刷一次兼容性，再落采样与画布，最后重画 Sig
@@ -16584,8 +16652,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.49"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.49" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.50"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.50" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
