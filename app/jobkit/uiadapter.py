@@ -315,6 +315,9 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
         "ref_prompt_only": ",".join(str(n) for n in sorted(prompt_only)),
         "audio_span": str(payload.get("audio_span") or "").strip(),
         "crf": int(_num(payload.get("crf"), 16)),
+        # 底部安全区处理（壳层成片后处理，不进引擎命令）：crop=裁掉 / bar=遮黑
+        "safe_crop_pct": _num(payload.get("safe_crop_pct"), 0),
+        "safe_crop_mode": str(payload.get("safe_crop_mode") or "crop").strip().lower(),
         "pix_fmt": str(payload.get("pix_fmt") or "yuv420p"),
         "video_codec": str(payload.get("video_codec") or "").strip().lower(),
         "video_preset": str(payload.get("video_preset") or "").strip().lower(),

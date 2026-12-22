@@ -191,3 +191,80 @@ def merge_segments(names: list[str], out_name: str = "") -> dict[str, typing.Any
               "size_mb": round(size / 1048576, 2), "path": str(out)}
     return {'ok': True, "path": str(out), "name": out.name, "size": size,
             "duration": dur, "seconds": dur, "url": merged["url"], "merged": merged}
+
+SAFE_CROP_MAX = 20.0
+SAFE_MODES = ("crop", "bar")   # crop=裁掉底部；bar=底部遮黑，保留原构图
+
+
+def crop_filter(pct: typing.Any) -> str:
+    """底部安全区裁切比例（%镜头高度）→ ffmpeg -vf 表达式；<=0 返回空串表示不处理。
+
+    字幕安全区固定在画面底部：横向不动，纵向只留上面 (100-pct)%。
+    宽高都按偶数取整，否则 yuv420p + libx264 会因奇数尺寸直接报错。
+    """
+    try:
+        p = float(pct or 0)
+    except (TypeError, ValueError):
+        return ""
+    if not p > 0:
+        return ""
+    p = min(p, SAFE_CROP_MAX)
+    keep = 1.0 - p / 100.0
+    return f"crop=trunc(iw/2)*2:trunc(ih*{keep:.4f}/2)*2:0:0"
+
+
+def safe_mode(raw: typing.Any) -> str:
+    """后处理方式：crop（裁掉底部）/ bar（底部遮黑）；非法值退回 crop。"""
+    m = str(raw or "").strip().lower()
+    return m if m in SAFE_MODES else "crop"
+
+
+def bar_filter(pct: typing.Any) -> str:
+    """底部遮黑比例（%镜头高度）→ ffmpeg -vf 表达式；<=0 返回空串。
+
+    与裁切不同：画面尺寸不变，只在底部盖一条纯黑，构图（人物脚部/桌面）不损失。
+    """
+    try:
+        p = float(pct or 0)
+    except (TypeError, ValueError):
+        return ""
+    if not p > 0:
+        return ""
+    p = min(p, SAFE_CROP_MAX)
+    keep = 1.0 - p / 100.0
+    return (f"drawbox=x=0:y=ih*{keep:.4f}:w=iw:h=ih-ih*{keep:.4f}"
+            ":color=black:t=fill")
+
+
+def safe_filter(pct: typing.Any, mode: typing.Any = "crop") -> str:
+    """按方式取对应 -vf 表达式。"""
+    return bar_filter(pct) if safe_mode(mode) == "bar" else crop_filter(pct)
+
+
+def crop_bottom(src: pathlib.Path | str, dst: pathlib.Path | str, pct: typing.Any,
+                crf: int = 16, mode: typing.Any = "crop") -> dict[str, typing.Any]:
+    """成片按底部比例处理（去字幕安全区）：视频重编码，音频直通。
+
+    mode=crop 裁掉底部 pct%；mode=bar 保留尺寸、底部 pct% 遮黑。
+    只用于「字幕烧进画面底部」这种模型行为，不参与引擎参数。
+    """
+    vf = safe_filter(pct, mode)
+    if vf == "":
+        raise ValueError("处理比例必须大于 0")
+    if not has_ffmpeg():
+        raise ValueError("本机找不到 ffmpeg，后处理做不了")
+    src_path, dst_path = pathlib.Path(src), pathlib.Path(dst)
+    if not src_path.is_file():
+        raise ValueError(f"源片不存在：{src_path}")
+    dst_path.parent.mkdir(parents=True, exist_ok=True)
+    cp = _run([tool("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error", "-i", str(src_path),
+               "-vf", vf, "-c:v", "libx264", "-crf", str(int(crf)), "-preset", "veryfast",
+               "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart",
+               str(dst_path)], timeout=1200)
+    if cp.returncode != 0 or not dst_path.exists():
+        raise ValueError("后处理失败：" + (cp.stderr or "")[-300:])
+    got = probe(str(dst_path))
+    return {"path": str(dst_path), "name": dst_path.name, "filter": vf,
+            "mode": safe_mode(mode),
+            "size": dst_path.stat().st_size, "width": got.get("width", 0),
+            "height": got.get("height", 0), "seconds": got.get("duration", 0)}

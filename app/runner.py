@@ -1,5 +1,6 @@
 """跑片的公共入口：直接跑、入队、队列消费都走这里，保证三条路一致。"""
 
+import pathlib
 import random, threading, time
 from dataclasses import asdict
 import typing
@@ -129,6 +130,33 @@ def _mark(runtime: Runtime, final: dict[str, typing.Any], kind: str, out_name: s
                          "output": out_name})
 
 
+def _apply_safe_crop(final: dict[str, typing.Any], effective: dict[str, typing.Any],
+                     out_name: str, out_file: str) -> tuple[str, str]:
+    """成片后处理：按底部安全区处理模型自烧的字幕（known-issues #14）。
+
+    只改交付文件，不动引擎命令；crop=裁掉底部 pct%，bar=底部遮黑（保留构图）。
+    处理失败就原片交付，并把原因挂进 notes 让人看得见。
+    """
+    try:
+        pct = float(effective.get("safe_crop_pct") or 0)
+    except (TypeError, ValueError):
+        pct = 0.0
+    if pct <= 0 or final.get("cancelled") or final.get("last_error") or not final.get("last_result"):
+        return out_name, out_file
+    src = pathlib.Path(str(out_file or ""))
+    if not src.is_file():
+        return out_name, out_file
+    mode = media.safe_mode(effective.get("safe_crop_mode"))
+    dst = src.with_name(f"{src.stem}_safe{src.suffix}")
+    try:
+        media.crop_bottom(src, dst, pct, crf=int(effective.get("crf") or 16), mode=mode)
+    except Exception as err:  # noqa: BLE001 — 后处理失败不能把整条片子判死
+        effective.setdefault("notes", []).append(
+            f"底部安全区处理没做成（{mode} {pct:g}%），已按原片交付：{err}")
+        return out_name, out_file
+    return dst.name, str(dst)
+
+
 def submit_video(req: dict[str, typing.Any], runtime: Runtime) -> dict[str, typing.Any]:
     norm = prepare(req)
     effective = norm["effective"]
@@ -137,9 +165,10 @@ def submit_video(req: dict[str, typing.Any], runtime: Runtime) -> dict[str, typi
     prepared = launcher.prepare_video(effective, cfg, "" if repeat == 1 else "_01")
 
     def done(final: dict[str, typing.Any]) -> None:
-        _record(final, effective, prepared["out_name"], prepared["out_file"],
-                prepared.get("kind", "video"), ui=req)
-        _mark(runtime, final, prepared.get("kind", "video"), prepared["out_name"])
+        out_name, out_file = _apply_safe_crop(final, effective, prepared["out_name"],
+                                              prepared["out_file"])
+        _record(final, effective, out_name, out_file, prepared.get("kind", "video"), ui=req)
+        _mark(runtime, final, prepared.get("kind", "video"), out_name)
 
     try:
         launcher.run_video(effective, cfg, runtime, on_done=done, prepared=prepared)
@@ -215,9 +244,11 @@ def drain_once(queue: Queue, runtime: Runtime) -> bool:
 
     def done(final: dict[str, typing.Any]) -> None:
         queue.finish_active(bool(final.get("last_result")))
-        _record(final, effective, payload.get("out_name", ""), payload.get("out_path", ""),
+        out_name, out_file = _apply_safe_crop(final, effective, payload.get("out_name", ""),
+                                              payload.get("out_path", ""))
+        _record(final, effective, out_name, out_file,
                 payload.get("kind", "video"), ui=payload.get("ui_params") or {})
-        _mark(runtime, final, payload.get("kind", "video"), payload.get("out_name", ""))
+        _mark(runtime, final, payload.get("kind", "video"), out_name)
 
     try:
         # 入队时已经把产物名/提示词文件定死了，这里必须沿用

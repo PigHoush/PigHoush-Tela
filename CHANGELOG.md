@@ -14,6 +14,20 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.68
+
+- **现象**（0.15.67 之后跑 6 拍全量时实测）：末拍（20.6–22.6 s）模型自己把台词画成画面底部字幕「那就按这个版本报上去」，engine 的 `[CMD]` 行里没有任何 sub/caption 参数，提示词加 `No on-screen text or subtitles anywhere in frame.` 同 seed 复跑仍然照画（还顺手改了道具），即生成侧行为、壳层无开关可关。
+- **根因**：不是提示词能压住的东西（known-issues #14 已记 A/B 结论）。唯一确定可控的是壳层成片后处理：把画面底部那条字幕区处理掉。实测该片（608×352）字幕占行 y=282–331，即高度 80.1%–94.0%，所以裁 6/8/10% 只能削掉一部分、留残影，必须 ≥20% 才彻底清；而裁 20% 会把桌面与人物脚部一起丢掉。
+- **改法**：
+  1. `app/media.py`：`SAFE_CROP_MAX` 15→20；新增 `SAFE_MODES=("crop","bar")`、`safe_mode()`、`bar_filter()`（`drawbox=…color=black:t=fill`，画面尺寸不变、只底部遮黑）、`safe_filter()`；`crop_bottom()` 增加 `mode` 参数（crop=裁掉 / bar=遮黑），返回值带 `mode`。
+  2. `app/jobkit/plan.py`：`_safe_crop_pct()` 上限跟着到 20（注释写清 80%–94% 实测依据）；新增 `_safe_crop_mode()`（只认 crop/bar，其它退回 crop）；`effective` 里加 `safe_crop_mode`。
+  3. `app/jobkit/uiadapter.py`：`to_request` 透传 `safe_crop_mode`。
+  4. `app/runner.py`：`_apply_safe_crop()` 读 `safe_crop_mode` 交给 `media.crop_bottom()`，notes 文案带上方式与比例（`底部安全区处理没做成（bar 20%）…`）。
+  5. `web/index.html`：`vidSafeCropSel` 选项改成「关 / 裁底部 10%（减轻，仍留残影）/ 裁底部 20%（彻底清掉，构图略损）/ 遮黑底部 20%（保留构图）」；新增 `safeCropPick()` / `safeCropKey()` 把选项值解析成 `{safe_crop_pct, safe_crop_mode}`，提交与参数快照改用它、读回参数按 `mode:pct` 还原；中英 label/tooltip 重写（写明实测行位与两种方式的代价）。
+  6. `tests/unit/test_safe_crop.py` 5→9 条：上限 20、mode 回退、`bar_filter` 不变尺寸、`safe_filter` 分派、bar 关掉回空串。
+- **验证**：全量 `tests/unit` 全绿、`ruff check app tests` 全过、`import app` 正常。真片离线实测（拿 6 拍原片当输入，非重跑引擎）：`crop 8%`→608×322、`crop 10%`→608×316、`crop 20%`（`vid_6beat_crop20.mp4`）→608×280、`bar 20%`（`vid_6beat_bar20.mp4`）→608×352 尺寸不变；抽 21.0 s 帧确认 crop20 与 bar20 都能把字幕完全盖掉，crop20 丢桌面下沿、bar20 保留构图但留一条黑边；音频 `-c:a copy` 保留（32 kHz stereo）。未验证：UI 上真点一次出片（需重启实例后手点或真跑一拍）。
+- **回滚**：`git revert` 本版提交；改前备份 `app/media.py.bak-20261222d`、`app/runner.py.bak-20261222d`、`app/jobkit/plan.py.bak-20261222d`、`app/jobkit/uiadapter.py.bak-20261222d`、`web/index.html.bak-20261222d`（更早 0.15.66/0.15.67 批为 `…-b` / `…-c`）。
+
 ## 0.15.67
 
 - **现象**（自查，不是用户报）：`data/model_catalog.json` 里参数档 1 指向的混合底座 `minimax_h3_hybrid_fl2va_ref2va_b25-49-int8`，`lora=auto` 时生成日志里出现 `--lora none`——角色 LoRA 一条都没挂，ref2va 底座裸跑，成片明显发糊。同一台机上手工指定 `pika_h3_flex_ref2va_v1_bf16:0.8` 就正常（2 拍验证片即如此跑出）。

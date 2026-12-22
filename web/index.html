@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.67" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.67" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=0.15.68" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=0.15.68" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.67</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v0.15.68</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -4597,6 +4597,15 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                   <option value="embed" data-i18n="optv.embed">embed（写进成片，可 1:1 复现）</option>
                   <option value="sidecar" data-i18n="optv.sidecar">sidecar（旁边放 .json）</option>
                   <option value="none" data-i18n="optv.none_meta">none（投稿去元数据）</option>
+                </select>
+              </div>
+              <div class="vp-field">
+                <div class="lbl" data-i18n="st.safe_crop">字幕安全区处理（壳层后处理）</div>
+                <select id="vidSafeCropSel" title="模型会把台词画成画面底部字幕，提示词压不住（known-issues #14）；这里选裁掉或遮黑底部区域，出片后由本工具重编码一次" data-i18n-tt="tip.safe_crop" onchange="updateCli()">
+                  <option value="0" selected data-i18n="optv.safe_off">关（原片直出）</option>
+                  <option value="crop:10" data-i18n="optv.safe_crop10">裁底部 10%（减轻，仍留残影）</option>
+                  <option value="crop:20" data-i18n="optv.safe_crop20">裁底部 20%（字幕彻底清掉，构图略损）</option>
+                  <option value="bar:20" data-i18n="optv.safe_bar20">遮黑底部 20%（保留构图，留一条黑边）</option>
                 </select>
               </div>
               <div class="vp-field" style="grid-column:1 / -1">
@@ -7038,7 +7047,13 @@ const I18N = {
     'optv.steering': 'steering 向量',
     'optv.tea': 'tea（≥15 步推荐）',
     'optv.yuv420p': 'yuv420p · 通用',
-    'optv.yuv420p_fw': 'yuv420p（通用兼容）',
+    'st.safe_crop': '字幕安全区处理（壳层后处理）',
+  'tip.safe_crop': '模型会把台词画成画面底部字幕，提示词压不住（known-issues #14）；本机 608×352 实测字幕占行 80%–94%，选 10% 只减轻、20% 才彻底清；遮黑保留构图、裁切丢脚部与桌面。',
+  'optv.safe_off': '关（原片直出）',
+  'optv.safe_crop10': '裁底部 10%（减轻，仍留残影）',
+  'optv.safe_crop20': '裁底部 20%（字幕彻底清掉，构图略损）',
+  'optv.safe_bar20': '遮黑底部 20%（保留构图，留一条黑边）',
+  'optv.yuv420p_fw': 'yuv420p（通用兼容）',
     'optv.yuv444p': 'yuv444p · 后期无损',
     'optv.yuv444p_fw': 'yuv444p（无损色度·后期）',
     'optv.from_history': '— 或直接从生成历史里选 —',
@@ -8238,7 +8253,13 @@ const I18N = {
     'optv.steering': 'steering vector',
     'optv.tea': 'tea (recommended at ≥15 steps)',
     'optv.yuv420p': 'yuv420p · universal',
-    'optv.yuv420p_fw': 'yuv420p (widely compatible)',
+    'st.safe_crop': 'Subtitle-safe bottom handling (shell-side post-process)',
+  'tip.safe_crop': 'The model sometimes burns the line as a subtitle at the bottom; prompt wording cannot stop it (known-issues #14). Measured here on 608x352 the text occupies rows 80%-94% of height: 10% only reduces it, 20% clears it; bar keeps framing, crop loses feet and desk. The tool re-encodes once after render.',
+  'optv.safe_off': 'Off (deliver as rendered)',
+  'optv.safe_crop10': 'Crop bottom 10% (reduces it, faint ghost left)',
+  'optv.safe_crop20': 'Crop bottom 20% (removes it fully, slight reframe)',
+  'optv.safe_bar20': 'Black bar on bottom 20% (keeps framing)',
+  'optv.yuv420p_fw': 'yuv420p (widely compatible)',
     'optv.yuv444p': 'yuv444p · lossless for post',
     'optv.yuv444p_fw': 'yuv444p (lossless chroma · for post)',
     'optv.from_history': '— or pick straight from history —',
@@ -13694,9 +13715,22 @@ function pvSamplerPayload() {
   };
 }
 // 输出相关：容器参数与外部附加参数
+// 底部安全区选择器 → {safe_crop_pct, safe_crop_mode}；值形如 0 / crop:10 / bar:20
+function safeCropPick() {
+  const raw = String((document.getElementById('vidSafeCropSel') || {}).value ?? '0');
+  const [mode, pct] = raw.split(':');
+  const n = Number(pct ?? 0);
+  return { safe_crop_pct: Number.isFinite(n) ? n : 0, safe_crop_mode: mode === 'bar' ? 'bar' : 'crop' };
+}
+function safeCropKey(mode, pct) {
+  const n = Number(pct ?? 0);
+  return n > 0 ? ((mode === 'bar' ? 'bar' : 'crop') + ':' + n) : '0';
+}
+
 function pvOutputFields() {
   return {
     crf: Number(pvVal('vidCrfInp') ?? 16),
+    ...safeCropPick(),
     pix_fmt: pvVal('vidPixFmtSel'),
     video_codec: pvVal('vidVideoCodecSel'),
     video_preset: pvVal('vidVideoPresetSel'),
@@ -13893,6 +13927,7 @@ function applyRecipe(id, opts = {}) {
    ['vidVideoCodecSel', cfg.video_codec],
    ['vidVideoPresetSel', cfg.video_preset]].forEach(([elId, value]) => setSelectIfKnown(elId, value));
   if (cfg.crf != null && !Number.isNaN(Number(cfg.crf))) put('vidCrfInp', Number(cfg.crf));
+  if (cfg.safe_crop_pct != null) setSelectIfKnown('vidSafeCropSel', safeCropKey(cfg.safe_crop_mode, cfg.safe_crop_pct));
   if (cfg.keep_raw_prompt != null) document.getElementById('vidKeepRawInp').checked = !!cfg.keep_raw_prompt;
   if (cfg.extra_args != null) put('vidExtraInp', cfg.extra_args);
   if (cfg.text_encoder) setSelectIfKnown('vidTextEncSel', cfg.text_encoder);
@@ -14065,6 +14100,7 @@ function videoPayload() {
     ref_vlm_drop: el('vidRefVlmDropSel').value,
     ref_cache: el('vidRefCacheSel')?.value || 'off',
     crf: Number(el('vidCrfInp').value ?? 16),
+    ...safeCropPick(),
     pix_fmt: el('vidPixFmtSel').value,
     video_codec: el('vidVideoCodecSel').value,
     video_preset: el('vidVideoPresetSel').value,
@@ -17569,8 +17605,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=0.15.67"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=0.15.67" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=0.15.68"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=0.15.68" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）

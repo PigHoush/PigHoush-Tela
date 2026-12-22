@@ -400,6 +400,27 @@ def _ram_budget_default(cfg: dict[str, typing.Any]) -> str:
     return f"{gb:g}gb" if gb >= 4 else ""
 
 
+def _safe_crop_pct(raw: typing.Any) -> float:
+    """成片底部安全区处理比例（%）：0 = 不处理，上限 20，误填 80 这种不许把画面裁穿。
+
+    这是壳层的成片后处理，不是引擎参数：模型会把台词画成底部字幕，提示词压不住
+    （known-issues #14 实测），只能出片后处理。本机 608×352 实测字幕占行 80%–94%，
+    所以 <20 只能减轻、20 才彻底清掉。
+    """
+    try:
+        pct = float(raw or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    if pct <= 0:
+        return 0.0
+    return round(min(pct, 20.0), 2)
+
+
+def _safe_crop_mode(raw: typing.Any) -> str:
+    """底部后处理方式：crop（裁掉）/ bar（遮黑）；非法值退回 crop。"""
+    m = str(raw or "").strip().lower()
+    return m if m in ("crop", "bar") else "crop"
+
 def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], known_models: list[str]) -> dict[str, typing.Any]:
     """把前端请求变成 (effective, argv, conflicts)；不改动任何磁盘内容。"""
     diags: list[Diagnosis] = []
@@ -914,6 +935,9 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         "last_frame": last_frame,
         "ref_images": req.get("ref_images") or [],
         "crf": int(req.get("crf", 16) or 16),
+        # 成片底部安全区处理（壳层后处理，不进 argv）：0 = 关
+        "safe_crop_pct": _safe_crop_pct(req.get("safe_crop_pct", cfg.get("safe_crop_pct"))),
+        "safe_crop_mode": _safe_crop_mode(req.get("safe_crop_mode", cfg.get("safe_crop_mode"))),
         "pix_fmt": str(req.get("pix_fmt", "yuv420p")),
         "video_codec": video_codec,
         "video_preset": video_preset,
