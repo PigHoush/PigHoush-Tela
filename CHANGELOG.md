@@ -43,7 +43,11 @@
 
 **图片模式不再报窗口类诊断（同日）**：切到文生图时 `frames` 固定为 1，而 `window_frames` 还留着上次视频的 73，于是每次都提示「单窗 73 帧比整段 1 帧长，实际只跑一窗」——这句话描述的是分窗参数，跟这一张图毫无关系，属于纯噪音。改法：`window_mode=manual` 的诊断块加 `mode != "image"`，图片模式整块跳过（图片不跑分窗，窗口值也不进命令行，跳过无副作用）。补单测 2 条（图片不报 / 视频照报）。复核：`mode=image` 只剩 `W_QUANT_FROM_CKPT`，video / 故事板 / swap 行为不变。
 
-**回滚**：`app/jobkit/promptcheck.py.bak-20261222h`（首版）、`app/jobkit/promptcheck.py.bak-20261222i`（口径修正前）、`app/jobkit/plan.py.bak-20261223a`（图片模式改动前）、`web/index.html.bak-20261222h`、`app/settings.py.bak-20261222h`、`pyproject.toml.bak-20261222h`、`CHANGELOG.md.bak-20261222h`；单拍那条改动前的回滚点是提交 `58926b5`。
+**英文界面补齐 39 条缺词（同批，2026-12-23）**：主页交互全量检查时发现——切到 EN 后，任务提示与图库按钮仍整句中文（如「批量删」「已入队，轮到就自动开跑」）。根因：`web/index.html` 的 `I18N.en` 只有 1163 键，`I18N.zh` 有 1202 键，缺的 39 键共 46 个 `T()` 调用点在 en 下走 `T()` 的中文兜底，于是中文露在英文界面上。改法：只给 `I18N.en` 补这 39 条（toast 类 22、`gal.btn_*` 4、`log.*` 3、`btn.*` 3、`cli/task/oombar/common` 共 7），值里避开单引号以免破字符串字面量；版本号与 `?v=` 都不动（本次只改 `index.html` 内的字典，`pig.css` / `pig.js` 未动，不需要刷静态缓存键）。验证：审计脚本回读 `I18N.zh 1202 / I18N.en 1202`、双向差集均为 0；页面重载 `appVerTag=v1.0.2`、`data-i18n` 节点 668 个、console warn/error 0 条、「批量删」已显示为 `Batch delete`；`ruff check app tests` All checks passed、`pytest tests` 退出码 0。另核出 `pg.that_slot` / `pg.mp_empty_tt` / `status.ready` 三个键两本字典都没有，但调用处都带中文 fallback（不会显示裸 key），判不做。
+
+**主页交互全量检查（同日，无代码改动）**：417 个内联 `onclick` 元素引用 209 个不同函数，源码定义 788 个、**引用缺失 0**；11 个 `<script>` 全是普通脚本（`type=module` 为 0），顶层函数都在全局，内联 `onclick` 必然可解析；8 处 `addEventListener` 裸函数名 handler 全部有定义（共 59 处监听）；89 个 `<select>` 配 103 个 `onchange` 属性 + 1 处全局 change 委托；重复 id 0、console warn/error 0。页签与面板状态自洽（`nav-video` 带 `active` 时可见面板恰为 `vidCol1/2/3/4` + `pup-1`，`swpCol*` / `imgCol*` 高 0）。唯一易碎点：`gmpPlayAll` 同时是函数名与元素 id（DOM id 映射被函数声明覆盖，当前行为正确，仅记录）。取证限制：内置浏览器离屏（`winH=0`、`viewport=0x0`）下无法真实点击，结论来自源码静态核对 + 接口实测。
+
+**回滚**：`app/jobkit/promptcheck.py.bak-20261222h`（首版）、`app/jobkit/promptcheck.py.bak-20261222i`（口径修正前）、`app/jobkit/plan.py.bak-20261223a`（图片模式改动前）、`web/index.html.bak-20261222h`、`web/index.html.bak-20261223b`（英文补词前）、`app/settings.py.bak-20261222h`、`pyproject.toml.bak-20261222h`、`CHANGELOG.md.bak-20261222h`；单拍那条改动前的回滚点是提交 `58926b5`。
 
 ## 1.0.1 —— 引擎升 0.5.26（2026-12-22）
 
