@@ -62,6 +62,37 @@ def test_long_beat_is_info_not_warn():
     assert long_hits and long_hits[0]["level"] == "info"
 
 
+def test_quoted_dialogue_without_d_tag_is_flagged():
+    prompt = '<Subject 1> turns to <Subject 2> and says: [Chinese] "报告我看过了" || 收尾镜头'
+    assert "W_DIALOGUE_UNTAGGED" in codes(prompt)
+
+
+def test_dialogue_tag_without_speaker_id_is_flagged():
+    prompt = '<Subject 1> says: <d>[Chinese] 报告我看过了</d> || 收尾镜头'
+    assert "W_DIALOGUE_NO_SPEAKER" in codes(prompt)
+
+
+def test_tagged_dialogue_with_speaker_id_stays_quiet():
+    prompt = ('<Subject 1> (S1) turns to <Subject 2> (S2) and says: <d>[Chinese] 报告我看过了</d>'
+              " || <Subject 2> (S2) replies: <d>[Chinese] 今年做得不错</d>")
+    found = set(codes(prompt))
+    assert "W_DIALOGUE_UNTAGGED" not in found and "W_DIALOGUE_NO_SPEAKER" not in found
+
+
+def test_beat_without_subject_definitions_is_flagged():
+    prompt = ("subject_definitions:\n<Subject 1> the boss, <Picture 2>\n镜头一\n"
+              " || 镜头二 老板近景，说了一句话")
+    hits = [one for one in promptcheck.check(prompt, frames=1178)
+            if one["code"] == "W_BEAT_NO_SUBJECT_DEFS"]
+    assert hits and hits[0]["params"]["beats"] == "2"
+
+
+def test_all_beats_with_subject_definitions_stay_quiet():
+    prompt = ("subject_definitions:\n<Subject 1> the boss, <Picture 2>\n镜头一\n"
+              " || subject_definitions:\n<Subject 1> the boss, <Picture 2>\n镜头二")
+    assert "W_BEAT_NO_SUBJECT_DEFS" not in codes(prompt, frames=1178)
+
+
 def test_params_are_strings_for_frontend_substitution():
     for one in promptcheck.check("硬切 硬切 || 二拍 <Audio 3>", frames=380, audio_slots=0):
         assert all(isinstance(v, str) for v in one["params"].values())

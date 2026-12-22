@@ -14,6 +14,16 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.65
+
+- **现象**（issue #16，peng9725 的 14 拍复跑）：0.15.62 上分窗已经修好（14 窗、280/280 步、`peak_vram=26.93GiB`、全片无叠影），但 6–49 秒的 13 拍全部画成老吴近景，老板（`<Picture 2>`）再没出现，老板的台词由老吴的声线和口型承载；两轮 ASR 全程只有 `speaker=1`。他把人物改成内联 `the boss (<Picture 2>)` 重写一遍，结果完全一致。
+- **根因**（在我们的文档，不在他的写法）：`docs/user-guide.md` 6.2 节第 4 条教的是 `… then speaks with a smug grin: [Chinese] "台词"` —— 缺 `<d>[Language] … </d>` 外壳、缺 `(S1)/(S2)` 说话人 ID。上游模型卡（`skills/tela/models/minimax-h3.md`）第 1、2 条硬规则正是「台词不许省 `<d>`」「`<d>` 必须配 `(S1)/(S2)`，跨拍跨窗不变」。另外 6.2 的 `subject_definitions` 示例写的是 `… defined by <Picture 2>.` 这种散文句，规范里没有这个写法，要求的是显式 `→ <Picture N>` 绑定身份、外观、服装、参考来源四项。还有一层结构性原因：`||` 切出的每一拍是独立送 text encoder 的（`models/h3/pipeline/encode.cpp` 的 `window_prompts()` 逐窗编码本拍文本），全局前言段不会被后面的拍继承，所以「5 秒单镜能成、14 拍不能成」。
+- **改法**：
+  1. `app/jobkit/promptcheck.py` 新增三条确定性判定（不猜语义，只查标记在不在）：`W_DIALOGUE_UNTAGGED`（有引号台词却没 `<d>`）、`W_DIALOGUE_NO_SPEAKER`（有 `<d>` 却没 `(S1)/(S2)`）、`W_BEAT_NO_SUBJECT_DEFS`（多拍里有一拍漏写 `subject_definitions:`，那条是 warn，因为定义不继承）；`check()` 的模块说明同步改写成新规则清单，并写明 `--audio forced` 例外。
+  2. `web/index.html` 的 `DIAG_EN_TPL` 补三条英文模板，英文界面不再回落到中文原文。
+  3. `docs/user-guide.md`：6.1 硬规矩从三条扩到四条（加「每拍独立编码、定义不继承」）；6.2 的 `subject_definitions` 改用 `→ <Picture N>` 箭头写法并给出三条绑定要点；6.2 第 4 条台词改成带 `<d>` + `(S1)/(S2)` 的完整示例与四条说明；6.4 反例补「缺 `<d>`/缺 ID」「某拍漏写 `subject_definitions`」并指向拍级结构检查；7.4 自检清单补两条新体检码；第十章排障表把「某拍没声」的处置改成写 `<d>[Chinese] …</d>`，并新增「台词全落到一个人身上」一行。
+- **验证**：`tests/unit/test_promptcheck.py` 从 11 条加到 16 条（缺 `<d>` 报、有 `<d>` 缺 ID 报、全对安静、漏写定义报、全写安静）；全量单测全绿（含版本三处一致、`test_diag_params` 的模板占位核对）。未验证：真片复跑（peng 那版 49 秒提示词还没发来）；未做：`<d>` 里语言标签本身的校验（只认壳在不在）。
+- **回滚**：`git revert` 本版提交；改前备份 `docs/user-guide.md.bak-20261222`、`app/jobkit/promptcheck.py.bak-20261222`、`tests/unit/test_promptcheck.py.bak-20261222`、`web/index.html.bak-20261222`。
 ## 0.15.64
 
 - **现象**（0.15.63 合并后自查发现，还没人报）：英文界面下点空提示词的「+ ||」，示例文案正确变成英文 `Shot one...` / `Shot two...`，但光标落在整段末尾（第二段结尾），不是第二段开头。

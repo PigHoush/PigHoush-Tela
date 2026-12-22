@@ -252,18 +252,25 @@ non_diegetic_music:
 1. `||` **独占一行**，前后留空行。0.4.36 及更早只认两侧带空格的 ` || `，独占行会被静默跳过 → 全部 beat 挤进每窗 → 复读。
 2. 每一拍六段齐全，缺段会被当成半截提示词，表演发散。
 3. 拍数必须等于窗数（长片见第七章）。
+4. 每一拍是**独立送 text encoder** 的：`||` 前一拍写的东西（参考图绑定、说话人 ID、音色）**不会继承**到后面各拍，六段必须每拍自带。引擎侧对应 `window_prompts()`（`pipeline/encode.cpp` 按 `||` 切段后逐窗编码本拍文本）。
 
 ### 6.2 六段各写什么
 
-**subject_definitions**：把会用到的每个实体定义一次，并绑定参考图。
+**subject_definitions**：把会用到的每个实体定义一次，并**显式绑定**参考图。
 
 ```text
-<Subject 1> is Li Jinghui, the young male lead, defined by <Picture 2>.
-<Subject 3> is the Li family courtyard at dawn, defined by <Picture 1>.
-<Object 1> is the pale cloth satchel worn across <Subject 2>'s body, defined by <Picture 4>.
+<Subject 1> → <Picture 2>: Li Jinghui, the young male lead, black suit, short hair.
+<Subject 3> → <Picture 1>: the Li family courtyard at dawn.
+<Object 1> → <Picture 4>: the pale cloth satchel worn across <Subject 2>'s body.
 ```
 
 人物用 `<Subject N>`，场景也可当 `<Subject N>`，道具用 `<Object N>`。只写稳定特征（年龄、发型、衣服颜色），不写本拍才出现的动作。
+
+绑定要点：
+
+- 身份、外观、服装、**参考来源**四样都要写到，参考来源用 `→ <Picture N>` 箭头直指（多说话人克隆时再加 `+ <Audio N>` 指定音色）。
+- 别写 `<Subject 1> is Li Jinghui … defined by <Picture 2>.` 这种散文句：规范里没有这个写法，长片里逐拍解析时会漏绑定。用上面的箭头写法。
+- 每一拍都要重写一遍这一段——上一拍的绑定不会被继承（见 6.1 第 4 条）。
 
 **summary**：一句话说清这一拍谁做什么，不复述台词。
 
@@ -279,7 +286,16 @@ non_diegetic_music:
 1. 景别 + 机位 + 运动：`Medium shot, static camera at chest height.`
 2. 环境与光（引用场景 Subject）
 3. 动作按时间顺序：谁先动、动到哪、看向谁
-4. 台词紧跟动作，同一行：`<Subject 1> ... then speaks with a smug grin: [Chinese] "哟，还真比鸡起得早啊？"`
+4. 台词紧跟动作，同一行，且**必须带 `<d>` 语音标签与 `(S1)/(S2)` 说话人 ID**：
+
+   ```text
+   <Subject 1> (S1) turns to <Subject 2> and says with a smug grin: <d>[Chinese] 哟，还真比鸡起得早啊？</d>
+   ```
+
+   - `<d>[Language] … </d>` 包住台词原文，结尾必须有 `</d>`；语气（whisper / deadpan / 笑）写在 `says …:` 之前，不要塞进 `<d>` 里。
+   - `(S1)` / `(S2)` 每个角色一个固定编号，**跨拍、跨窗都不许变**（老吴是 S1，老板就是 S2，14 拍一路到底）。
+   - 缺 `<d>` 或缺 `(S1)/(S2)` 的后果不是「念得怪」，而是**所有台词绑到同一个声线**：实测 14 拍全片 ASR 只有 `speaker=1`，第二个角色再没出现。
+   - 例外：`--audio forced` 拷原视频音轨时不写 `(S1)` 和 `<d>`。
 
 **overall_soundscape**：环境声与动作音（脚步声、风声、碗筷）。
 
@@ -299,9 +315,11 @@ non_diegetic_music:
 ### 6.4 反例
 
 - 一拍里塞三句以上对白 → 模型常只念第一句。
-- 台词没写语言标签（`[Chinese]` / `<d>`）→ 长片里容易跳过。
+- 台词只写 `[Chinese] "…"`，没包 `<d>` 也没写 `(S1)/(S2)` → 全部台词绑同一说话人，第二个角色整片不出现（0.15.62 上 14 拍实测：ASR 只有 `speaker=1`）。
+- 多拍里只有第一拍写了 `subject_definitions`、后面几拍留空 → 后几拍拿不到参考图绑定（每拍独立编码，不继承）。
 - 在 `detailed_description` 写 `Shot 1 (0–3 seconds):` 这类秒级锚点 → 一拍就是一镜，时长由窗长决定，不由词决定。
 - 参考图顺序改了、词没改 → 人物穿错衣服、道具凭空出现。
+- 上面这几条（空拍 / 一拍多硬切 / 引号被切开 / 缺 `<d>` / 缺 `(S1)` / 某拍缺 `subject_definitions`）提交前会被**拍级结构检查**拦下报 warn，看到就回去改词，别直接跑。
 
 ## 7. 长片与分窗
 
@@ -339,10 +357,9 @@ frames = (窗数 − 1) × (window − overlap) + window
 - `overlap` 必须落在 17k+5 网格，随手填 51 会被吸附成 39 或 56，窗数随之变化，表现为“某一拍被跳过”。
 - 拍数与窗数必须相等；自检脚本会直接报 `beats=8 but planned windows=23`。
 - 想硬切（不是滑窗融合）用故事板 `--shots @storyboard.json` 或分段跑再拼；只靠滑窗，同人同机位连拍会读成一镜到底。
-- 提示词结构也有体检（诊断区里出 `W_BEAT_*` / `I_BEAT_LONG` / `W_AUDIO_REF_MISSING`）：
-  `||` 连用留空段、单段里塞两个以上 `Hard cut`、单段引号不成对、`<Audio N>` 超过挂载的音频槽、
-  每拍分到不足 73 帧——这几条程序能判准，会直接标出来。分窗只对齐「拍」，一拍里塞两镜照样叠影。
-  语言标签（`[Chinese]` 之类）不做校验：判不准，误报比不报更烦。
+- 提示词结构也有体检（诊断区里出 `W_BEAT_*` / `W_DIALOGUE_*` / `I_BEAT_LONG` / `W_AUDIO_REF_MISSING`）：
+  `||` 连用留空段、单段里塞两个以上 `Hard cut`、单段引号不成对、有引号台词却缺 `<d>`、有 `<d>` 却缺 `(S1)/(S2)`、多拍里某拍没写 `subject_definitions`、`<Audio N>` 超过挂载的音频槽、每拍分到不足 73 帧——这几条程序能判准，会直接标出来。分窗只对齐「拍」，一拍里塞两镜照样叠影。
+  `<d>` 里写哪个语言（`[Chinese]` / `[English]`）不做校验：程序只认壳在不在。
 
 ## 8. 两种衔接：首尾帧 / 续接
 
@@ -421,7 +438,8 @@ latent 超分的输入框带下拉（0.15.22 起），只列 `models/latent_upsc
 | 台词复读、末段画面冻住 | `||` 没被识别（旧引擎 / 没独占一行）；末窗重叠段音频没裁；`pin` 类混合钉住重叠 | 升到 0.4.37+；`||` 独占一行；`--window-blend warmup:4:5` |
 | 多拍变成一镜到底 | 滑窗不是切镜，同人同机位相邻窗会被缝起来 | 拍间交叉主体、同人连拍换景别、重叠压到 5 帧；要硬切用 `--shots` 或分段跑再拼 |
 | 两个角色音色互串 / 第三人不像 | `<Audio N>` 与 `--ref` 音频顺序没一一对应；参考音太短被丢弃 | 对齐编号与提交顺序（日志 `audio_refs count=N`）；每段 2–3 秒；给参考视频去音轨 |
-| 某拍没声 | 参考音 < 2 秒被丢；台词没写语言标签；一拍塞太多对白 | 音频留余量；写 `[Chinese]`；拆拍 |
+| 某拍没声 | 参考音 < 2 秒被丢；台词没包 `<d>`；一拍塞太多对白 | 音频留余量；写 `<d>[Chinese] …</d>`；拆拍 |
+| 台词全落到一个人身上 / 某角色整片不出现 | 台词缺 `(S1)/(S2)` 说话人 ID；某拍漏写 `subject_definitions` | 逐拍补 `(S1)/(S2)` 并保持编号不变；每拍重写 `subject_definitions` 与 `→ <Picture N>` 绑定 |
 | 显存爆 / `device copy failed` | 0.98 MP + 8 窗必爆；文本编码器未及时 evict | 降到 1056×608、减窗数；重启进程比调参快；`--vram-budget` 触发滑窗是正常行为 |
 | 窗口参数被悄悄吸走 | `overlap` 不在 17k+5 网格被吸附，窗数与拍数不一致 | 提交前跑 `tela_prompt_check.py` |
 | 参考图顺序错乱 | 编号严格按上传顺序，不看文件名 | 改顺序后同步改词 |

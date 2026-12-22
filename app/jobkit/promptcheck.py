@@ -8,10 +8,20 @@
 - `||` 连用 / 首尾留空 → 空拍段
 - 单段里出现 2 个以上硬切标记 → 一窗多镜
 - 单段引号不成对 → `||` 把台词切开
+- 有引号台词却没有 `<d>…</d>` → 台词不进语音标签
+- 有 `<d>` 却没有 `(S1)`/`(S2)` 说话人 ID → 全部台词绑到同一个说话人
+- 多拍里有一拍没写 `subject_definitions` → 那一拍没有实体绑定（每拍独立编码，不会继承）
 - `<Audio N>` 超出本次挂载的音频槽
 - 每窗分到不足 73 帧（引擎最小窗长）→ 拍数过密
 
-语言标签（`[Chinese]` 之类）不做硬校验：程序判不准，误报比不报更烦人。
+`<d>` / `(S1)` 这两条来自 issue #16 的第二轮复测（peng9725，0.15.62）：14 拍提示词写了
+`… speaks: [Chinese] "台词"`（我们 6.2 节当时的写法），ASR 全程只有 `speaker=1`，老板台词
+全落在老吴身上。上游模型卡是硬规则——台词必须包在 `<d>[Language] … </d>` 里，并必须带
+稳定的 `(S1)`/`(S2)`。这两条都是「有没有这两个标记」的字符串判定，不猜语义。
+例外：`--audio forced` 拷贝原视频音轨时规范要求**不写** `(S1)`/`<d>`，所以那条提示里出现
+引号台词也会被报 — 消息里已写明该例外。
+
+语言标签（`[Chinese]` 之类）本身仍不做硬校验：只要求有 `<d>` 壳，壳里写什么语言程序判不准。
 """
 
 import re
@@ -23,6 +33,9 @@ BEAT_CHAR_SOFT_MAX = 1200       # 单段正文软上限：超过多半是塞了�
 
 HARD_CUT = re.compile(r"\bhard[\s-]*cut\b|【?\s*硬切\s*】?", re.IGNORECASE)
 AUDIO_REF = re.compile(r"<\s*audio\s*([0-9]+)\s*>", re.IGNORECASE)
+DIALOGUE_OPEN = re.compile(r"<\s*d\s*>", re.IGNORECASE)
+SPEAKER_ID = re.compile(r"\(\s*s\s*[0-9]+\s*\)", re.IGNORECASE)
+SUBJECT_DEFS = re.compile(r"subject[_\s]*definitions\s*:", re.IGNORECASE)
 
 
 def segments(prompt: typing.Any) -> list[str]:
@@ -42,6 +55,13 @@ def _quote_broken(text: str) -> bool:
     if text.count('"') % 2 == 1:
         return True
     return text.count("\u201c") != text.count("\u201d")
+
+
+def _has_quoted_speech(text: str) -> bool:
+    """有闭合的引号对：`"台词"` 或 `“台词”`。"""
+    if text.count('"') >= 2:
+        return True
+    return text.count("\u201c") >= 1 and text.count("\u201d") >= 1
 
 
 def _finding(level: str, code: str, message: str, **params) -> dict[str, typing.Any]:
@@ -82,6 +102,31 @@ def check(prompt: typing.Any, *, frames: int = 0, audio_slots: int = 0) -> list[
                 "warn", "W_BEAT_QUOTE_BREAK",
                 f"第 {idx} 拍的引号不成对：多半是 `||` 切在引号中间，删减时会把台词截成半句",
                 beat=idx))
+
+    for idx, one in enumerate(live, 1):
+        tagged = bool(DIALOGUE_OPEN.search(one))
+        if _has_quoted_speech(one) and not tagged:
+            found.append(_finding(
+                "warn", "W_DIALOGUE_UNTAGGED",
+                f"第 {idx} 拍有引号台词，但没有包 `<d>[Language] … </d>`：模型不会把它当语音，"
+                "容易整段念成旁白或缺词（`--audio forced` 拷贝原音轨时可不写，其余情况都要写）",
+                beat=idx))
+        if tagged and not SPEAKER_ID.search(one):
+            found.append(_finding(
+                "warn", "W_DIALOGUE_NO_SPEAKER",
+                f"第 {idx} 拍有 `<d>` 台词，但没有 `(S1)` / `(S2)` 说话人 ID：多个角色的台词会"
+                "全绑到同一个声线，画面也会一路跟着那一个人",
+                beat=idx))
+
+    if len(live) >= 2:
+        with_defs = [i for i, one in enumerate(live, 1) if SUBJECT_DEFS.search(one)]
+        without = [i for i, one in enumerate(live, 1) if not SUBJECT_DEFS.search(one)]
+        if with_defs and without:
+            found.append(_finding(
+                "warn", "W_BEAT_NO_SUBJECT_DEFS",
+                f"第 {'、'.join(str(n) for n in without)} 拍没写 `subject_definitions:`："
+                "`||` 切出的每拍是独立编码的，前一拍的定义不会继承过来，人物会丢绑定",
+                beats=f"{'、'.join(str(n) for n in without)}", total=len(live)))
 
     for idx, one in enumerate(live, 1):
         if len(one) > BEAT_CHAR_SOFT_MAX:
