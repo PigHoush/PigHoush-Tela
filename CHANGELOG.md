@@ -14,6 +14,14 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.67
+
+- **现象**（自查，不是用户报）：`data/model_catalog.json` 里参数档 1 指向的混合底座 `minimax_h3_hybrid_fl2va_ref2va_b25-49-int8`，`lora=auto` 时生成日志里出现 `--lora none`——角色 LoRA 一条都没挂，ref2va 底座裸跑，成片明显发糊。同一台机上手工指定 `pika_h3_flex_ref2va_v1_bf16:0.8` 就正常（2 拍验证片即如此跑出）。
+- **根因**：`app/jobkit/plan.py::_auto_lora_pick()` 先判 `if "fl2va" in low` 再判 `role_of(...)=="ref2va"`。混合底座名字里同时带 `fl2va` 与 `ref2va`，`"fl2va" in low` 先命中，于是去 `loras/` 里找 `fl2v_turbo_8step` 或名字带 `fl2v` 的权重；本机没有纯文生权重，`first()` 返回空，最终落到 `--lora none`。
+- **改法**：`plan.py` 两处分支各加一个 `and "ref2va" not in low`——混合底座归到 ref2va 那条（`_lora_rank` 已把 pika 6 步置顶，取到的就是它）；纯 `fl2va` 底座行为不变。无新增兜底，只改判定归属。
+- **验证**：新增 `tests/unit/test_auto_lora.py` 5 条（混合底座挂 pika、只有纯文生权重时宁可空着、纯 fl2va 仍取 `fl2v_turbo_8step`、生图不挂、loras 目录空回空）；全量 `tests/unit` 全绿、`ruff check app tests` 全过。未验证：真片复跑（重启实例后由 `preview-cmd` 复核 `--lora` 一行，再决定是否跑片）。
+- **回滚**：`app/jobkit/plan.py.bak-20261222c`（另含 settings/pyproject/index.html/CHANGELOG 同后缀备份）。
+
 ## 0.15.66
 
 - **现象**（0.15.65 发布后自查，不是用户报）：①单镜片（提示词里没有 `||`）整段跳过体检——`data/history.json` 里 6 条视频任务全是单镜，一条都查不到，0.15.65 刚加的三条 warn 对单镜全哑，而 issue #16 里能正常出声的 5 秒对照恰恰是单镜带台词；②多拍里纯景物拍（不引用任何实体）也被 `W_BEAT_NO_SUBJECT_DEFS` 报，误报攒多了人会习惯性无视这条。

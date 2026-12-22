@@ -347,12 +347,14 @@ def _auto_lora_pick(checkpoint: str, prefer_role: str, mode: str, models_dir: st
                 return one
         return ""
 
-    if "fl2va" in low:
+    # 混合底座（如 hybrid_fl2va_ref2va）名字里同时带两段：这种底座带参考素材跑，
+    # 按 ref2va 那条挂，否则会去找本机根本没有的 fl2v 权重、把 LoRA 挂空（裸跑糊片）。
+    if "fl2va" in low and "ref2va" not in low:
         # 只认文件名里带 fl2v 的权重：role_of 对认不出的名字会兜底成 fl2va，
         # 用它会把手写风格 LoRA 也当纯文生底座 LoRA 挂上（按字面判，不做语义猜测）
         return (first(lambda n: "fl2v_turbo_8step" in n.lower())
                 or first(lambda n: "fl2v" in n.lower()))
-    if str(prefer_role or "").strip().lower() == "fl2va":
+    if str(prefer_role or "").strip().lower() == "fl2va" and "ref2va" not in low:
         return ""
     return first(lambda n: modelcat.role_of(n) == "ref2va")
 
