@@ -14,6 +14,31 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 1.0.1 —— 引擎升 0.5.26（2026-12-22）
+
+**背景**：1.0.0 发布时随包引擎仍为 0.5.25；上游 12-20 发的 0.5.26 在 Ada（sm_89）INT8 + Spark ON 上有 1.31× 端到端提速（上游实测 4090 27.54s→21.03s，SSIM 0.9317 / PSNR 32.43 dB，标注 zero quality loss），本机显卡正是 Ada sm_89 + INT8，收益直接落在主渲染路径。
+
+**改法（只换引擎，应用代码零改动）**：
+
+- `engine\tela.exe` / `tela.dll` 换成 0.5.26（140,701,184 B / 139,299,840 B，2026-12-20 16:33），`abi` 仍为 **v5**，无接口变更；代码里也没有钉死引擎版本（`/api/status` 是实时 `tela.exe --version` 读出来的）。
+- `engine\presets\` 随版本更新：`ideogram4.6.txt` 95 B → 58 B；新增 `recipes.json`（5,221 B），对应 0.5.26 新的 `tela pull <recipe>`（带 SHA 校验）。
+- `engine\assets\` 七个文件（3× act-scales + `qwen2-tokenizer` 4 件）与 0.5.26 发行包同名同尺寸，保持不动。
+- `engine\ffmpeg.exe` / `ffprobe.exe`、`avcodec-59`/`avformat-59`/`avutil-57`、`cudart64_13`/`cublasLt64_13` 全部保留——**0.5.26 发行包的 `bin\` 不带 ffmpeg，不能整包覆盖**。
+- 新补 `engine\include\`（`tela engine.h`、`tela w4a4_c.h`）与 `engine\lib\tela.lib`（发行包自带的 C 头与导入库，本应用不用，留给以后写扩展）。
+
+**验证**：
+
+- `engine\tela.exe --version` = `sfumato tela 0.5.26 (abi v5)`。
+- 重启本地实例（`tools\stop-tela.ps1` → `tools\start-tela.ps1`）后读 `/api/status`：`doctor.tela_version = 0.5.26`、`gpu_cc = 89`、`cuda_runtime = 13.5`、`vram_presets.busy = false`、`task.running = false`。
+- 应用侧 `pytest tests` + `ruff check app tests` 全绿（见下「校验」）。
+- **实测跑片（冒烟）**：走应用 `/api/preview-cmd` → `/api/generate/video` 真提交（fl2va INT8 + Spark ON + euler 8 步 + 608×352 + 73 帧 + `--audio generate`），`rc=0`，总墙钟 **26.4 s（含 19.5 GB INT8 底座冷加载）**，`progress=完成`、`last_error` 空。产物 `outputs\videos\vid_1222_221035_73f_608x352_Beat1subject_definitionsSubj.mp4`（298,210 B）：ffprobe 复核 h264 608×352、`nb_frames=73`、24 fps、`duration=3.0417 s`、AAC 音轨 97 帧；1.5 s 处抽帧 `_preview\smoke-1222-0526.png` 画面干净无噪点。顺带验证体检链路未受引擎升级影响：首版词缺 `(S1)` 立刻报 `W_DIALOGUE_NO_SPEAKER`，补上后 `has_warnings=false`。
+
+**已知代价（沿用 1.0.0 段记录，不是本版新问题）**：超分（RelayVSR flash VAE）路径 0.5.26 比 0.5.25 慢 1.6–1.9×（本机 sm_89 两组实测：608×352→1216×704 73f 5.61s vs 4.34s；736×1312→1472×2624 13.66s vs 8.34s），主渲染不受影响；0.5.26 的超分在 sm_86（RTX A4000）有噪点，上游 #514，本机 sm_89 复现不出。
+
+**回滚**：
+
+- 引擎：`engine\_backup_0.5.25-20261222\`（整目录 1.2 GB，备份时排除了历次 `_backup_*`）。把其中的 `tela.exe`（136,782,848 B，2026-12-18 16:52）、`tela.dll`（135,557,632 B）、`presets\` 覆盖回 `engine\` 即可；`include\`/`lib\` 删掉不补也行。
+- 应用侧：`app\settings.py.bak-20261222g`、`pyproject.toml.bak-20261222g`、`web\index.html.bak-20261222g`、`README.md.bak-20261222g`、`docs\user-guide.md.bak-20261222g`、`CHANGELOG.md.bak-20261222g`。
 ## 1.0.0 —— 首个正式版（2026-12-22）
 
 **定位**：0.15.x 线的收口版，从此按“正式版”维护 —— 默认设置下长片可跑通、体检不漏报、字幕兜底可用。
