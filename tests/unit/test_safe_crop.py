@@ -52,7 +52,9 @@ def test_filter_clamped_same_as_plan():
 
 def test_bar_filter_keeps_frame_size():
     vf = media.bar_filter(20)
-    assert vf.startswith("drawbox=") and "y=ih*0.8000" in vf and "h=ih-ih*0.8000" in vf
+    # 起盖行按偶数对齐、高度补到末行，否则 yuv420p 下末行会漏一条原画面（0.15.68 实测踩到）
+    assert vf.startswith("drawbox=") and "y=trunc(ih*0.8000/2)*2" in vf
+    assert "h=ih-trunc(ih*0.8000/2)*2" in vf
     assert "crop" not in vf
 
 

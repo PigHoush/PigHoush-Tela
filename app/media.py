@@ -223,6 +223,11 @@ def bar_filter(pct: typing.Any) -> str:
     """底部遮黑比例（%镜头高度）→ ffmpeg -vf 表达式；<=0 返回空串。
 
     与裁切不同：画面尺寸不变，只在底部盖一条纯黑，构图（人物脚部/桌面）不损失。
+
+    起盖行必须与 yuv420p 对齐（先按偶数取整再算高度）：直接用 `ih*keep` 这种小数时，
+    drawbox 的高度会被截掉，末行（乃至边界一行）留一条没盖住的原画面——实测 608×352
+    遮 20% 时 y=351 还剩 199 个亮像素，正好把字幕最下面一条露出来。改成
+    `y=trunc(ih*keep/2)*2` + `h=ih-该值` 后，盖区一直到底边，实测最大亮度 5、无亮像素。
     """
     try:
         p = float(pct or 0)
@@ -232,7 +237,8 @@ def bar_filter(pct: typing.Any) -> str:
         return ""
     p = min(p, SAFE_CROP_MAX)
     keep = 1.0 - p / 100.0
-    return (f"drawbox=x=0:y=ih*{keep:.4f}:w=iw:h=ih-ih*{keep:.4f}"
+    y0 = f"trunc(ih*{keep:.4f}/2)*2"
+    return (f"drawbox=x=0:y={y0}:w=iw:h=ih-{y0}"
             ":color=black:t=fill")
 
 
