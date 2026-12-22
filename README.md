@@ -6,8 +6,11 @@
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776AB.svg)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D4.svg)](#前置条件)
 [![CI](https://github.com/PigHoush/PigHoush-Tela/actions/workflows/ci.yml/badge.svg)](https://github.com/PigHoush/PigHoush-Tela/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/PigHoush/PigHoush-Tela?label=release&color=2ea44f)](https://github.com/PigHoush/PigHoush-Tela/releases/latest)
 [![Engine](https://img.shields.io/badge/engine-tela%20·%20BUSL--1.1-orange.svg)](THIRD-PARTY.md)
 [![No build step](https://img.shields.io/badge/frontend-原生%20ES%20模块%20·%20无构建-555.svg)](#目录)
+
+**当前版本 `v0.15.68`** · [下载发布包](https://github.com/PigHoush/PigHoush-Tela/releases/latest) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
 
 > **发布包有两种形态，先看自己下的是哪种：** 轻包只含程序与运行时，引擎、ffmpeg 自备；**单包**（`PigHoush-Tela-Win-<版本>-full.zip`）已经把引擎、ffmpeg、cublasLt 打进 `engine\`，解压双击即可开界面，只剩权重需要下载。
 >
@@ -60,6 +63,9 @@
 | **任务中心** | 历史 / 队列 / 提示词库三个页签；整条停队列、重跑某条、看分步日志 |
 | **模型体检** | 按用途列出该装的权重，齐 / 缺与待下体积逐条写明；权重目录可关联 / 扫描已有模型目录（只登记不搬文件） |
 | **工坊** | 分镜拆词、整链接力、素材组规划与合并、素材包导出与导回 |
+| **多角色对白** | 提示词按拍切成多段（每段独立送编码），`(S1)/(S2)` 跨拍不变 → 每人一条声线；拍级体检抓「某拍没人」「台词没包 `<d>`」「某拍漏写定义」 |
+| **界面语言** | 设置窗「中文 / EN」一键切，默认中文；英文缺条目回落中文、再回落 DOM 原文，不出现空白 |
+| **成片后处理** | 模型偶尔把台词烧成画面底部字幕（提示词压不住）→ 出片后「裁底部 20% / 遮黑底部 20%」两式，默认关 |
 
 ## 前置条件
 
@@ -137,27 +143,14 @@ python -m venv .venv
 - `docs/card-specs.json` —— 界面卡片的结构规格（编号、字段、素材位、按钮动作）
 - `tests/smoke/` —— 冒烟用例
 
-## 状态
+## 能力里程碑
 
-- [x] 目录骨架
-- [x] 契约清单 → `docs/contracts.md`
-- [x] 功能清单 → `docs/features.md`
-- [x] 冒烟用例 → `tests/smoke/`
-- [x] 后端：运行态 / 队列 / 历史 / 提示词 / 参数档 / 预览 / 提交
-- [x] 素材与文字域：上传 / 探测 / 抽末帧 / 拆词 / 素材组规划与合并 / 素材包导出
-- [x] 图片 / 换人 / 超分 / 版本 / RefMod / 引擎体检 / 模型清单
-- [x] 素材组整链跑片（逐组接力抽末帧）
-- [x] 已有产物超分（快档 ffmpeg / 引擎重绘两条路）
-- [x] 环境修复与下载（体检待办 / ffmpeg 指路 / 模型清单 / 断点下载 + sha256 / 量化入口 / 升级整包）
-- [x] 前端重写：左侧竖排导航 + 顶栏状态 + 两列卡片 + 底部操作条
-- [x] 工坊页（分镜拆词 / 整链接力 / 素材组 / 素材包）
-- [x] 开工检查向导（引擎 / 模型 / ffmpeg / 显卡 / 出第一条片）
-- [x] 命名与结构统一
-- [x] 文案集中：界面中文写在 `web/index.html` 与 `web/static/pighoush/*.js` 里（没有独立语言包目录，改文案就在这两处找）
-- [x] 素材包导回（`POST /api/packs/import` + 工坊页「导回」）
-- [x] 启动器与端口配置化（`启动/停止 PigHoush Tela.bat`，端口读 `data/settings.json`）
-- [x] 引擎与 ffmpeg 归入项目 `engine/` 目录（不入库，设置指向本地路径）
-- [x] 仓库门面：`.gitattributes` / `.editorconfig` / 行尾统一 / CI / 安全边界声明
+- **0.14.x 壳层成型**：三页签 + 参数档 + 队列 / 历史 + 模型体检 + 素材组 + 离线 / 在线更新
+- **0.15.x 引擎跟进**：分窗（`||` 对齐、窗长与重叠按引擎要求下发）、取消时清半截产物、量化档位、超分两路
+- **0.15.65–0.15.66 拍级体检**：`<d>` / `(S1)(S2)` / 每拍 `subject_definitions` 三条判定；单镜不再整段跳过，空镜拍不误报
+- **0.15.67 混合底座自动 LoRA**：`hybrid_fl2va_ref2va` 归到 ref2va 分支挂 pika，不再退成 `--lora none` 裸跑
+- **0.15.68 字幕安全区**：底部字幕实测占画面高度 80%–94%，出片后「裁 20% / 遮黑 20%」兜底
+- **中英双语**：界面文案集中迁移，英文缺条目逐级回落
 
 ## 目录
 
