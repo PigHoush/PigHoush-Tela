@@ -14,6 +14,37 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 1.0.2 —— 提示词跨拍一致性三条体检（2026-12-22）
+
+**现象**：1.0.0 的拍级体检只查「有没有写 `subject_definitions`」（`W_BEAT_NO_SUBJECT_DEFS` / `W_NO_SUBJECT_DEFS_ANYWHERE`），不查「各拍写的定义是否一致」。所以第 1 拍写「深灰夹克、短寸头」、第 3 拍写成「西装、背头」，体检照样全绿，跑出来却像两个人——长片「越跑越不像」里属于写入侧的那一半，当时没有任何拦截。同理 `(S1)` 在某一拍变成 `(S2)` 不报（结果是音色串位），定义行漏写 `→ <Picture N>` 不报（主体与参考图绑定落空）。
+
+**根因**：`app/jobkit/promptcheck.py` 的 `check()` 里，`SUBJECT_DEFS` 只判「本拍有没有 `subject_definitions:` 这个标题」，没有任何跨拍比对；`SPEAKER_ID` 也只判「本拍有没有 `(Sn)`」，不跟踪同一主体绑的是哪个号。
+
+**改法**：
+
+- `check()` 新增三条 warn，都只在 ≥2 拍时跑，全部是字符串判定、不猜语义：
+  - `W_SUBJECT_DEF_CHANGED`：同一 `<Subject N>` 的定义文字跨拍不一致（空白、大小写、中英标点归一后再比）；
+  - `W_SPEAKER_DRIFT`：同一 `<Subject N>` 绑的 `(Sn)` 跨拍变了；
+  - `W_ARROW_MISSING`：定义行没有 `→ <Picture N>`。
+- 新增 `_def_block()` 逐行取定义段：只在 `subject_definitions:` 之后、下一个段标题（`summary:` / `detailed_description:` 等）或空行之前判定箭头。**这一步是误报防线**：第一版按空行收尾，遇到定义段后面紧跟 `detailed_description:` 的写法，正文里的 `<Subject 1> (S1) says …` 全被当成缺箭头，6 拍样例一次报出 12 条；`retention_analysis` 的 `<Picture 1>: reference for …` 同样被误报。
+- 前端 `web/index.html` 的 `DIAG_EN_TPL` 补三条英文模板（中文界面仍用后端 message）。
+- 版本 `1.0.1 → 1.0.2`（三处联动：`app/settings.py` / `pyproject.toml` / `web/index.html` 五处）。
+
+**验证**：
+
+- 新增 `tests/unit/test_promptcheck.py` 6 条（三条规则各一脏一净）。全量 `pytest tests` 退出码 0；`ruff check app tests` All checks passed。
+- 样例取自 `data/history.json` 里一条真实 6 拍提示词（5,511 字符：每拍重复同一份定义、`(S1)=老吴`、`(S2)=老板`、箭头齐全）：**干净跑 0 命中**，零误报。
+- 故意改坏三处（第 3 拍服装改成 `charcoal suit, no tie`、第 4 拍老吴写成 `(S2)`、第 5 拍删掉箭头）后重跑：**恰好 3 条命中**，与三处改动一一对应。
+- 未验证：真片；未做：`retention_analysis` 等段落的语义一致性（属于语义，程序判不准，不做）。
+
+**发布前实测修正（同日）**：把真链路跑了一遍（`/api/preview-cmd` 四组写法 + 42 个 GET 路由 + 静态资源 + 日志尾），测出两个口径缺口——定义行只认 `<Subject 1> → <Picture 1>: …` 一种写法，用户手写成全小写 `<subject 1>` 或全角冒号 `：` 时定义段整段匹配不上，**定义漂移会被静默跳过**（实测两组都不报）。改法：`DEF_LINE` / `SUBJECT_LINE` / `ARROW` 加 `re.IGNORECASE`、冒号改 `[：:]`、段标题匹配同时容忍全角冒号；补 2 条单测锁住这两个形态。再测：原样 0 命中，半角 / 小写 / 全角 / 通篇小写四组都报 `W_SUBJECT_DEF_CHANGED`。
+
+**单拍也查箭头（同批）**：按实测结论把 `W_ARROW_MISSING` 从「≥2 拍」的块里提出来，改成每拍独立检查——它不需要跨拍比较，而单拍（3s 短片）是跑得最多的形态，挂在多拍条件里等于对最常用写法不设防。另两条（定义漂移、说话人漂移）天然需要两拍比对，保持原样。接口复核：单拍缺箭头报 `W_ARROW_MISSING`、单拍带箭头不报、6 拍四组写法行为不变；补 1 条单测。
+
+**图片模式不再报窗口类诊断（同日）**：切到文生图时 `frames` 固定为 1，而 `window_frames` 还留着上次视频的 73，于是每次都提示「单窗 73 帧比整段 1 帧长，实际只跑一窗」——这句话描述的是分窗参数，跟这一张图毫无关系，属于纯噪音。改法：`window_mode=manual` 的诊断块加 `mode != "image"`，图片模式整块跳过（图片不跑分窗，窗口值也不进命令行，跳过无副作用）。补单测 2 条（图片不报 / 视频照报）。复核：`mode=image` 只剩 `W_QUANT_FROM_CKPT`，video / 故事板 / swap 行为不变。
+
+**回滚**：`app/jobkit/promptcheck.py.bak-20261222h`（首版）、`app/jobkit/promptcheck.py.bak-20261222i`（口径修正前）、`app/jobkit/plan.py.bak-20261223a`（图片模式改动前）、`web/index.html.bak-20261222h`、`app/settings.py.bak-20261222h`、`pyproject.toml.bak-20261222h`、`CHANGELOG.md.bak-20261222h`；单拍那条改动前的回滚点是提交 `58926b5`。
+
 ## 1.0.1 —— 引擎升 0.5.26（2026-12-22）
 
 **背景**：1.0.0 发布时随包引擎仍为 0.5.25；上游 12-20 发的 0.5.26 在 Ada（sm_89）INT8 + Spark ON 上有 1.31× 端到端提速（上游实测 4090 27.54s→21.03s，SSIM 0.9317 / PSNR 32.43 dB，标注 zero quality loss），本机显卡正是 Ada sm_89 + INT8，收益直接落在主渲染路径。

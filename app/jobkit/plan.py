@@ -500,7 +500,10 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     window_overlap = int(req.get("window_overlap", 0) or 0)
     if window_mode not in WINDOW_MODES:
         diags.append(Diagnosis("error", "E_WINDOW_MODE", f"分窗模式只接受 {sorted(WINDOW_MODES)}", params={"modes": f"{sorted(WINDOW_MODES)}"}))
-    if window_mode in ("manual",):
+    # 图片模式没有窗口概念（frames 固定 1），窗口类诊断一律不跑：
+    # 否则切到文生图时 `单窗 73 帧比整段 1 帧长，实际只跑一窗` 这种 info 会被当问题读，
+    # 而它描述的是分窗参数，跟这一张图毫无关系。
+    if window_mode in ("manual",) and mode != "image":
         # 底座按 17 帧一拍出帧：单窗、重叠都吸到 17k+5；窗比整段长不纠正，照发（实际只跑一窗），
         # 口径固定、不自己缩——自作聪明把它压短，会让「填几秒」变成「填了几秒却只出更短的片子」
         if window_frames:

@@ -132,3 +132,75 @@ def test_no_subject_definitions_but_scenery_stays_quiet():
 def test_params_are_strings_for_frontend_substitution():
     for one in promptcheck.check("硬切 硬切 || 二拍 <Audio 3>", frames=380, audio_slots=0):
         assert all(isinstance(v, str) for v in one["params"].values())
+
+
+# --- 1.0.2 跨拍一致性三条 -------------------------------------------------
+
+GRAY = "Lao Wu, 35, lean build, navy jacket over a grey tee"
+SUIT = "Lao Wu, 35, lean build, charcoal suit, no tie"
+
+
+def _two_beat(def_a=GRAY, def_b=GRAY, s1="S1", s2="S1"):
+    """两拍，每拍都带 subject_definitions 与一条 <d> 台词，只改定义文字 / 说话人。"""
+    return (f"subject_definitions:\n<Subject 1> → <Picture 1>: {def_a}\n"
+            f"<Subject 2> → <Picture 2>: the boss, dark suit\n"
+            f"detailed_description:\n<Subject 1> ({s1}) says <d>[Chinese] 一号。</d>\n"
+            "|| "
+            f"subject_definitions:\n<Subject 1> → <Picture 1>: {def_b}\n"
+            f"<Subject 2> → <Picture 2>: the boss, dark suit\n"
+            f"detailed_description:\n<Subject 1> ({s2}) says <d>[Chinese] 二号。</d>")
+
+
+def test_same_subject_definition_across_beats_stays_quiet():
+    assert "W_SUBJECT_DEF_CHANGED" not in codes(_two_beat())
+
+
+def test_subject_definition_changed_across_beats_is_flagged():
+    found = [o for o in promptcheck.check(_two_beat(GRAY, SUIT))
+             if o["code"] == "W_SUBJECT_DEF_CHANGED"]
+    assert found
+    assert found[0]["params"]["subject"] == "1"
+    assert found[0]["params"]["other_beats"] == "2"
+
+
+def test_speaker_binding_consistent_stays_quiet():
+    assert "W_SPEAKER_DRIFT" not in codes(_two_beat(s1="S1", s2="S1"))
+
+
+def test_speaker_binding_drift_is_flagged():
+    found = [o for o in promptcheck.check(_two_beat(s1="S1", s2="S2"))
+             if o["code"] == "W_SPEAKER_DRIFT"]
+    assert found
+    assert found[0]["params"]["first_speaker"] == "S1"
+    assert found[0]["params"]["drift_speaker"] == "S2"
+
+
+def test_definition_line_with_arrow_stays_quiet():
+    assert "W_ARROW_MISSING" not in codes(_two_beat())
+
+
+def test_definition_line_without_arrow_is_flagged():
+    prompt = ("subject_definitions:\n<Subject 1> Lao Wu, navy jacket\n"
+              " || subject_definitions:\n<Subject 1> → <Picture 1>: Lao Wu, navy jacket")
+    found = [o for o in promptcheck.check(prompt) if o["code"] == "W_ARROW_MISSING"]
+    assert found and found[0]["params"]["beat"] == "1"
+
+
+def test_lowercase_tags_still_detect_definition_drift():
+    """1.0.2 实测缺口：只认 `<Subject 1>` 时，全小写的写法会被整段跳过、漂移静默通过。"""
+    prompt = _two_beat(GRAY, SUIT).replace("<Subject", "<subject").replace("<Picture", "<picture")
+    assert "W_SUBJECT_DEF_CHANGED" in codes(prompt)
+
+
+def test_fullwidth_colon_still_detects_definition_drift():
+    """手写常见 `<Subject 1> → <Picture 1>：…`（全角冒号），同样不能被跳过。"""
+    prompt = _two_beat(GRAY, SUIT).replace("→ <Picture 1>: ", "→ <Picture 1>：")
+    assert "W_SUBJECT_DEF_CHANGED" in codes(prompt)
+
+
+def test_single_beat_missing_arrow_is_flagged_too():
+    """单拍（3s 短片）缺箭头也要报：这条不需要跨拍比较，挂在「≥2 拍」里等于对最常用形态不设防。"""
+    prompt = (f"subject_definitions:\n<Subject 1> {GRAY}\n"
+              "detailed_description:\n<Subject 1> (S1) says <d>[Chinese] 走了。</d>")
+    found = [o for o in promptcheck.check(prompt) if o["code"] == "W_ARROW_MISSING"]
+    assert found and found[0]["params"]["beat"] == "1"
