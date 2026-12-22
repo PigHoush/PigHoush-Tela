@@ -14,6 +14,21 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 1.0.0 —— 首个正式版（2026-12-22）
+
+**定位**：0.15.x 线的收口版，从此按“正式版”维护 —— 默认设置下长片可跑通、体检不漏报、字幕兜底可用。
+
+- **能力集合**（这版承诺的范围）：ref2va 多角色对白（`(S1)/(S2)` + `<d>[Chinese]`）、中英双语界面（默认中文可切英文）、字幕后处理（裁切 / 遮黑 `bar`，比例上限 20%）、拍级体检、自动分窗（按 `||` 一拍一窗，真下发 `--window-frames/--window-overlap/--window-position`）、RelayVSR 超分、RefMod、导演包导出、提示词库、连跑与队列。
+- **本次唯一代码改动（#19 体检漏报）**：
+  - **现象**：整支片每一拍都引用 `<Subject 1>` / `<Picture 2>`，但全篇没有一行 `subject_definitions:` —— 体检一条都不报，直接放行。peng9725 在 #19 报的就是这条（`W_BEAT_NO_SUBJECT_DEFS` 在所有拍都缺定义时不告警）。
+  - **根因**：`app/jobkit/promptcheck.py` 里判断是 `if with_defs and missing:`。`with_defs` 是“写了定义的拍”列表，全篇没写时它是空的，于是最糟的写法恰好绕过告警；只有“部分拍漏写”才会报。
+  - **改法**：补一个 `elif missing:` 分支，新增码 `W_NO_SUBJECT_DEFS_ANYWHERE`（中文文案写明“没有任何一拍给出定义”，与“某拍漏写”的 `W_BEAT_NO_SUBJECT_DEFS` 互斥、不重复报）；纯景物拍（不引用实体）仍然不报，避免空镜误报把这条 warn 变成噪音。前端 `web/index.html` 的 i18n 文案表补了对应英文。
+  - **验证**：`tests/unit/test_promptcheck.py` 新增 2 条（全篇无定义必报且不与旧码重复、纯景物不报），该文件 22 条全绿；全量 `pytest tests` 全绿，`ruff check app tests` 全过。
+  - **回滚**：`app/jobkit/promptcheck.py.bak-20261222f`、`tests/unit/test_promptcheck.py.bak-20261222f`、`web/index.html.bak-20261222f`。
+- **同期收口的两个 issue（代码早已落地）**：#11 中英双语（0.15.27 起壳层 + 全站铺开）已关；#16 长片自动分窗（0.15.65–0.15.68 三处落地，`docs/user-guide.md:186` 为准）已关。
+- **已知限制（写清楚，别当 bug 反复报）**：① 末拍台词仍可能被模型画成画面字幕 → 用字幕后处理遮黑兜底（0.15.69 已修“差一行漏末行”）；② 一拍内部多镜仍会叠影，体检 `W_BEAT_MULTI_CUT` 会拦，修法是拆成多拍；③ 引擎 0.5.26 的超分在 sm_86 卡上有噪点（上游 #514，本机 sm_89 复现不出），且 0.5.26 比 0.5.25 VAE 解码慢 1.6–1.9 倍。
+- **回滚整版**：`app/settings.py.bak-20261222f`、`pyproject.toml.bak-20261222f`、`web/index.html.bak-20261222f`、`README.md.bak-20261222f`、`CHANGELOG.md.bak-20261222f`。
+
 ## 0.15.69
 
 - **现象**（0.15.68 上线后第一次真跑：`POST /api/generate/video` 带 `safe_crop_pct=20 / safe_crop_mode=bar`，6 拍 549 帧）：成片 `…_safe.mp4` 生成成功、608×352 尺寸不变，但抽帧量亮度发现**画面最后一行（y=351）仍是原片**——199 个亮像素、峰值 232，正好把字幕最底一条露出来。y=280 以上已全黑（≤5），说明只漏末行。

@@ -135,6 +135,16 @@ def check(prompt: typing.Any, *, frames: int = 0, audio_slots: int = 0) -> list[
                 f"第 {'、'.join(str(n) for n in missing)} 拍引用了实体却没写 `subject_definitions:`："
                 "`||` 切出的每拍是独立编码的，前一拍的定义不会继承过来，人物会丢绑定",
                 beats=f"{'、'.join(str(n) for n in missing)}", total=len(live)))
+        elif missing:
+            # #19：全篇都没写定义时上面那条不触发（with_defs 为空），等于最糟的写法静默通过。
+            # 单独报一条，措辞写明"没有任何一拍给定义"，别和"某拍漏写"混在一起。
+            found.append(_finding(
+                "warn", "W_NO_SUBJECT_DEFS_ANYWHERE",
+                "全篇没有 `subject_definitions:`："
+                f"第 {'、'.join(str(n) for n in missing)} 拍都引用了 <Subject N>/<Picture N>，"
+                "但没有任何一拍给出定义。`||` 切出的每拍是独立编码的，谁都没绑定实体，"
+                "人物会逐拍漂、越跑越不像",
+                beats=f"{'、'.join(str(n) for n in missing)}", total=len(live)))
 
     for idx, one in enumerate(live, 1):
         if len(one) > BEAT_CHAR_SOFT_MAX:

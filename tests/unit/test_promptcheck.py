@@ -113,6 +113,22 @@ def test_all_beats_with_subject_definitions_stay_quiet():
     assert "W_BEAT_NO_SUBJECT_DEFS" not in codes(prompt, frames=1178)
 
 
+def test_no_subject_definitions_anywhere_is_flagged():
+    # #19：全篇都没写定义（with_defs 为空）时，原来一条 warn 都不报
+    prompt = ("镜头一 <Subject 1> 老吴走进办公室\n"
+              " || 镜头二 <Subject 1> 老吴把文件递过去 <Picture 2>")
+    found = set(codes(prompt, frames=1178))
+    assert "W_NO_SUBJECT_DEFS_ANYWHERE" in found
+    assert "W_BEAT_NO_SUBJECT_DEFS" not in found  # 两种措辞不重复报
+
+
+def test_no_subject_definitions_but_scenery_stays_quiet():
+    # 纯景物拍不引用实体，全篇没定义也不该报
+    prompt = ("Wide shot of the empty street at dawn.\n"
+              " || Close up of rain on the asphalt.")
+    assert not [c for c in codes(prompt, frames=1178) if "SUBJECT_DEFS" in c]
+
+
 def test_params_are_strings_for_frontend_substitution():
     for one in promptcheck.check("硬切 硬切 || 二拍 <Audio 3>", frames=380, audio_slots=0):
         assert all(isinstance(v, str) for v in one["params"].values())
