@@ -119,9 +119,8 @@ def check(prompt: typing.Any, *, frames: int = 0, audio_slots: int = 0) -> list[
                 beat=idx))
 
     if len(live) >= 2:
-        with_defs = [i for i, one in enumerate(live, 1) if SUBJECT_DEFS.search(one)]
         without = [i for i, one in enumerate(live, 1) if not SUBJECT_DEFS.search(one)]
-        if with_defs and without:
+        if without:
             found.append(_finding(
                 "warn", "W_BEAT_NO_SUBJECT_DEFS",
                 f"第 {'、'.join(str(n) for n in without)} 拍没写 `subject_definitions:`："

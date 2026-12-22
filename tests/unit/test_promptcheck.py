@@ -87,6 +87,17 @@ def test_beat_without_subject_definitions_is_flagged():
     assert hits and hits[0]["params"]["beats"] == "2"
 
 
+def test_all_beats_missing_subject_definitions_are_flagged():
+    prompt = "镜头一 老板走进来 || 镜头二 老板说话"
+    hits = [one for one in promptcheck.check(prompt, frames=1178)
+            if one["code"] == "W_BEAT_NO_SUBJECT_DEFS"]
+    assert hits and hits[0]["params"]["beats"] == "1、2"
+
+
+def test_single_beat_without_subject_definitions_stays_quiet():
+    assert "W_BEAT_NO_SUBJECT_DEFS" not in codes("镜头一 老板走进来", frames=124)
+
+
 def test_all_beats_with_subject_definitions_stay_quiet():
     prompt = ("subject_definitions:\n<Subject 1> the boss, <Picture 2>\n镜头一\n"
               " || subject_definitions:\n<Subject 1> the boss, <Picture 2>\n镜头二")

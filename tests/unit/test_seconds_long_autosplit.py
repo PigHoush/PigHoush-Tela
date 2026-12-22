@@ -8,7 +8,7 @@
 from app.jobkit.plan import normalize_video
 
 CFG = {"default_aspect": "16:9", "default_mp": "0.6"}
-BEATS8 = " || ".join([f"beat {i}" for i in range(1, 9)])
+BEATS8 = " || ".join([f"subject_definitions:\n<Subject 1> hero\nbeat {i}" for i in range(1, 9)])
 
 
 def _body(prompt=BEATS8, seconds=49.0, window_mode="auto", dwd=""):
