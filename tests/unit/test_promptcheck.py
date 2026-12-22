@@ -81,10 +81,30 @@ def test_tagged_dialogue_with_speaker_id_stays_quiet():
 
 def test_beat_without_subject_definitions_is_flagged():
     prompt = ("subject_definitions:\n<Subject 1> the boss, <Picture 2>\n镜头一\n"
-              " || 镜头二 老板近景，说了一句话")
+              " || 镜头二 <Subject 1> 老板近景，说了一句话")
     hits = [one for one in promptcheck.check(prompt, frames=1178)
             if one["code"] == "W_BEAT_NO_SUBJECT_DEFS"]
     assert hits and hits[0]["params"]["beats"] == "2"
+
+
+def test_scenery_beat_without_entity_ref_stays_quiet():
+    prompt = ("subject_definitions:\n<Subject 1> → <Picture 2>: 老板\n镜头一\n"
+              " || Wide shot of the empty street at dawn, rain on the asphalt.")
+    assert "W_BEAT_NO_SUBJECT_DEFS" not in codes(prompt, frames=1178)
+
+
+def test_single_beat_untagged_dialogue_is_flagged():
+    # 单镜（没有 ||）同样要查：0.15.66 之前这里整段早退，单镜台词一条都不报
+    assert "W_DIALOGUE_UNTAGGED" in codes('<Subject 1> says with a grin: [Chinese] "早啊？"')
+
+
+def test_single_beat_tagged_dialogue_stays_quiet():
+    found = set(codes('<Subject 1> (S1) says with a grin: <d>[Chinese] 早啊？</d>'))
+    assert "W_DIALOGUE_UNTAGGED" not in found and "W_DIALOGUE_NO_SPEAKER" not in found
+
+
+def test_single_beat_audio_ref_beyond_slot_is_flagged():
+    assert "W_AUDIO_REF_MISSING" in codes("One shot, <Subject 1> speaks <Audio 2>", audio_slots=1)
 
 
 def test_all_beats_with_subject_definitions_stay_quiet():

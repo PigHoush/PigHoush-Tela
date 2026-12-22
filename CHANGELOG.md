@@ -14,6 +14,14 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 0.15.66
+
+- **现象**（0.15.65 发布后自查，不是用户报）：①单镜片（提示词里没有 `||`）整段跳过体检——`data/history.json` 里 6 条视频任务全是单镜，一条都查不到，0.15.65 刚加的三条 warn 对单镜全哑，而 issue #16 里能正常出声的 5 秒对照恰恰是单镜带台词；②多拍里纯景物拍（不引用任何实体）也被 `W_BEAT_NO_SUBJECT_DEFS` 报，误报攒多了人会习惯性无视这条。
+- **根因**：①`app/jobkit/promptcheck.py::check()` 第一行 `if SECTION_SPLIT not in text: return []`，没有分隔符就直接返回空列表，下面所有按拍判定的规则（硬切 / 引号 / `<d>` / `(S1)` / `<Audio N>`）全部不执行；②`W_BEAT_NO_SUBJECT_DEFS` 的判定只看「这一拍有没有 `subject_definitions:`」，不看这一拍到底有没有引用实体，空镜拍因此被误报。
+- **改法**：①去掉早退，单镜按一拍处理（`segments()` 原样返回整段、`beats()` 返回 1 条），台词与 `<Audio N>` 规则照跑；②新增 `ENTITY_REF` 正则（`<Subject N>` / `<Picture N>`），该条 warn 改成「既引用实体、又没写定义」才报，纯景物拍放过；③`app/jobkit/plan.py:637` 那段注释改成与 0.15.65 实际行为一致（原文还写着「语言标签一律不碰」，已不成立）；④`docs/user-guide.md` 6.2 / 6.4 / 7.4 同步口径（每拍自带定义、空镜可不写、单镜照样全查）；⑤`web/index.html` 的 `W_BEAT_NO_SUBJECT_DEFS` 英文模板改成「references <Subject N> / <Picture N> but has no subject_definitions」；⑥版本三处 0.15.65→0.15.66，四个静态资源 `?v=` 同步。
+- **验证**：`tests/unit/test_promptcheck.py` 16→20 条（单镜缺 `<d>` 报、单镜写全安静、单镜 `<Audio 2>` 越界报、空镜拍不报定义）；全量单测全绿、`ruff check app tests` 全过。进程内实测：`<Subject 1> says with a grin: [Chinese] "早啊？"` 在 0.15.65 上返回 `[]`，现在返回 `W_DIALOGUE_UNTAGGED`；`/api/preview-cmd` 走真实接口复测（`expert_override=false`）三条 warn 正常出现在 `conflicts` 里。未验证：真片复跑（等 peng 新提示词 / 显卡空出）。
+- **回滚**：`git revert` 本版提交；改前备份 `promptcheck.py.bak-20261222b`、`test_promptcheck.py.bak-20261222b`、`plan.py.bak-20261222b`、`user-guide.md.bak-20261222b`、`index.html.bak-20261222b`、`settings.py.bak-20261222b`、`pyproject.toml.bak-20261222b`。
+
 ## 0.15.65
 
 - **现象**（issue #16，peng9725 的 14 拍复跑）：0.15.62 上分窗已经修好（14 窗、280/280 步、`peak_vram=26.93GiB`、全片无叠影），但 6–49 秒的 13 拍全部画成老吴近景，老板（`<Picture 2>`）再没出现，老板的台词由老吴的声线和口型承载；两轮 ASR 全程只有 `speaker=1`。他把人物改成内联 `the boss (<Picture 2>)` 重写一遍，结果完全一致。

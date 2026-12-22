@@ -635,8 +635,9 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
             audio_mode = "none"
 
     # 提示词结构体检（issue #16）：分窗只能对齐「拍」，一拍里塞两镜是分窗修不掉的那一半。
-    # 只查程序判得准的结构（空拍段 / 一拍多硬切 / 引号被切开 / Audio 槽位越界 / 拍数过密），
-    # 语言标签一律不碰：误报比不报更烦人。
+    # 只查程序判得准的结构（空拍段 / 一拍多硬切 / 引号被切开 / 台词有没有 <d>+(S1) / 实体绑定 /
+    # Audio 槽位越界 / 拍数过密）。语言标签的「内容」（[Chinese] 之类）仍不校验——
+    # 壳里有 <d> 就算过，壳里写什么语言程序判不准；单镜提示词同样按一拍全查。
     if mode == "video":
         audio_slots = 1 if (audio_mode in ("forced", "custom_file")
                             and str(req.get("audio_file") or "").strip()) else 0

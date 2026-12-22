@@ -6,13 +6,16 @@
 
 只做确定性判定：
 - `||` 连用 / 首尾留空 → 空拍段
-- 单段里出现 2 个以上硬切标记 → 一窗多镜
-- 单段引号不成对 → `||` 把台词切开
+- 单拍（整段）里出现 2 个以上硬切标记 → 一窗多镜
+- 单拍引号不成对 → `||` 把台词切开
 - 有引号台词却没有 `<d>…</d>` → 台词不进语音标签
 - 有 `<d>` 却没有 `(S1)`/`(S2)` 说话人 ID → 全部台词绑到同一个说话人
-- 多拍里有一拍没写 `subject_definitions` → 那一拍没有实体绑定（每拍独立编码，不会继承）
+- 多拍里有一拍引用了 `<Subject N>` / `<Picture N>` 却没写 `subject_definitions` → 那一拍没有实体绑定（每拍独立编码，不会继承）。纯景物拍（不引用任何实体）不要求写，避免空镜误报
 - `<Audio N>` 超出本次挂载的音频槽
 - 每窗分到不足 73 帧（引擎最小窗长）→ 拍数过密
+
+没有 `||` 的单镜提示词按「一拍」照样全查：单窗片同样有台词、`<Audio N>` 和一拍多镜。
+（0.15.66 之前这里是直接返回空列表，单镜片一条都不查，等于 #16 那三条 warn 对单镜全哑。）
 
 `<d>` / `(S1)` 这两条来自 issue #16 的第二轮复测（peng9725，0.15.62）：14 拍提示词写了
 `… speaks: [Chinese] "台词"`（我们 6.2 节当时的写法），ASR 全程只有 `speaker=1`，老板台词
@@ -36,6 +39,7 @@ AUDIO_REF = re.compile(r"<\s*audio\s*([0-9]+)\s*>", re.IGNORECASE)
 DIALOGUE_OPEN = re.compile(r"<\s*d\s*>", re.IGNORECASE)
 SPEAKER_ID = re.compile(r"\(\s*s\s*[0-9]+\s*\)", re.IGNORECASE)
 SUBJECT_DEFS = re.compile(r"subject[_\s]*definitions\s*:", re.IGNORECASE)
+ENTITY_REF = re.compile(r"<\s*(?:subject|picture)\s*[0-9]+\s*>", re.IGNORECASE)
 
 
 def segments(prompt: typing.Any) -> list[str]:
@@ -70,11 +74,12 @@ def _finding(level: str, code: str, message: str, **params) -> dict[str, typing.
 
 
 def check(prompt: typing.Any, *, frames: int = 0, audio_slots: int = 0) -> list[dict[str, typing.Any]]:
-    """返回一组诊断（dict，由调用方包成 Diagnosis）。空列表表示没查出错。"""
-    text = str(prompt or "")
-    if SECTION_SPLIT not in text:
-        return []
+    """返回一组诊断（dict，由调用方包成 Diagnosis）。空列表表示没查出错。
 
+    没有 `||` 的单镜提示词按一拍处理：`segments()` 原样返回整段，`beats()` 返回 1 条，
+    下面按拍遍历的规则（硬切 / 引号 / `<d>` / `<Audio N>`）全部照跑。
+    """
+    text = str(prompt or "")
     found: list[dict[str, typing.Any]] = []
     raw = segments(text)
     live = beats(text)
@@ -120,13 +125,16 @@ def check(prompt: typing.Any, *, frames: int = 0, audio_slots: int = 0) -> list[
 
     if len(live) >= 2:
         with_defs = [i for i, one in enumerate(live, 1) if SUBJECT_DEFS.search(one)]
-        without = [i for i, one in enumerate(live, 1) if not SUBJECT_DEFS.search(one)]
-        if with_defs and without:
+        # 只查「引用了实体却没定义」的拍；纯景物拍（没有 <Subject N>/<Picture N>）不要求写定义，
+        # 否则空镜拍会被一路误报，用户就会开始无视这条 warn
+        missing = [i for i, one in enumerate(live, 1)
+                   if not SUBJECT_DEFS.search(one) and ENTITY_REF.search(one)]
+        if with_defs and missing:
             found.append(_finding(
                 "warn", "W_BEAT_NO_SUBJECT_DEFS",
-                f"第 {'、'.join(str(n) for n in without)} 拍没写 `subject_definitions:`："
+                f"第 {'、'.join(str(n) for n in missing)} 拍引用了实体却没写 `subject_definitions:`："
                 "`||` 切出的每拍是独立编码的，前一拍的定义不会继承过来，人物会丢绑定",
-                beats=f"{'、'.join(str(n) for n in without)}", total=len(live)))
+                beats=f"{'、'.join(str(n) for n in missing)}", total=len(live)))
 
     for idx, one in enumerate(live, 1):
         if len(one) > BEAT_CHAR_SOFT_MAX:
