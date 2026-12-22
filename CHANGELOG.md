@@ -47,7 +47,9 @@
 
 **主页交互全量检查（同日，无代码改动）**：417 个内联 `onclick` 元素引用 209 个不同函数，源码定义 788 个、**引用缺失 0**；11 个 `<script>` 全是普通脚本（`type=module` 为 0），顶层函数都在全局，内联 `onclick` 必然可解析；8 处 `addEventListener` 裸函数名 handler 全部有定义（共 59 处监听）；89 个 `<select>` 配 103 个 `onchange` 属性 + 1 处全局 change 委托；重复 id 0、console warn/error 0。页签与面板状态自洽（`nav-video` 带 `active` 时可见面板恰为 `vidCol1/2/3/4` + `pup-1`，`swpCol*` / `imgCol*` 高 0）。唯一易碎点：`gmpPlayAll` 同时是函数名与元素 id（DOM id 映射被函数声明覆盖，当前行为正确，仅记录）。取证限制：内置浏览器离屏（`winH=0`、`viewport=0x0`）下无法真实点击，结论来自源码静态核对 + 接口实测。
 
-**回滚**：`app/jobkit/promptcheck.py.bak-20261222h`（首版）、`app/jobkit/promptcheck.py.bak-20261222i`（口径修正前）、`app/jobkit/plan.py.bak-20261223a`（图片模式改动前）、`web/index.html.bak-20261222h`、`web/index.html.bak-20261223b`（英文补词前）、`app/settings.py.bak-20261222h`、`pyproject.toml.bak-20261222h`、`CHANGELOG.md.bak-20261222h`；单拍那条改动前的回滚点是提交 `58926b5`。
+**README 与发布包形态对齐（同日，发版时发现）**：`tools\build-portable.ps1` 默认出轻包，加 `-WithEngine` 才把 `engine\` 打进去。1.0.0 / 1.0.1 发上去的 `-full.zip` 都只有 29 MB、不含 `engine/`，而 README 第 15 行承诺「单包已含引擎，解压双击即可」、第 17 行承诺「8 个 81 MB 分卷 + `merge-and-unzip.bat`」——后者是 v0.15.1 时代的方案（见 `docs/releases/v0.15.1.md`），v1.0.0 起打包脚本改成默认轻包后再没产出分卷，承诺一直空转。处理：1.0.2 改用 `-WithEngine` 重打成 667.4 MB 真单包（699,850,536 B，sha256 `881bc05a…`，与 `SHA256.txt` 逐位一致；下载链 302→200）；README 第 15 行补「自 `v1.0.2` 起才真正把引擎打进去」并注明更早的 `-full.zip` 是轻包，第 17 行删掉分卷与 `merge-and-unzip.bat` 整段，改成「约 667 MB、单连接下载、与同页 `SHA256.txt` 校验」。`docs/releases/v0.15.1.md` 属历史存档（记录当时确有其事），不改。用户选的是「不做分卷」。
+
+**回滚**：`app/jobkit/promptcheck.py.bak-20261222h`（首版）、`app/jobkit/promptcheck.py.bak-20261222i`（口径修正前）、`app/jobkit/plan.py.bak-20261223a`（图片模式改动前）、`web/index.html.bak-20261222h`、`web/index.html.bak-20261223b`（英文补词前）、`README.md.bak-20261223c`（README 改写前）、`app/settings.py.bak-20261222h`、`pyproject.toml.bak-20261222h`、`CHANGELOG.md.bak-20261222h`；单拍那条改动前的回滚点是提交 `58926b5`。
 
 ## 1.0.1 —— 引擎升 0.5.26（2026-12-22）
 
