@@ -10,7 +10,9 @@
 [![Engine](https://img.shields.io/badge/engine-tela%20·%20BUSL--1.1-orange.svg)](THIRD-PARTY.md)
 [![No build step](https://img.shields.io/badge/frontend-原生%20ES%20模块%20·%20无构建-555.svg)](#目录)
 
-**当前版本 `v1.0.2`（正式版 · 引擎 0.5.26）** · [下载发布包](https://github.com/PigHoush/PigHoush-Tela/releases/latest) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
+**当前源码版本 `v1.0.3`（引擎 0.5.26）** · [下载发布包](https://github.com/PigHoush/PigHoush-Tela/releases/latest) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
+
+> **`v1.0.3` 只改了前端一处（#21 第一部分：运行中展开日志面板不再空白），没有重新打包**，所以发布页上最新的整包仍是 `v1.0.2`。要这一版的修复，从源码跑或自行 `python -m app` 起即可。
 
 > **发布包有两种形态，先看自己下的是哪种：** 轻包只含程序与运行时，引擎、ffmpeg 自备（`tools\build-portable.ps1` 不带开关时打的就是这一种）；**单包**（`PigHoush-Tela-Win-<版本>-full.zip`，自 `v1.0.2` 起才真正把引擎打进去）已经把引擎、ffmpeg、cublasLt 放进 `engine\`，解压双击即可开界面，只剩权重需要下载。
 >
