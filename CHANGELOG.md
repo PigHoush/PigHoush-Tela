@@ -14,6 +14,32 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 1.0.3 —— 运行中展开日志面板不再空白（#21 第一部分，2026-12-23）
+
+**现象**：贡献者报 #21（v0.15.33 / 引擎 0.5.25，SeedVR2 7B Sharp INT8 4x 超分，608×352、1433 帧）：底部任务条长期停在「编码参考帧」，跑了 1 小时既没有百分比也没有 ETA，而这时展开日志面板是**一块空白**——内容其实都在 `logs\last-run.log` 里（`/api/status` 返回 `progress_text="编码参考帧"`、`elapsed=5197.1`）。人看到的是「卡死 + 没有任何输出」，实际引擎在正常出活，只是前端不给看。
+
+**根因**（三条叠加，都在前端）：
+
+- `/api/logs/stream` 只推**连接之后**产生的行，不补历史（`app/api/system.py` 的 SSE 端点只发 `hello`）；
+- `web/index.html::applyLogStreamMessage()` 把新行追加进 `taskLogText` 并写进 `#appTermPane`，但 `taskLogText` 只在 `startTaskWatch()`（**提交任务那一刻**）被清空并建立流——页面刷新之后既没有流在跑、`taskLogText` 也是空的；
+- 顶栏「日志」`openLogConsole()` 在 `running=true` 时直接 `return`，把刚 fetch 到的 `/api/logs/full` 的 `lines` **直接丢掉**（注释原话「SSE 正在实时写入，不重复拉取正文」）；底部「展开日志」`toggleLogBox()` 则只写一句「暂无输出」，从不补历史。
+
+叠加起来：超分这种**长时间没有新输出**的阶段，只要面板不是「从提交那一刻起一直开着」，就必然是空白——越跑得久越像卡死。
+
+**改法**（只动 `web/index.html`，不改 SSE 协议、不改进度语义）：
+
+- 新增 `prefillTaskLog()`：面板为空且 `taskLogText` 为空时，用 `/api/logs/full` 的 `lines` 铺底；已有内容则直接返回，不覆盖（避免和 SSE 抢同一个终端）；
+- `openLogConsole()` 的 `running` 分支：`await prefillTaskLog()` 之后再 `if (!sseSource) openLogStream()`——刷新过的页面在这里重新接上流，继续追新行；
+- `toggleLogBox()` 改 `async`，展开时先 `prefillTaskLog()`，补到内容就不再显示「暂无输出」；
+- 版本 `1.0.2 → 1.0.3`：`app/settings.py` / `pyproject.toml` / `web/index.html` 的 `appVerTag`，外加 4 处静态资源 `?v=` 一起跟（`test_version.py` 会把它们比对到 `VERSION`）。
+
+**验证**：
+
+- `pytest tests/unit -q` 全绿；中途 `test_version.py::test_static_refs_all_carry_cache_busting_version` 先因 `?v=1.0.2` 报错，同步到 1.0.3 后通过（正好证明这条联动测试在守门）。`ruff check app tests` All checks passed。
+- 未验证：真任务在跑时展开面板的观感（要一次运行中的超分/生视频任务；本机写这版时服务未起、无在跑任务）。结构化进度（`stage/current/total/percent/eta`）与超分 token 解析属于 #21 第二部分，不在本版。
+
+**回滚**：`git revert` 本版提交；改前备份 `web/index.html.bak-20261223e`。
+
 ## 1.0.2 —— 提示词跨拍一致性三条体检（2026-12-22）
 
 **现象**：1.0.0 的拍级体检只查「有没有写 `subject_definitions`」（`W_BEAT_NO_SUBJECT_DEFS` / `W_NO_SUBJECT_DEFS_ANYWHERE`），不查「各拍写的定义是否一致」。所以第 1 拍写「深灰夹克、短寸头」、第 3 拍写成「西装、背头」，体检照样全绿，跑出来却像两个人——长片「越跑越不像」里属于写入侧的那一半，当时没有任何拦截。同理 `(S1)` 在某一拍变成 `(S2)` 不报（结果是音色串位），定义行漏写 `→ <Picture N>` 不报（主体与参考图绑定落空）。

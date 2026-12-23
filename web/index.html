@@ -2633,8 +2633,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.2" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.2" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.3" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.3" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3231,7 +3231,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.2</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.3</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -15312,6 +15312,21 @@ function applyLogStreamMessage(ev) {
   } catch {}
 }
 
+// 任务在跑、面板却是空的（刷新过页面，或者任务跑起来之后才展开日志）：SSE 只推「连上之后」的新行，
+// 之前那些行没有人补，长阶段又没有新输出，于是整块面板空白、看着像卡死。这里补一次历史行。
+async function prefillTaskLog() {
+  const tb = document.getElementById('appTermPane');
+  if (!tb) return false;
+  if (taskLogText.trim() && tb.textContent.trim()) return true;
+  const r = await apiJson('/api/logs/full').catch(() => null);
+  const lines = (r && r.lines) || [];
+  if (!lines.length) return false;
+  taskLogText = lines.join('\n') + '\n';
+  tb.textContent = taskLogText;
+  tb.scrollTop = tb.scrollHeight;
+  return true;
+}
+
 // 换一条新流：旧的先关掉，避免两条流同时往一个终端里写
 function openLogStream() {
   if (sseSource) sseSource.close();
@@ -15427,13 +15442,15 @@ function startTaskWatch(ownIds = []) {
   }, 800);
 }
 
-function toggleLogBox() {
+async function toggleLogBox() {
   const p = document.getElementById('appLogPane');
   const h = p.classList.toggle('hidden');
   document.getElementById('tskToggleLogBtn').textContent = h ? T('btn.log_open', '展开日志') : T('btn.log_close', '收起日志');
   if (!h) {
     const tb = document.getElementById('appTermPane');
-    if (tb && !tb.textContent.trim()) {
+    // 展开时先补历史行（任务在跑也一样），补到了就不显示「暂无输出」
+    const filled = await prefillTaskLog();
+    if (tb && !filled && !tb.textContent.trim()) {
       tb.textContent = T('log.empty_live', '暂无输出。跑片时的引擎日志会实时出现在这里；任务结束后也可以点顶栏「日志」回看最近一次。');
     }
   }
@@ -15461,7 +15478,11 @@ async function openLogConsole() {
   if (running) {
     spin.classList.remove('hidden');
     cancelBtn.classList.remove('hidden');
-    return;   // 运行中：SSE 正在实时写入，不重复拉取正文
+    // 运行中：SSE 只推「连上之后」的新行。面板还是空的话先补一次历史行，再确保流是连着的，
+    // 否则长时间没有新输出时这里就是一块空白，看着像任务卡死。
+    await prefillTaskLog();
+    if (!sseSource) openLogStream();
+    return;
   }
   // 没在跑：收掉转圈与「停止任务」，标题落到历史日志
   spin.classList.add('hidden');
@@ -17648,8 +17669,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.2"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.2" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.3"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.3" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
