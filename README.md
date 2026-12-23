@@ -10,9 +10,9 @@
 [![Engine](https://img.shields.io/badge/engine-tela%20·%20BUSL--1.1-orange.svg)](THIRD-PARTY.md)
 [![No build step](https://img.shields.io/badge/frontend-原生%20ES%20模块%20·%20无构建-555.svg)](#目录)
 
-**当前源码版本 `v1.0.4`（引擎 0.5.26）** · [下载发布包](https://github.com/PigHoush/PigHoush-Tela/releases/latest) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
+**当前源码版本 `v1.0.5`（引擎 0.5.26）** · [下载发布包](https://github.com/PigHoush/PigHoush-Tela/releases/latest) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
 
-> **`v1.0.3` / `v1.0.4` 都没有重新打包**（`v1.0.3` 修运行中展开日志空白，`v1.0.4` 是 #21 第二部分：结构化进度 + 横幅细条 + 刷新能接上），发布页上最新的整包仍是 `v1.0.2`。要这两版的改动，从源码跑或自行 `python -m app` 起即可。
+> **`v1.0.3` / `v1.0.4` / `v1.0.5` 都没有重新打包**（`v1.0.3` 修运行中展开日志空白，`v1.0.4` 是 #21 第二部分：结构化进度 + 横幅细条 + 刷新能接上，`v1.0.5` 是资产区整改：素材目录直挑 / 草稿可取消 / 空态引导 / 音色试听 / 标签可点），发布页上最新的整包仍是 `v1.0.2`。要这三版的改动，从源码跑或自行 `python -m app` 起即可。
 
 > **发布包有两种形态，先看自己下的是哪种：** 轻包只含程序与运行时，引擎、ffmpeg 自备（`tools\build-portable.ps1` 不带开关时打的就是这一种）；**单包**（`PigHoush-Tela-Win-<版本>-full.zip`，自 `v1.0.2` 起才真正把引擎打进去）已经把引擎、ffmpeg、cublasLt 放进 `engine\`，解压双击即可开界面，只剩权重需要下载。
 >

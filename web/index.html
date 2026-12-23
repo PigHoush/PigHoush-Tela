@@ -2754,8 +2754,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.4" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.4" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.5" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.5" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3239,6 +3239,15 @@ html.ph-ui .seg .seg-item { border: none; background: transparent; }
 .ast-btn.primary:hover{background:var(--ph-accent-press);color:#fff}
 .ast-btn.danger{color:var(--ph-stop);border-color:var(--ph-stop-edge)}
 .ast-stat{display:flex;justify-content:space-between;font-size:12px;color:inherit;opacity:.66;padding:7px 0 0;border-top:1px dashed var(--ph-hairline)}
+.ast-lib-note{font-size:11.5px;opacity:.55;margin:-2px 0 9px;line-height:1.5}
+.ast-new-hint{font-size:10.5px;padding:1px 7px;border-radius:999px;background:var(--ph-accent-wash);color:var(--ph-accent);border:1px solid var(--ph-accent-edge);margin-left:auto;font-weight:600;opacity:1}
+.ast-play{width:28px;height:22px;flex:0 0 28px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ph-hairline-strong);border-radius:6px;background:transparent;color:var(--ph-text-mid);cursor:pointer;font-size:11px;padding:0}
+.ast-play:hover{border-color:var(--ph-accent-edge);color:var(--ph-accent)}
+.ast-play.on{background:var(--ph-accent-wash);border-color:var(--ph-accent);color:var(--ph-accent)}
+.ast-chip.t{cursor:pointer;opacity:.9}
+.ast-chip.t:hover{opacity:1;border-color:var(--ph-accent-edge);color:var(--ph-accent)}
+.ast-empty-acts{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#astDetail .ast-empty-acts{justify-content:flex-start}
 .ast-grid{display:flex;flex-direction:column;gap:8px}
 .ast-item{border:1px solid var(--ph-hairline);background:var(--ph-panel);cursor:pointer;overflow:hidden;border-radius:10px}
 .ast-item:hover{border-color:var(--ph-accent-edge)}
@@ -3336,7 +3345,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 .ast-mask.hidden{display:none}
 .ast-pick{background:var(--ph-panel,#fff);border:1px solid var(--ph-hairline-strong,#404654);border-radius:14px;width:min(92vw,860px);max-height:78vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 28px 80px rgba(0,0,0,.55);color:var(--ph-text,inherit)}
 .ast-pick-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ph-hairline,#EEF0F3);font-size:13px;font-weight:600}
-.ast-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px;padding:14px;overflow:auto}
+.ast-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px;padding:14px;overflow:auto;align-content:start;grid-auto-rows:max-content}
 .ast-pick-item{border:1px solid var(--ph-hairline,#E5E7EB);border-radius:10px;overflow:hidden;cursor:pointer;background:var(--ph-panel-soft,#F8FAFC);transition:border-color .12s,transform .12s}
 .ast-pick-item:hover{border-color:var(--ph-accent-edge,#2563EB);transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.25)}
 .ast-pick-item .ast-th{height:96px}
@@ -3355,7 +3364,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.4</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.5</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3986,7 +3995,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     <div id="pane-assets" class="stack hidden">
       <div class="ast-wrap">
         <div class="ast-card">
-          <h4 data-i18n="sec.asset_lib_global">资产库 · 全局一层</h4>
+          <h4 data-i18n="sec.asset_lib_global">资产库</h4>
+          <p class="ast-lib-note" data-i18n="ast.lib_note">一次登记，四个页签都能引用</p>
           <div class="ast-side">
             <input id="astQ" class="ast-input" placeholder="搜名字 / 标签 / id" oninput="phAssetsFilter()" data-i18n-ph="ph.search_assets">
             <div class="ast-seg" id="astKindSeg">
@@ -4000,7 +4010,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
               <button type="button" class="ast-btn" onclick="phAssetNew('voice')" data-i18n="btn.new_voice">+ 新建音色</button>
             </div>
             <div>
-              <div class="ast-stat"><span data-i18n="sec.list">清单</span><span><b id="astCount">0 条</b> · <span data-i18n="ast.lib_total">库内共</span> <b id="astTotal">0 条</b></span></div>
+              <div class="ast-stat"><span id="astStatLine">清单 0 条</span><span id="astNewHint" class="ast-new-hint hidden" data-i18n="ast.new_hint">新建中</span></div>
             </div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px">
@@ -7089,7 +7099,7 @@ const I18N = {
     'opt.t2v_ref': '文生 / 参考图',
     'opt.whole_direct': '整段直出',
     'opt.whole_segment': '整段生成',
-    'sec.asset_lib_global': '资产库 · 全局一层',
+    'sec.asset_lib_global': '资产库',
     'sec.asset_list': '资产清单',
     'sec.character': '角色',
     'sec.control_media': '控制媒体',
@@ -7279,6 +7289,16 @@ const I18N = {
     'img.desc_lbl': '画面描述 / 提示词（可用 <Picture 1..9> 指代上面各格）',
     'ph.img_prompt': '中近景人像、光学质感或商业海报描述；中英文均可，可用 <Picture 1..9>…（输入 @ 插入）',
     'ast.lib_total': '库内共',
+  'ast.lib_note': '一次登记，四个页签都能引用',
+  'ast.filtered_n': '筛出',
+  'ast.new_hint': '新建中',
+  'ast.unit': '条',
+  'ast.audition': '试听这段样本',
+  'ast.empty_lib': '库还是空的，先建一条：',
+  'ast.empty_none': '没有匹配的资产。',
+  'ast.empty_kind': '这一类还没有资产。',
+  'ast.empty_avatar': '形象档来自「素材 · 形象入档」（从视频拆帧），这里只做查看与挑帧，不能手工新建。',
+  'ast.clear_filter': '清空筛选',
     'ast.hint.pick': '从左边挑一条资产',
     'ast.hint.zoom': '选中的图就放大到这一整块',
     'preset.title': '参数档（六档自定义 · 点选切换 · 段内名字直接改）',
@@ -8302,7 +8322,7 @@ const I18N = {
     'opt.t2v_ref': 'Text / reference image',
     'opt.whole_direct': 'Whole take, straight out',
     'opt.whole_segment': 'Whole segment',
-    'sec.asset_lib_global': 'Asset library · global layer',
+    'sec.asset_lib_global': 'Asset library',
     'sec.asset_list': 'Asset list',
     'sec.character': 'Character',
     'sec.control_media': 'Control media',
@@ -8492,6 +8512,16 @@ const I18N = {
     'img.desc_lbl': 'Image description / prompt (use <Picture 1..9> to refer to the slots above)',
     'ph.img_prompt': 'Describe a medium portrait, a glassy studio look or a commercial poster; Chinese or English, and <Picture 1..9> … (@ inserts)',
     'ast.lib_total': 'library total',
+  'ast.lib_note': 'Register once, referenced by all four tabs',
+  'ast.filtered_n': 'Filtered',
+  'ast.new_hint': 'New (unsaved)',
+  'ast.unit': 'items',
+  'ast.audition': 'Audition this sample',
+  'ast.empty_lib': 'Library is empty — create one first:',
+  'ast.empty_none': 'No matching assets.',
+  'ast.empty_kind': 'No assets of this kind yet.',
+  'ast.empty_avatar': 'Likeness presets come from frame extraction (素材 · 形象入档); this tab only views and picks frames.',
+  'ast.clear_filter': 'Clear filter',
     'ast.hint.pick': 'Pick an asset on the left',
     'ast.hint.zoom': 'The selected image fills this block',
     'preset.title': 'Presets (six custom slots · click to switch · rename inline)',
@@ -18000,8 +18030,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.4"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.4" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.5"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.5" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -20091,16 +20121,79 @@ function astFiltered() {
   });
 }
 
+/* 空态：分「库空 / 这类空 / 筛选无结果 / 形象档」四种，各给一条出路，别一律说「没有匹配的资产」 */
+function astEmptyHtml(filtering) {
+  const acts = (a) => `<div class="ast-empty-acts">${a}</div>`;
+  if (!AST.items.length) {
+    return `<div class="ast-empty">${T('ast.empty_lib')}${acts(
+      `<button type="button" class="ast-btn primary" onclick="phAssetNew('char')">${T('btn.new_person')}</button>` +
+      `<button type="button" class="ast-btn" onclick="phAssetNew('voice')">${T('btn.new_voice')}</button>`)}</div>`;
+  }
+  if (filtering && AST.kind === 'avatar') {
+    return `<div class="ast-empty">${T('ast.empty_avatar')}${acts(
+      `<button type="button" class="ast-btn" onclick="astClearFilter()">${T('ast.clear_filter')}</button>`)}</div>`;
+  }
+  if (filtering) {
+    return `<div class="ast-empty">${T('ast.empty_none')}${acts(
+      `<button type="button" class="ast-btn" onclick="astClearFilter()">${T('ast.clear_filter')}</button>`)}</div>`;
+  }
+  return `<div class="ast-empty">${T('ast.empty_kind')}</div>`;
+}
+
+function astClearFilter() {
+  const q = document.getElementById('astQ');
+  if (q) q.value = '';
+  AST.q = '';
+  phAssetsKind('');
+}
+
+/* 标签可点：点一下就把这枚标签填进搜索框，等价于按标签筛 */
+function astTagFilter(ev, el) {
+  if (ev) ev.stopPropagation();
+  const tag = (el && el.dataset && el.dataset.tag) || '';
+  if (!tag) return;
+  const q = document.getElementById('astQ');
+  if (q) q.value = tag;
+  AST.q = tag.toLowerCase();
+  phAssetsRender();
+}
+
+/* 音色在列表里直接试听：同一时刻只响一条，再点同一条就停 */
+var AST_AUDIO = null, AST_AUDIO_BTN = null;
+function astVoicePlay(ev, btn) {
+  if (ev) ev.stopPropagation();
+  const url = (btn && btn.dataset && btn.dataset.a) || '';
+  if (!url) return;
+  const same = AST_AUDIO_BTN === btn && AST_AUDIO && !AST_AUDIO.paused;
+  if (AST_AUDIO) { try { AST_AUDIO.pause(); } catch (e) {} }
+  if (AST_AUDIO_BTN) AST_AUDIO_BTN.classList.remove('on');
+  if (AST_AUDIO_BTN) AST_AUDIO_BTN.textContent = '▶';
+  AST_AUDIO = null; AST_AUDIO_BTN = null;
+  if (same) return;
+  const a = new Audio(url);
+  a.onended = () => { btn.classList.remove('on'); btn.textContent = '▶'; if (AST_AUDIO === a) { AST_AUDIO = null; AST_AUDIO_BTN = null; } };
+  a.onerror = () => { btn.classList.remove('on'); btn.textContent = '▶'; appToast('这段样本读不出来'); };
+  a.play().then(() => { btn.classList.add('on'); btn.textContent = '■'; }).catch(err => appToast('放不出来：' + err.message));
+  AST_AUDIO = a; AST_AUDIO_BTN = btn;
+}
+
 function phAssetsRender() {
   const grid = document.getElementById('astGrid');
   if (!grid) return;
   const list = astFiltered();
-  const c1 = document.getElementById('astCount');
-  const c2 = document.getElementById('astTotal');
-  if (c1) c1.textContent = list.length + ' 条';
-  if (c2) c2.textContent = AST.items.length + ' 条';
+  const filtering = !!(AST.kind || AST.q);
+  const statLine = document.getElementById('astStatLine');
+  if (statLine) {
+    const unit = T('ast.unit');
+    statLine.textContent = filtering
+      ? `${T('ast.filtered_n')} ${list.length} ${unit} · ${T('ast.lib_total')} ${AST.items.length} ${unit}`
+      : `${T('sec.list')} ${AST.items.length} ${unit}`;
+  }
+  /* 草稿没保存时，左栏亮一枚「新建中」，让人知道右栏那块是悬着的 */
+  const hint = document.getElementById('astNewHint');
+  if (hint) hint.classList.toggle('hidden', !(AST.draft && !AST.draft.id));
   if (!list.length) {
-    grid.innerHTML = `<div class="ast-empty">${AST.items.length ? '没有匹配的资产' : '库还是空的：点上面「新建人物」开始登记'}</div>`;
+    grid.innerHTML = astEmptyHtml(filtering);
     astStageSync();
     return;
   }
@@ -20118,6 +20211,11 @@ function phAssetsRender() {
     if (first && first.views && !isAv) parts.push(`<span>${astViewsLabel(first.views)}</span>`);
     if (it.kind === 'char' && it.voice) parts.push(`<span>带音色</span>`);
     if (isAv && it.audio && it.audio.path) parts.push(`<span>带参考音</span>`);
+    if (it.kind === 'voice' && it.audio && it.audio.url) {
+      parts.push(`<button type="button" class="ast-play" title="${esc(T('ast.audition'))}" data-a="${esc(it.audio.url)}" onclick="astVoicePlay(event,this)">▶</button>`);
+    }
+    /* 标签不再只是「存着」：最多露两枚，点一下就按这枚标签筛 */
+    (it.tags || []).slice(0, 2).forEach(t => parts.push(`<span class="ast-chip t" data-tag="${esc(t)}" onclick="astTagFilter(event,this)">#${esc(t)}</span>`));
     return `<div class="ast-item${it.id === AST.sel ? ' on' : ''}" data-id="${esc(it.id)}" onclick="phAssetPick('${esc(it.id)}')">
       <div class="ast-th">${thumb}</div>
       <div class="ast-meta">
@@ -20152,7 +20250,7 @@ function astStageSync() {
     const au = d.audio || {};
     stage.innerHTML = au.url
       ? `<audio controls src="${esc(au.url)}" style="width:min(520px,86%)"></audio><div class="cap">${esc(d.name || '音色')}</div>`
-      : '<div class="ph">这条音色还没有样本<br>在右边「挑文件」选一段音频</div>';
+      : '<div class="ph">这条音色还没有样本<br>在右边挑一段音频（素材目录或上传）</div>';
     if (note) note.textContent = au.name ? ('样本：' + au.name + ' · 音色资产只存样本路径，引用时取这段音频') : '音色资产只存样本路径，引用时取这段音频。';
     return;
   }
@@ -20162,7 +20260,7 @@ function astStageSync() {
   cur = Math.max(0, Math.min(cur, Math.max(0, imgs.length - 1)));
   const im = imgs[cur];
   if (!im || !im.url) {
-    stage.innerHTML = '<div class="ph">这条资产还没有图<br>在右边「挑文件」加一张</div>';
+    stage.innerHTML = '<div class="ph">这条资产还没有图<br>在右边挑一张（素材目录或上传）</div>';
   } else {
     stage.innerHTML = `<img src="${esc(im.url)}" alt="" ondblclick="astStagePreview()" onload="astStageDims(this)">
       <div class="cap">${esc(d.name || '未命名')}${imgs.length > 1 ? ` · 第 ${cur + 1}/${imgs.length} 张` : ''}${im.views ? ' · ' + astViewsLabel(im.views) : ''}</div>
@@ -20257,7 +20355,7 @@ function phAssetDetail(it, isDraft) {
     `<option value="${v[0]}"${v[0] === cur ? ' selected' : ''}>${v[1]}</option>`).join('');
 
   const head = `<div class="ast-row" style="justify-content:space-between">
-      <h4 style="margin:0">${d.id ? esc(d.id) : (d.kind === 'char' ? '新建人物' : '新建音色')}</h4>
+      <h4 style="margin:0">${d.id ? esc(d.name || d.id) : (d.kind === 'char' ? '新建人物' : d.kind === 'voice' ? '新建音色' : '形象档')}</h4>
       <span class="ast-chip k-${d.kind}">${astKindLabel(d.kind)}</span>
     </div>
     <div class="ast-row"><label>名字</label><input id="astName" class="ast-input" value="${esc(d.name)}" placeholder="例如 大马" data-i18n-ph="ph.example_name" oninput="AST.draft.name=this.value"></div>`;
@@ -20271,9 +20369,12 @@ function phAssetDetail(it, isDraft) {
         <option value=""${d.default_views ? '' : ' selected'}>不设（按图上的标签）</option>${viewOpts(d.default_views)}
       </select>
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 2px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 2px;gap:8px">
       <span style="font-size:12px;opacity:.66">参考图 · 一张图一个槽（${(d.images || []).length}）</span>
-      <button type="button" class="ast-btn" onclick="phAssetPickFiles()">+ 加入图片</button>
+      <span style="display:flex;gap:8px">
+        <button type="button" class="ast-btn" title="从 input/ 里已有的素材挑，不再复制一份" onclick="phAssetPickLocal('image')">从素材目录挑</button>
+        <button type="button" class="ast-btn" onclick="phAssetPickFiles()">上传新文件</button>
+      </span>
     </div>
     ${(d.images || []).length ? `<div class="ast-imgs">${d.images.map((im, i) => `
       <div class="ast-img">
@@ -20289,7 +20390,7 @@ function phAssetDetail(it, isDraft) {
       <div style="flex:1">
         <div style="font-size:12px;opacity:.66;margin-bottom:6px">${d.audio && d.audio.name ? esc(d.audio.name) : '还没有样本'}</div>
         ${d.audio && d.audio.url ? `<audio controls src="${esc(d.audio.url)}" style="width:100%;height:32px"></audio>` : ''}
-        <div style="margin-top:6px"><button type="button" class="ast-btn" onclick="phAssetPickFiles()">选样本音频</button></div>
+        <div style="margin-top:6px;display:flex;gap:8px"><button type="button" class="ast-btn" title="从 input/ 里已有的素材挑" onclick="phAssetPickLocal('audio')">从素材目录挑</button><button type="button" class="ast-btn" onclick="phAssetPickFiles()">上传新文件</button></div>
       </div>
     </div>
     <div class="ast-row" style="align-items:flex-start"><label style="padding-top:6px">备注</label>
@@ -20334,7 +20435,9 @@ function phAssetDetail(it, isDraft) {
 
   const foot = `<div style="display:flex;gap:8px;margin-top:14px">
       <button type="button" class="ast-btn primary" onclick="phAssetSave()">保存</button>
-      ${d.id ? `<button type="button" class="ast-btn danger" onclick="phAssetDelete('${esc(d.id)}')">删除</button>` : ''}
+      ${d.id
+        ? `<button type="button" class="ast-btn danger" onclick="phAssetDelete('${esc(d.id)}')">删除</button>`
+        : `<button type="button" class="ast-btn" onclick="phAssetCancel()">取消</button>`}
     </div>
     <p class="sw-pick-note" style="margin:10px 0 0">${d.kind === 'char'
       ? '视图标签跟着图走。同一角色既有单视图写真又有三视图 sheet，就放两条各标各的；引用时按标签预填，页面里还能改。'
@@ -20343,6 +20446,122 @@ function phAssetDetail(it, isDraft) {
         : '音色资产只存样本路径；人物资产可以把这条音色设为自己的默认音色。'}</p>`;
 
   box.innerHTML = head + (d.kind === 'char' ? charBody : (d.kind === 'avatar' ? avatarBody : voiceBody)) + foot;
+}
+
+/* 放弃这条草稿：草稿没进库，取消就取消干净，别让它悬在右栏没办法退出 */
+function phAssetCancel() {
+  if (!AST.draft || AST.draft.id) return;
+  AST.draft = null;
+  AST.sel = '';
+  phAssetsRender();
+  phAssetDetailEmpty();
+  appToast('已放弃这条草稿');
+}
+
+/* 从素材目录（input/）挑已有文件：后端 GET /api/assets/files 一直在跑（注释就写「给新建资产挑图用」），
+   以前前端一次都没调过，结果 input/ 里明明有图，登记资产还得再上传一份副本、盘上多一份。 */
+var ASTLOCAL = { media: 'image', rows: [], sel: [], busy: false };
+
+function astLocalMask() {
+  let m = document.getElementById('astLocalMask');
+  if (m) return m;
+  m = document.createElement('div');
+  m.id = 'astLocalMask';
+  m.className = 'ast-mask hidden';
+  m.innerHTML = '<div class="ast-pick">'
+    + '<div class="ast-pick-hd"><b id="astLocalTitle">从素材目录挑</b>'
+    + '<button type="button" class="ast-btn" onclick="astLocalClose()">关闭</button></div>'
+    + '<div id="astLocalGrid" class="ast-pick-grid"></div>'
+    + '<div style="display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--ph-hairline)">'
+    + '<button type="button" class="ast-btn" onclick="astLocalClose()">取消</button>'
+    + '<button type="button" id="astLocalOk" class="ast-btn primary" onclick="astLocalOk()">加入</button></div>'
+    + '</div>';
+  m.addEventListener('click', e => { if (e.target === m) astLocalClose(); });
+  document.body.appendChild(m);
+  return m;
+}
+
+function astLocalClose() {
+  const m = document.getElementById('astLocalMask');
+  if (m) m.classList.add('hidden');
+  ASTLOCAL.sel = [];
+}
+
+async function phAssetPickLocal(media) {
+  if (!AST.draft || ASTLOCAL.busy) return;
+  ASTLOCAL.busy = true;
+  ASTLOCAL.media = media;
+  ASTLOCAL.sel = [];
+  let files = [];
+  try {
+    const r = await fetch('/api/assets/files', { cache: 'no-store' });
+    const d = await r.json();
+    const exts = media === 'image' ? ['png', 'jpg', 'jpeg', 'webp', 'bmp'] : ['wav', 'mp3', 'flac', 'ogg', 'm4a', 'aac'];
+    files = (d.files || []).filter(f => {
+      const e = (f.name.split('.').pop() || '').toLowerCase();
+      return exts.indexOf(e) >= 0;
+    });
+  } catch (e) {
+    ASTLOCAL.busy = false;
+    appToast('素材目录读取失败：' + e.message);
+    return;
+  }
+  ASTLOCAL.busy = false;
+  ASTLOCAL.rows = files;
+  const m = astLocalMask();
+  const grid = document.getElementById('astLocalGrid');
+  const title = document.getElementById('astLocalTitle');
+  if (title) title.textContent = media === 'image' ? '从素材目录挑图' : '从素材目录挑音频';
+  if (!files.length) {
+    grid.innerHTML = '<div class="ast-empty" style="grid-column:1/-1">input/ 里还没有'
+      + (media === 'image' ? '图片' : '音频')
+      + '。<br>用「上传新文件」放一份进来，之后就能在这里直接挑。</div>';
+  } else {
+    grid.innerHTML = files.map((f, i) =>
+      '<div class="ast-pick-item" data-i="' + i + '" onclick="astLocalToggle(' + i + ')">'
+      + '<div class="ast-th">'
+      + (media === 'image' ? '<img src="' + esc(f.url) + '" alt="" loading="lazy">' : '<span class="ph">音频</span>')
+      + '</div><div class="ast-meta"><div class="ast-name" title="' + esc(f.name) + '">' + esc(f.name) + '</div></div></div>').join('');
+  }
+  m.classList.remove('hidden');
+  astLocalSync();
+}
+
+function astLocalToggle(i) {
+  const el = document.querySelector('#astLocalGrid .ast-pick-item[data-i="' + i + '"]');
+  const pos = ASTLOCAL.sel.indexOf(i);
+  if (pos >= 0) ASTLOCAL.sel.splice(pos, 1); else ASTLOCAL.sel.push(i);
+  if (el) {
+    el.style.outline = pos >= 0 ? '' : '2px solid var(--ph-accent)';
+    el.style.outlineOffset = pos >= 0 ? '' : '-2px';
+  }
+  astLocalSync();
+}
+
+function astLocalSync() {
+  const ok = document.getElementById('astLocalOk');
+  if (!ok) return;
+  const n = ASTLOCAL.sel.length;
+  ok.textContent = n ? ('加入（' + n + '）') : '加入';
+  ok.disabled = !n;
+  ok.style.opacity = n ? '' : '.55';
+}
+
+function astLocalOk() {
+  if (!AST.draft) return;
+  const picked = ASTLOCAL.sel.map(i => ASTLOCAL.rows[i]).filter(Boolean);
+  if (!picked.length) { appToast('先点一个'); return; }
+  const media = ASTLOCAL.media;
+  if (media === 'image') {
+    picked.forEach(f => AST.draft.images.push({ path: f.path, url: f.url, views: AST.draft.default_views || 'single', note: '' }));
+  } else {
+    const f = picked[0];
+    AST.draft.audio = { path: f.path, name: f.name, url: f.url };
+  }
+  const n = picked.length;
+  astLocalClose();
+  phAssetDetail(null, true);
+  appToast(media === 'image' ? ('已加入 ' + n + ' 张') : ('已选样本：' + picked[0].name));
 }
 
 function phAssetPickFiles() {
