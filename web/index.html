@@ -307,10 +307,131 @@
   .task-row {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
   }
+
+  /* ═══ 细进度条（v1.0.4）：直接照 /api/task 的结构化字段画 ═══
+     有可信分母（步数 / 块数 / 引擎估时 / 段账 / 完成）才给长度；
+     encode、decode 这种引擎没给分母的阶段走条纹，不编百分比。 */
+  .task-main {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .task-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .task-prog-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* 段号胶囊：超分第二趟（像素量变了）才出现，第一趟保持横幅干净 */
+  .task-seg-chip {
+    flex: 0 0 auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ph-accent);
+    background: var(--ph-accent-wash);
+    border: 1px solid var(--ph-accent-edge);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+
+  .task-track {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 72px;      /* 窄窗口下不跟胶囊、百分比抢到 0 宽，条子好歹留一截看得见 */
+    height: 4px;
+    border-radius: 999px;
+    background: var(--ph-hairline);
+    overflow: hidden;
+  }
+
+  #tskBarFill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #2563EB, #0EA5E9);
+    transition: width 0.25s ease;
+  }
+
+  #tskBarFill.ok {
+    background: linear-gradient(90deg, #059669, #34D399);
+  }
+
+  /* 不确定态：定宽条纹原地流动，表示「还在走」，不给假百分比 */
+  #tskBarFill.indet {
+    width: 42% !important;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(37, 99, 235, 0.62) 0 8px,
+      rgba(37, 99, 235, 0.18) 8px 16px
+    );
+    animation: taskbar-dash 1.1s linear infinite;
+  }
+
+  @keyframes taskbar-dash {
+    to { background-position: 16px 0; }
+  }
+
+  .task-eta-chip {
+    flex: 0 0 auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--ph-warn-ink);
+    background: var(--ph-warn-wash);
+    border: 1px solid var(--ph-warn-edge);
+    border-radius: 999px;
+    padding: 1px 7px;
+    white-space: nowrap;
+  }
+
+  .task-eta-chip.ok { color: #065F46; background: var(--ph-ok-wash); border-color: var(--ph-ok-edge); }
+  .task-eta-chip.plain { color: var(--ph-text-mid); background: var(--ph-panel-soft); border-color: var(--ph-hairline-strong); }
+
+  /* 深色主题下浅底胶囊会变成一块亮斑：换成半透底 + 亮字 */
+  html[data-pighoush="dark"] .task-eta-chip { color: var(--ph-warn); }
+  html[data-pighoush="dark"] .task-eta-chip.ok { color: var(--ph-ok); }
+
+  .task-pct {
+    flex: 0 0 auto;
+    min-width: 52px;
+    text-align: right;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ph-text);
+    white-space: nowrap;
+  }
+
+  .task-pct em {
+    font-style: normal;
+    margin-left: 4px;
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--ph-text-dim);
+  }
+
+  .task-pct.dim { color: var(--ph-text-dim); font-weight: 400; }
 
   .spinner {
     flex: 0 0 auto;
@@ -2633,8 +2754,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.3" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.3" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.4" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.4" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -2706,6 +2827,9 @@ html.ph-ui .pv-stage-foot .pv-warn{ color: var(--ph-warn-ink); }
 html.ph-ui .p-exec{ display: none !important; }
 /* 运行横幅里那颗「停止任务」也收掉，统一用舞台右上那颗 */
 html.ph-ui #tskBannerBox #tskCancelTaskBtn{ display: none !important; }
+/* 但资产库页没有舞台（stg* 全被遮住，舞台那颗按不到），这一页跑着片就等于没有停止入口，
+   只能关窗口——这里把横幅那颗单独放出来 */
+html.ph-ui.ast-mode #tskBannerBox #tskCancelTaskBtn{ display: inline-flex !important; }
 /* 横幅里「收起」与「收起日志」重复，只留一颗（脚本改成一颗两用） */
 html.ph-ui #tskBannerBox #tskDismissTaskBtn{ display: none !important; }
 
@@ -3231,7 +3355,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.3</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.4</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3298,13 +3422,22 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <!-- 顶部任务横幅：进度、停止/收起按钮，外加可展开的日志面板 -->
 <div id="tskBannerBox" class="task-banner hidden">
   <div class="task-row">
-    <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+    <div class="task-main">
+      <div class="task-head">
       <div id="tskSpinBox" class="spinner"></div>
       <strong id="tskTitleBox" style="font-size: 13px; white-space: nowrap;">任务运行中</strong>
       <span
     id="tskProgTxt"
     class="sub mono"
     style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></span>
+      </div>
+      <!-- v1.0.4 细进度条：字段全部来自 /api/task 的 snapshot，不合成假百分比 -->
+      <div id="tskProgLine" class="task-prog-line hidden">
+        <span id="tskSegChip" class="task-seg-chip hidden"></span>
+        <div class="task-track"><span id="tskBarFill"></span></div>
+        <span id="tskEtaChip" class="task-eta-chip hidden"></span>
+        <span id="tskPctTxt" class="task-pct"></span>
+      </div>
     </div>
     <div style="display: flex; gap: 6px; align-items: center;">
       <button
@@ -7664,6 +7797,13 @@ const I18N = {
     'pg.generating': '生成中 ',
     'st.log_stop': '停止任务',
     'st.copy_path': '复制路径',
+    'st.src_steps': '步数',
+    'st.src_blocks': '块数',
+    'st.src_engine': '引擎估时',
+    'st.src_ledger': '段账',
+    'st.src_done': '完成',
+    'st.seg_n': '第 {n} 段',
+    'st.elapsed_n': '已用 {s}s',
     'st.live_preview': '实时预览',
     'st.lora_hint_adv': '顺序即合并顺序（越靠前越先融合）；低比特底座建议不超过 4 条。',
     'st.lab_patch': 'ControlNet 结构控制补丁',
@@ -8870,6 +9010,13 @@ const I18N = {
     'pg.generating': 'Generating ',
     'st.log_stop': 'Stop task',
     'st.copy_path': 'Copy path',
+    'st.src_steps': 'steps',
+    'st.src_blocks': 'blocks',
+    'st.src_engine': 'engine ETA',
+    'st.src_ledger': 'segment total',
+    'st.src_done': 'done',
+    'st.seg_n': 'Segment {n}',
+    'st.elapsed_n': 'elapsed {s}s',
     'st.live_preview': 'Live preview',
     'st.lora_hint_adv': 'Top to bottom is the merge order (earlier fuses first); keep a low-bit base to 4 items or fewer.',
     'st.lab_patch': 'ControlNet structure patches',
@@ -15208,11 +15355,140 @@ function markCtasIdle() {
   });
 }
 
+// ── 细进度条（v1.0.4）：字段全部来自 /api/task 的结构化快照，不是前端编的 ──
+// 有可信分母的阶段才给长度；encode / decode / unload 引擎本来就没给分母，走条纹。
+const TASK_BAR_SOLID = ['步数', '块数', '引擎估时', '段账', '完成'];
+// 后端 percent_source 是中文枚举值（解析自引擎 HUD），显示前过一遍 i18n；
+// 判断仍用中文值，免得前后端各维护一套枚举、一处改了另一处静默失配
+const SRC_I18N = {
+  '步数': 'st.src_steps', '块数': 'st.src_blocks', '引擎估时': 'st.src_engine',
+  '段账': 'st.src_ledger', '完成': 'st.src_done',
+};
+function srcLabel(src) { const k = SRC_I18N[src]; return k ? T(k, src) : src; }
+let taskBarStageKey = '';
+let taskBarStageAt = 0;
+// 监控是否挂着（比 taskPollTimer 靠谱：clearInterval 之后句柄还留着旧值）
+let taskWatchOn = false;
+let taskWatchOwn = [];
+
+function clearTaskBar() {
+  const line = document.getElementById('tskProgLine');
+  const fill = document.getElementById('tskBarFill');
+  if (fill) {
+    fill.style.width = '0%';
+    fill.classList.remove('indet');
+    fill.classList.remove('ok');
+  }
+  const seg = document.getElementById('tskSegChip');
+  if (seg) { seg.classList.add('hidden'); seg.textContent = ''; }
+  const eta = document.getElementById('tskEtaChip');
+  if (eta) { eta.className = 'task-eta-chip hidden'; eta.textContent = ''; }
+  const pct = document.getElementById('tskPctTxt');
+  if (pct) { pct.textContent = ''; pct.classList.add('dim'); }
+  if (line) line.classList.add('hidden');
+  taskBarStageKey = '';
+  taskBarStageAt = 0;
+}
+
+// 成功收尾：停在满绿 100%，别让条子在「写盘」那一拍到结束之间被轮询错过又清空
+function finishTaskBar() {
+  const line = document.getElementById('tskProgLine');
+  const fill = document.getElementById('tskBarFill');
+  if (!line || !fill) return;
+  line.classList.remove('hidden');
+  fill.classList.remove('indet');
+  fill.classList.add('ok');
+  fill.style.width = '100%';
+  const seg = document.getElementById('tskSegChip');
+  if (seg) { seg.classList.add('hidden'); seg.textContent = ''; }
+  const eta = document.getElementById('tskEtaChip');
+  if (eta) { eta.className = 'task-eta-chip hidden'; eta.textContent = ''; }
+  const pct = document.getElementById('tskPctTxt');
+  if (pct) {
+    pct.textContent = '100%';
+    const em = document.createElement('em');
+    em.textContent = T('st.src_done', '完成');
+    pct.appendChild(em);
+    pct.classList.remove('dim');
+  }
+}
+
+function renderTaskBar(st) {
+  const line = document.getElementById('tskProgLine');
+  const fill = document.getElementById('tskBarFill');
+  if (!line || !fill) return;
+  if (!st || !st.running) { clearTaskBar(); return; }
+  line.classList.remove('hidden');
+
+  const src = st.percent_source || '';
+  const solid = TASK_BAR_SOLID.indexOf(src) >= 0;
+  const segNo = parseInt(st.segment, 10) || 0;
+  const mp = st.segment_mp || '';
+
+  const seg = document.getElementById('tskSegChip');
+  if (seg) {
+    if (segNo > 1) {
+      seg.textContent = T('st.seg_n', '第 {n} 段').replace('{n}', segNo) + (mp ? ' · ' + mp + ' MP' : '');
+      seg.classList.remove('hidden');
+    } else {
+      seg.classList.add('hidden');
+      seg.textContent = '';
+    }
+  }
+
+  // 阶段起点：优先后端给的 stage_at（刷新页面/半路接上才不会把「已用」从 0 重算），
+  // 拿不到才用前端自己记的 taskBarStageAt
+  const stageKey = (st.stage || '') + '|' + segNo;
+  if (stageKey !== taskBarStageKey) {
+    taskBarStageKey = stageKey;
+    taskBarStageAt = Date.now();
+  }
+  const stageBase = (typeof st.stage_at === 'number' && st.stage_at > 0)
+    ? st.stage_at * 1000
+    : taskBarStageAt;
+
+  const p = Math.max(0, Math.min(100, Number(st.percent) || 0));
+  fill.classList.toggle('indet', !solid);
+  fill.classList.toggle('ok', src === '完成');
+  if (solid) fill.style.width = p.toFixed(1) + '%';
+
+  const pct = document.getElementById('tskPctTxt');
+  if (pct) {
+    if (solid) {
+      pct.textContent = Math.round(p) + '%';
+      if (src !== '完成') {
+        const em = document.createElement('em');
+        em.textContent = srcLabel(src);
+        pct.appendChild(em);
+      }
+      pct.classList.remove('dim');
+    } else {
+      pct.textContent = '—';
+      pct.classList.add('dim');
+    }
+  }
+
+  const eta = document.getElementById('tskEtaChip');
+  if (eta) {
+    let etaText = st.eta || '';
+    let etaCls = '';
+    if (st.eta) {
+      etaCls = src === '完成' ? 'ok' : '';
+    } else if (!solid && stageBase) {
+      etaText = T('st.elapsed_n', '已用 {s}s').replace('{s}', Math.max(0, Math.round((Date.now() - stageBase) / 1000)));
+      etaCls = 'plain';
+    }
+    eta.className = 'task-eta-chip' + (etaCls ? ' ' + etaCls : '') + (etaText ? '' : ' hidden');
+    eta.textContent = etaText;
+  }
+}
+
 function showRunningTask(t) {
   ['tskBannerBox', 'tskSpinBox', 'tskCancelTaskBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
   document.getElementById('tskDismissTaskBtn').classList.add('hidden');
   document.getElementById('tskTitleBox').textContent = t.title || T('status.task_running', '任务执行中');
   document.getElementById('tskProgTxt').textContent = t.progress_text || T('status.starting', '正在启动...');
+  clearTaskBar();
   markCtasQueuing();
 }
 
@@ -15334,14 +15610,26 @@ function openLogStream() {
   sseSource.onmessage = applyLogStreamMessage;
 }
 
-function startTaskWatch(ownIds = []) {
+function startTaskWatch(ownIds = [], resume = null) {
   const own = (Array.isArray(ownIds) ? ownIds : []).map(String).filter(Boolean);
+  // 已经在盯 A 的时候，用户又提交 / 加入队列 B：只把 B 并进监听，
+  // 绝不能重开日志流、清 appTermPane / clearHud / 覆盖标题——那等于把正在看的跑片预览抹掉
+  if (taskWatchOn) {
+    taskWatchOwn = taskWatchOwn.concat(own);
+    if (resume && resume.state) renderTaskBar(resume.state);
+    markCtasQueuing();
+    return;
+  }
+  taskWatchOn = true;
+  taskWatchOwn = own.slice();
   let seenRunning = false;
   let pollFails = 0;
   taskLogText = '';
   document.getElementById('appTermPane').textContent = '';
   clearHud();
-  showRunningTask({ title: '任务启动中...', progress_text: '' });
+  showRunningTask(resume || { title: '任务启动中...', progress_text: '' });
+  // 半路接上（页面刚刷开、任务已经在跑）：先按手上的快照画一帧，别让条子干等首拍
+  if (resume && resume.state) renderTaskBar(resume.state);
 
   openLogStream();
 
@@ -15354,14 +15642,17 @@ function startTaskWatch(ownIds = []) {
       if (st.running) seenRunning = true;
       document.getElementById('tskTitleBox').textContent = st.title || T('status.task_running', '任务执行中');
       document.getElementById('tskProgTxt').textContent = (st.progress_text) || '';
-      if (st.running) return;
+      // 只有在跑的时候才按快照画条子。不跑的这拍先别清——下面要先确认队列里有没有下一条，
+      // 否则「上一条跑完、下一条已经在跑」中间那 0.8s 条子会整段消失
+      if (st.running) { renderTaskBar(st); return; }
       // 刚入队还没轮到跑：队列里仍有本次提交的活就继续等，别把“排队中”误判成“已完成”
-      if (!seenRunning && own.length) {
+      if (!seenRunning && taskWatchOwn.length) {
         const q = await apiJson('/api/queue').catch(() => null);
-        const mine = q && ((q.active && own.indexOf(String(q.active.id)) >= 0) ||
-          (q.pending || []).some(t => own.indexOf(String(t.id)) >= 0));
+        const mine = q && ((q.active && taskWatchOwn.indexOf(String(q.active.id)) >= 0) ||
+          (q.pending || []).some(t => taskWatchOwn.indexOf(String(t.id)) >= 0));
         if (mine) {
           document.getElementById('tskProgTxt').textContent = T('status.queued', '排队等待中...');
+          clearTaskBar();
           return;
         }
       }
@@ -15376,15 +15667,37 @@ function startTaskWatch(ownIds = []) {
         document.getElementById('tskProgTxt').textContent = qLive.active
           ? T('status.running_short', '正在跑')
           : T('status.pending_n', '还有 {n} 条待跑').replace('{n}', (((qLive.pending || []).length) || qLive.pending_count || 0));
+        // 上一条的满绿「100%」留着会骗人（下一条已经在跑/在等）：条子切回不确定态占位，
+        // 下一拍新任务 running 时 renderTaskBar 自然接管
+        const line = document.getElementById('tskProgLine');
+        const fill = document.getElementById('tskBarFill');
+        if (line && fill) {
+          line.classList.remove('hidden');
+          fill.classList.remove('ok');
+          fill.classList.add('indet');
+          fill.style.width = '0%';
+        }
+        const segQ = document.getElementById('tskSegChip');
+        if (segQ) { segQ.classList.add('hidden'); segQ.textContent = ''; }
+        const pctQ = document.getElementById('tskPctTxt');
+        if (pctQ) { pctQ.textContent = '—'; pctQ.classList.add('dim'); }
+        const etaQ = document.getElementById('tskEtaChip');
+        if (etaQ) { etaQ.className = 'task-eta-chip hidden'; etaQ.textContent = ''; }
+        taskBarStageKey = '';
+        taskBarStageAt = 0;
         return;
       }
 
       clearInterval(taskPollTimer);
       window.__phBusy = false;
+      taskWatchOn = false;
+      taskWatchOwn = [];
       if (sseSource) { sseSource.close(); sseSource = null; }
       // 收尾时 /api/task 的 progress_text 已经是「任务完成：…」/「任务失败：…」，
       // 和 tskTitleBox 拼出来会重复显示两遍，这里清空进度列，只留标题
       document.getElementById('tskProgTxt').textContent = '';
+      // 成功收尾停在满绿；取消/失败才清掉，不让半截进度条留在横幅上
+      if (st.cancelled || st.last_error) clearTaskBar(); else finishTaskBar();
       document.getElementById('tskSpinBox').classList.add('hidden');
       document.getElementById('tskCancelTaskBtn').classList.add('hidden');
       document.getElementById('tskDismissTaskBtn').classList.remove('hidden');
@@ -15429,12 +15742,15 @@ function startTaskWatch(ownIds = []) {
       if (pollFails >= 15) {
         clearInterval(taskPollTimer);
         window.__phBusy = false;
+        taskWatchOn = false;
+        taskWatchOwn = [];
         if (sseSource) { sseSource.close(); sseSource = null; }
         document.getElementById('tskSpinBox').classList.add('hidden');
         document.getElementById('tskCancelTaskBtn').classList.add('hidden');
         document.getElementById('tskDismissTaskBtn').classList.remove('hidden');
         markCtasIdle();
         document.getElementById('tskProgTxt').textContent = '';
+        clearTaskBar();
         document.getElementById('tskTitleBox').textContent = T('task.state_fail', '任务状态获取失败，请刷新页面');
         appToast(T('toast.poll_stop', '无法获取任务状态，已停止刷新'));
       }
@@ -15482,6 +15798,8 @@ async function openLogConsole() {
     // 否则长时间没有新输出时这里就是一块空白，看着像任务卡死。
     await prefillTaskLog();
     if (!sseSource) openLogStream();
+    // 页面刷新后横幅是被「日志」按钮重新拉出来的，这时也要把细进度条按当前快照补上
+    renderTaskBar(st);
     return;
   }
   // 没在跑：收掉转圈与「停止任务」，标题落到历史日志
@@ -15489,6 +15807,7 @@ async function openLogConsole() {
   cancelBtn.classList.add('hidden');
   document.getElementById('tskTitleBox').textContent = T('log.title_hist', '历史日志');
   document.getElementById('tskProgTxt').textContent = '';
+  clearTaskBar();
   try {
     const lines = (r && r.lines) || [];
     if (lines.length) {
@@ -17666,11 +17985,23 @@ window.addEventListener('DOMContentLoaded', async () => {
   try { window.addEventListener('focus', updateSecConsistency); } catch (e) {}
   fillA11yLabels(document);
   new MutationObserver(scheduleA11y).observe(document.body, { childList: true, subtree: true });
-  /* 刷新前可能已经有模型在下载：进来就看一眼，还在跑就接着显示进度 */
+  /* 刷新前任务可能还在跑（也可能由队列、另一个窗口或命令行起的）：
+     进来先查一次 /api/task，running 就接上监控并立刻画出当前进度，
+     否则得等你自己再点一次提交，横幅和进度条才会出现 */
+  try {
+    const _t = await apiJson('/api/task');
+    if (_t && _t.running) {
+      startTaskWatch([], {
+        title: _t.title || T('status.task_running', '任务执行中'),
+        progress_text: _t.progress_text || '',
+        state: _t,
+      });
+    }
+  } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.3"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.3" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.4"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.4" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -19113,12 +19444,13 @@ qcRefresh();
     refreshFoot();
   }
 
-  /* 真·是否在跑：横幅在屏 + 标题是任务运行中（横幅收起时一律当没跑） */
+  /* 真·是否在跑：横幅在屏 + 轮询挂着（__phBusy 只有 startTaskWatch 置 true、收尾才置 false）。
+     以前拿标题里有没有「任务运行中」来猜，可标题写的是具体任务名，永远猜不中，
+     结果跑着片点一下「收起日志」连横幅带进度条一起收掉。 */
   function isRunning(){
     var ban = document.getElementById('tskBannerBox');
     if (!ban || ban.classList.contains('hidden')) return false;
-    var ti = document.getElementById('tskTitleBox');
-    return !!(ti && ti.textContent.indexOf('任务运行中') >= 0);
+    return window.__phBusy === true;
   }
 
   /* 横幅右侧两颗按钮：跑着时是 展开/收起日志；没跑时点「收起日志」一次就把横幅整条收掉 */

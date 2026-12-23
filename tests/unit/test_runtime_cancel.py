@@ -166,8 +166,10 @@ def test_absorb_reads_loading_blocks():
     assert rt.snapshot()["progress_text"] == "loading 5/50 blocks"
 
 
-@pytest.mark.parametrize("line,expect", [("encode ref", "编码参考帧"), ("decode frames", "解码成片")])
+@pytest.mark.parametrize("line,expect", [("encode ····· 0.6 s", "编码参考帧"),
+                                         ("decode 37.6 s", "解码成片")])
 def test_absorb_maps_encode_decode_stage(line, expect):
+    """只认带秒数的钟表行（`enc 5.2 s` 那种产物行缩写不算），产品语义不变。"""
     rt = _armed()
     rt._absorb(line)
     assert rt.snapshot()["progress_text"] == expect

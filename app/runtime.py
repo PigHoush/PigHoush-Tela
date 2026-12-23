@@ -8,15 +8,32 @@ from .paths import LAST_RUN_LOG, ensure_dirs
 
 STEP_RE = re.compile(r"step\s+(\d+)\s*/\s*(\d+)")
 LOAD_RE = re.compile(r"loading\s+(\d+)\s*/\s*(\d+)")
+# 引擎每开一趟就重画这行：`tela 0.29 MP · 362f · RTX 4080 SUPER (sm_89) · W8A8`。
+# 超分固定两趟（0.29 MP 低清 DiT → 1.17 MP 高清 pass），段号只能靠它数，
+# 否则用户在底部看到的就是「编码参考帧 / 解码成片」来回横跳、不知道跑到第几趟。
+SEG_RE = re.compile(r"\btela\s+([\d.]+)\s+MP\s+·\s+(\d+)\s*f\s+·\s+.+?\s+·\s+([A-Za-z0-9_]+)\s*$")
+# 引擎收尾自报的段内总账：`done 1/1 11.2 s`
+DONE_RE = re.compile(r"\bdone\s+(\d+)\s*/\s*(\d+)")
+# 阶段钟表。带秒数的才认；`enc 5.2 s`（产物行里的缩写）不算，别把三种阶段混成一种。
+# 点串是可选的：`decode 37.6 s` 引擎就不带点串，`encode ··· 0.6 s` 才带。
+DECODE_RE = re.compile(r"\bdecode\s+·?[·\s]*(\d+(?:\.\d+)?)\s*s\b")
+ENCODE_RE = re.compile(r"\bencode\s+·?[·\s]*(\d+(?:\.\d+)?)\s*s\b")
+DELOAD_RE = re.compile(r"\bdeloaded\b")
+# 引擎最后落盘的收尾行：`saved D:\...\up2x_xxx.mp4`
+SAVED_RE = re.compile(r"\bsaved\s+\S+")
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 # 引擎 HUD 的字符画块：不同终端/字体下引擎会选不同的块字符（░▒▓█ 或 ▀▄▌▐），两套都要剥
 HUD_RE = re.compile(r"[░▒▓█▀▄▌▐■□▪▫]{2,}")
 ELAPSED_RE = re.compile(r"(\d+(?:\.\d+)?)\s*s\s*/\s*~?\s*(\d+(?:\.\d+)?)\s*s")
-STAGE_RE = re.compile(r"\b(encode|decode)\b")
+# 到了这些阶段之后，HUD 重绘里迟到的计数行（`step i/n` / `loading i/n blocks`）就不可信了：
+# 照它更新会把已经转条纹的条子按回 1% 实心，用户看到的就是进度倒退。
+# encode 不在名单里——超分第二趟本来就是 decode 之后再来一次 encode。
+LATE_COUNT_BLOCK_STAGES = ("decode", "save", "unload", "finish")
 # 把一行里的数字归一，用来判断「是不是同一类 HUD 行在重复刷新」
 NUM_RE = re.compile(r"\d+(?:\.\d+)?")
-# 进度条那串点（encode ····· 3.2 s）长度每次都变，归一模板时一起压掉
-SPAN_RE = re.compile(r"[·•‥.\-=_]{2,}")
+# 进度条那串点（encode ····· 3.2 s）长度每次都变，中间还会夹空格（· ········），
+# 只认连续点会把同一条行当新行，刷起来能写满整份日志，所以点串里夹的空格也一起吞掉
+SPAN_RE = re.compile(r"(?:[·•‥.\-=_]\s*){2,}")
 
 
 EXIT_UNKNOWN = -1
@@ -62,6 +79,46 @@ def _hud_status(plain: str) -> str:
     return text[:90]
 
 
+def _seg_prefix(state: dict[str, typing.Any]) -> str:
+    """进度文案要不要挂段号。
+
+    只有真跑到第二趟才挂：单趟任务（生图、文生视频）永远是第 1 段，
+    给它们也标「第 1 段」只会让人以为后面还有一趟。
+    """
+    seg = int(state.get("segment") or 0)
+    return f"第 {seg} 段 · " if seg > 1 else ""
+
+
+def _stage(state: dict[str, typing.Any], stage: str, label: str) -> None:
+    """切阶段的唯一入口：顺手打一个起点时间。
+
+    `stage_at` 是给前端算「已用 Ns」用的（encode / decode 这类没分母的阶段）。
+    时间戳必须由后端记：只在前端记的话，刷新页面就会从 0 重算，
+    明明已经跑了 20 秒，条子却写着「已用 0s」。
+    """
+    if state.get("stage") != stage:
+        state["stage_at"] = time.time()
+    state["stage"] = stage
+    state["stage_label"] = label
+
+
+def _fmt_left(seconds: float) -> str:
+    """引擎自估的剩余时间。它估到 0 之后还会再跑一会儿，
+    写「剩约 0s」会让人以为卡死，所以一秒以下一律说「剩 <1s」。"""
+    return "剩 <1s" if seconds < 1 else f"剩约 {seconds:.0f}s"
+
+
+def _templatize(clean: str) -> str:
+    """把一行压成「同类行模板」，用来判断是不是同一行在反复刷新。
+
+    HUD 的进度点串每次长度不同（`···········` / `· ···········`），
+    先吞点串再归一数字，同一类行才会落到同一个键上、节流才真的生效。
+    """
+    text = SPAN_RE.sub(" #span ", clean)
+    text = NUM_RE.sub("#", text)
+    return re.sub(r"\s{2,}", " ", text).strip()
+
+
 def _child_env() -> dict[str, str] | None:
     """把设置里的回退模型目录交给引擎（COMFYUI_MODELS 只当只读回退，不覆盖主目录）。"""
     try:
@@ -100,6 +157,18 @@ class Runtime:
             "task_type": "",
             "title": "",
             "progress_text": "",
+            # 结构化进度：底部细进度条与「第几段」胶囊都读这几项，
+            # 不再靠前端去猜 progress_text 里那句中文是什么意思
+            "stage": "",             # start / load / encode / denoise / decode / save / unload / finish
+            "stage_label": "",       # 上面这些的中文名，前端直接显示
+            "segment": 0,            # 第几趟（超分两趟，生图/生视频恒为 1）
+            "segment_mp": "",        # 这一趟的像素量（0.29 MP / 1.17 MP），引擎自己报的
+            "current": 0,            # 阶段内已完成
+            "total": 0,              # 阶段内总数（0 表示这一阶段没有可信分母）
+            "percent": 0.0,          # 0–100，含义看 percent_source
+            "percent_source": "",    # 步数 / 块数 / 引擎估时 / 段账 / 完成
+            "eta": "",               # 引擎自估剩余，形如「剩约 3s」；没有就空
+            "stage_at": 0.0,         # 当前阶段的起点（epoch 秒），前端据此算「已用 Ns」
             "last_error": "",
             "last_result": None,
             "cancelled": False,
@@ -276,7 +345,7 @@ class Runtime:
             # 进度照常解析（前端进度条要它），但同一类 HUD 行每 2 秒才落一次日志：
             # HUD 每秒重画好几行、只变数字，全写进去就是几千行噪音
             self._absorb(clean)
-            tmpl = re.sub(r"\s{2,}", " ", SPAN_RE.sub(" ", NUM_RE.sub("#", clean))).strip()
+            tmpl = _templatize(clean)
             now = time.monotonic()
             if now - seen_at.get(tmpl, 0.0) < 2.0:
                 continue
@@ -291,25 +360,115 @@ class Runtime:
         return self._proc.wait(), out_path
 
     def _absorb(self, line: str) -> None:
-        text = ""
-        m = STEP_RE.search(line)
-        if m:
-            text = f"step {m.group(1)}/{m.group(2)}"
-            # 引擎 HUD 同时给「已用 x s / 估 ~y s」，抓出来让用户知道还要多久
-            e = ELAPSED_RE.search(line)
-            if e:
-                text += f" · 已用 {float(e.group(1)):g}s / 估 {float(e.group(2)):g}s"
-        else:
-            m = LOAD_RE.search(line)
-            if m:
-                text = f"loading {m.group(1)}/{m.group(2)} blocks"
-            else:
-                s = STAGE_RE.search(line)
-                if s:
-                    text = "编码参考帧" if s.group(1) == "encode" else "解码成片"
-        if text != "":
-            with self._guard:
-                self._state["progress_text"] = text
+        """把引擎 HUD 的一行翻成结构化进度（阶段 / 段号 / 计数 / 百分比 / 引擎自估剩余）。
+
+        HUD 是 5 行一组轮着刷（tela / encode|loading / vram / compute / →产物），
+        同一时刻只有一行带真进度，所以这里逐行判、命中就整体覆盖，不攒状态机。
+
+        两条约定：
+        - 段号只由 `tela x MP` 那行推进（超分两趟，像素量一变就是新一趟），
+          同时把这一趟的计数清零，否则上一趟的 50/50 blocks 会漏到下一趟去。
+        - `percent` 只在有可信分母时更新（步数 / 块数 / 引擎自估 / 段账），
+          encode、decode 这种没有分母的阶段保持原值，前端用「不确定」样式，
+          不做假进度——宁可停住也不给一个编出来的百分比。
+        """
+        with self._guard:
+            state = self._state
+            prefix = _seg_prefix(state)
+            eta_pair = ELAPSED_RE.search(line)
+
+            seg = SEG_RE.search(line)
+            if seg:
+                mp = seg.group(1)
+                if mp == (state.get("segment_mp") or ""):
+                    # 这行是 HUD 的固定一格，每帧都重画一次；像素量没变就还是同一趟，
+                    # 不推进段号，否则一次 50 秒的超分能被它数成 291 段。
+                    return
+                state["segment"] = int(state.get("segment") or 0) + 1
+                state["segment_mp"] = mp
+                _stage(state, "start", "启动")
+                state.update({"current": 0, "total": 0, "percent": 0.0,
+                              "percent_source": "", "eta": ""})
+                state["progress_text"] = f"第 {state['segment']} 段 · {mp} MP · 启动"
+                return
+
+            done = DONE_RE.search(line)
+            if done:
+                cur, total = int(done.group(1)), int(done.group(2))
+                percent = round(cur / total * 100, 1) if total else 0.0
+                _stage(state, "finish", "收尾")
+                state.update({"current": cur, "total": total, "percent": percent,
+                              "percent_source": "段账", "eta": ""})
+                state["progress_text"] = _seg_prefix(state) + f"收尾 {cur}/{total}"
+                return
+
+            step = STEP_RE.search(line)
+            if step:
+                if state.get("stage") in LATE_COUNT_BLOCK_STAGES:
+                    return
+                cur, total = int(step.group(1)), int(step.group(2))
+                # `step 12/50` 是「正在做第 12 步」，不是「已经做完 12 步」：
+                # 用 (cur-1)/total，最后一步停在 98%，收尾再由段账 / 落盘顶到 100。
+                # 起步至少给 1%：超分 DiT 只有 1 步，0% 会让细进度条看着像没动。
+                percent = max(round((cur - 1) / total * 100, 1), 1.0) if total else 0.0
+                source = "步数"
+                eta_text = ""
+                eta_left = ""
+                if eta_pair:
+                    used, guess = float(eta_pair.group(1)), float(eta_pair.group(2))
+                    eta_text = f" · 已用 {used:g}s / 估 {guess:g}s"
+                    eta_left = _fmt_left(max(guess - used, 0))
+                    if guess > 0:
+                        # 引擎自己也在估偏，这只是它给的时间进度，别当总进度用
+                        percent = round(min(used / guess, 0.99) * 100, 1)
+                        source = "引擎估时"
+                _stage(state, "denoise", "去噪")
+                state.update({"current": cur, "total": total, "percent": percent,
+                              "percent_source": source, "eta": eta_left})
+                state["progress_text"] = prefix + f"step {cur}/{total}" + eta_text
+                return
+
+            load = LOAD_RE.search(line)
+            if load:
+                if state.get("stage") in LATE_COUNT_BLOCK_STAGES:
+                    return
+                cur, total = int(load.group(1)), int(load.group(2))
+                _stage(state, "load", "加载权重")
+                state.update({"current": cur, "total": total,
+                              "percent": round(cur / total * 100, 1) if total else 0.0,
+                              "percent_source": "块数",
+                              "eta": (_fmt_left(max(float(eta_pair.group(2)) - float(eta_pair.group(1)), 0))
+                                      if eta_pair else "")})
+                state["progress_text"] = prefix + f"loading {cur}/{total} blocks"
+                return
+
+            dec = DECODE_RE.search(line)
+            if dec:
+                # percent 保留原值给别处参考，但来源必须清掉：这个阶段引擎没给分母，
+                # 前端要靠 percent_source 判「有没有可信分母」，不清就会一直画实心条。
+                _stage(state, "decode", "解码成片")
+                state.update({"current": 0, "total": 0, "eta": "", "percent_source": ""})
+                state["progress_text"] = prefix + "解码成片"
+                return
+
+            enc = ENCODE_RE.search(line)
+            if enc:
+                _stage(state, "encode", "编码参考帧")
+                state.update({"current": 0, "total": 0, "eta": "", "percent_source": ""})
+                state["progress_text"] = prefix + "编码参考帧"
+                return
+
+            if SAVED_RE.search(line):
+                _stage(state, "save", "写盘")
+                state.update({"percent": 100.0, "percent_source": "完成", "eta": ""})
+                state["progress_text"] = "完成"
+                return
+
+            if DELOAD_RE.search(line):
+                _stage(state, "unload", "卸载超分权重")
+                state.update({"eta": "", "percent_source": ""})
+                state["progress_text"] = prefix + "卸载超分权重"
+                return
 
     def cancel(self) -> bool:
         with self._guard:

@@ -14,6 +14,41 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 1.0.4 —— 结构化进度 + 横幅细条 + 刷新能接上（#21 第二部分，2026-12-23）
+
+**现象**：接着 #21 往下做。① 底部任务条只有「编码参考帧」「加载权重」这类**没有分母**的纯文本，超分跑了 50 秒也说不清走到哪、还剩多久；② 超分是两趟（`0.29 MP · W8A8` → `1.17 MP · INT8`），界面上完全看不出在第几趟；③ **页面刷新或另开一个页面，接不上正在跑的任务**——横幅不出现，要等下一次从页面自己提交才看得见；④ 跑片途中展开/收起日志、往队列里塞任务、切三个页签、窗口拉窄，横幅和条子各有各的毛病（详见下）。
+
+**根因**（逐条对应）：
+
+- `app/runtime.py::_absorb()` 只认 `step i/n`、`loading i/n blocks`、`encode|decode` 三类行，`Runtime.snapshot()` 没有结构化字段（`percent`、`eta`、`segment` 全缺），前端只能拿 `progress_text` 一个字符串自己猜；
+- 段号没有来源：两趟超分的行头是 `tela 0.29 MP` / `tela 1.17 MP`，原实现没有「同一 MP 重复刷不算新段」的判断，第一版把一次 50 秒的超分数成了 **291 段**（`logs\last-run.log` 里 `tela … MP` 行会随重绘反复出现）；
+- `decode` / `encode` / `unload` 分支只更新 `stage` 和 `eta`，**没有清 `percent_source`** → 前端看到「引擎估时」就当成有分母，实心条死停在 99% 不转条纹；
+- 第二趟 decode 之后引擎还会补发 `step` / `loading` 行，`_absorb()` 照收 → 百分比从 92% 掉回 1%（真机 trace 抓到条子宽度 1242px → 11.95px）；
+- `startTaskWatch()` 只在「提交任务 / 队列续跑 / 历史重跑」三处调用，`DOMContentLoaded` 里不查 `/api/task`，所以任务从别处起来时页面看不见；
+- i18n 缺 7 个来源键（`st.src_steps` / `st.src_blocks` / `st.src_engine` / `st.src_ledger` / `st.src_done` / `st.seg_n` / `st.elapsed_n`），英文界面这几处回落成中文；
+- `finishTaskBar()` 没把来源写成「完成」，界面显示「—%」；
+- 入队时 `startTaskWatch()` 一进门就执行整段重置，把正在看的预览和日志面板一起清零（实测 `termChars` 从 545 变 0）；
+- 资产库页（`html.ast-mode`）把三个 `stg*` 全遮住，舞台右上那颗「停止任务」按不到，而横幅那颗又被 `html.ph-ui #tskBannerBox #tskCancelTaskBtn{display:none!important}` 收掉 → **这一页跑着片时没有任何停止入口**，只能关窗口。
+
+**改法**（后端 `app/runtime.py` + 前端 `web/index.html`，不改引擎参数、不动 SSE 协议）：
+
+- 后端 `snapshot()` 增 9 个字段：`stage` / `stage_label` / `segment` / `segment_mp` / `current` / `total` / `percent` / `percent_source` / `eta`（外加 `stage_at` epoch 秒），`_absorb()` 重写为「八类命中即整体覆盖」；新增 `_stage()` 统一打点，`stage` 变化时才盖时间戳，刷新后「已用 Ns」不会从 0 重算；
+- 同一 MP 重复刷不推进段号（补回归用例 `test_same_mp_repaint_does_not_advance_segment`）；`decode` / `encode` / `unload` 清 `percent_source`；新增常量 `LATE_COUNT_BLOCK_STAGES = ("decode", "save", "unload", "finish")`，这些阶段之后不再接受 `step` / `load` 行（`encode` 故意不在名单，第二趟本来就是 decode 之后再来 encode）；
+- 前端把细条嵌进任务横幅、与标题同一区域：`task-main` > `task-head`（spinner + 标题 + 原 `tskProgTxt`）+ `#tskProgLine`（段胶囊 + 轨道 `#tskBarFill` + ETA 胶囊 + 百分比），有分母走实心、无分母走条纹（`background-position` 动画，不用 `translateX`，headless 截图不会跑出可视区）；
+- `startTaskWatch(ownIds, resume)` 加 `taskWatchOn` / `taskWatchOwn` 防重入：已在看任务时再提交只并入 own 列表、不清预览；队列交接那一拍显式切回不确定态；收尾才 `finishTaskBar`（满绿 + `100% 完成`）；
+- `DOMContentLoaded` 末尾查 `/api/task`，`running` 就把 `{title, progress_text, state}` 直接喂给 `startTaskWatch`，页面一打开就接上；
+- i18n 补 7 键 + `SRC_I18N` / `srcLabel()`；`finishTaskBar` 补「完成」来源；
+- `.task-track` 加 `min-width:72px`（窄窗口条子不被压成一条线）；
+- 资产库页单独开一条口子：`html.ph-ui.ast-mode #tskBannerBox #tskCancelTaskBtn{display:inline-flex!important}`。
+
+**验证**（全部本机实测，未上真机以外的环境）：
+
+- `pytest tests/unit` **610 项全绿**（新增 `tests/unit/test_runtime_progress.py` 19 项）；`ruff check app tests` 干净；9 个内联 `<script>` 块 `node --check` 全过；
+- 五支 CDP 探针（Edge headless，不抢桌面）：① 四态截图，`decode` 转条纹（条纹区间 x=17..544 ≈ 42% 宽，轨道 560–1250 实测 RGB 231,236,244）、第 2 段显示 `第 2 段 · 1.17 MP`、完成态 `1328px` 满绿 `100% 完成`；② 新开页面自动接上 `已用 4s`；③ 跑到一半 reload 接上 `已用 11s`，与后端 `stage_at` 一致；④ 展开→收起日志后横幅与条子都在、英文界面 `elapsed 9s / Copy path / Show log`；⑤ 入队后预览未被清（`termChars` 545 → 645 递增、`hud:true`）、decode/save 被按回步数 **0 次**、800px 窗口轨道最小 330px；⑥ 跑片中依次切 角色替换 / H3视频 / H3图片 / 资产库：前三页 `actHost` 120ms 内跟随新页签、横幅与 `已用` 连续（4→6→7→8→11s）、HUD 文本 754 字符不变，资产库页 `bannerCancel: shown` 且真点一下 → `running=false cancelled=true 任务已手动取消`；
+- **未验证**：队列交接（`stillQueued`）分支——超分在跑时再提交会被后端 `409` 拦住，本地造不出队列，只有视频页连跑×N 或真入队才能触发。
+
+**回滚**：后端 `app\runtime.py.bak-20261223f`（14,110 B）、前端 `web\index.html.bak-20261223g`（991,123 B）与 `.bak-20261223h`（999,387 B）；对应提交见 `git log`。
+
 ## 1.0.3 —— 运行中展开日志面板不再空白（#21 第一部分，2026-12-23）
 
 **现象**：贡献者报 #21（v0.15.33 / 引擎 0.5.25，SeedVR2 7B Sharp INT8 4x 超分，608×352、1433 帧）：底部任务条长期停在「编码参考帧」，跑了 1 小时既没有百分比也没有 ETA，而这时展开日志面板是**一块空白**——内容其实都在 `logs\last-run.log` 里（`/api/status` 返回 `progress_text="编码参考帧"`、`elapsed=5197.1`）。人看到的是「卡死 + 没有任何输出」，实际引擎在正常出活，只是前端不给看。
