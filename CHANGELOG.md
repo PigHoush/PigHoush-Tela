@@ -14,6 +14,26 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 维护（2026-12-24）· CI 盘符闸误拦测试里的真实日志样本
+
+不涉及版本号（产品行为不变，只动测试文件），单独记一条。
+
+**现象**：12-23 08:39 的 `main` 上 CI 三个 Python job（3.11 / 3.12 / 3.13）一起红，失败步骤是「拦截本机绝对路径」，日志只有一行命中：
+
+```text
+tests/unit/test_runtime_progress.py:34:HUD_SAVED = "saved D:\…\outputs\upscaled\up2x_1223_133623_loop363.mp4"
+```
+
+（原行里本机工程目录那段已按仓库规矩脱敏，避免这条闸拦到变更记录自己。）
+
+**根因**：1.0.4 加结构化进度测试时，为了「断言引擎真实打印的样子」，把这批 HUD 行从本机 `logs/last-run.log` 原样抄进了用例常量，`saved` 那一行便带上了本机盘符。`.github/workflows/ci.yml:52` 的闸是全仓 `git grep -nIE '[A-Za-z]:\\{1,2}(PigHoush|Users)'`，命中即红——这条闸本身是对的，是样本不该原样落库。解析侧不看路径前缀：`app/runtime.py` 的 `SAVED_RE = re.compile(r"\bsaved\s+\S+")`，只认 `saved` 后面那个非空白 token。
+
+**改法**：只改 `tests/unit/test_runtime_progress.py` 一处常量，改成仓库相对形态 `saved outputs\\upscaled\\up2x_1223_133623_loop363.mp4`，并在上面加三行注释写清「真实行带盘符、CI 不允许落库、解析不看前缀」，免得下次又照抄真实日志。后端、前端、版本号一个没动。
+
+**验证**：`pytest tests/unit/test_runtime_progress.py -q` 21 passed；`pytest tests/unit -q` 306 passed；`ruff check app tests run_tela.py` All checks passed；`compileall -q app run_tela.py` 退出码 0；用 CI 同一条正则本地 `git grep` 自查 0 命中。
+
+**回滚**：`%TEMP%\test_runtime_progress.py.bak-20261224`（改前副本），或回退本提交。
+
 ## 1.0.5 —— 资产区「站在用户角度」整改（2026-12-23）
 
 **现象**（都是把资产页当用户去用一遍撞出来的）：

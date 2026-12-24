@@ -31,7 +31,10 @@ HUD_STEP = "step 1/1 · 25.8 s / ~26 s"
 HUD_ENCODE = "encode · ············· 0.6 s"
 HUD_DECODE = "decode 37.6 s"
 HUD_DONE = "done 1/1 11.2 s"
-HUD_SAVED = "saved D:\\PigHoush Studio WebUI\\PigHoush Tela\\outputs\\upscaled\\up2x_1223_133623_loop363.mp4"
+# 真实日志里这一行是绝对路径（带本机盘符）。CI 的「拦截本机绝对路径」会挡住
+# 「盘符 + 本机目录名」的写法，而这里的解析只看 `saved <非空白>`（SAVED_RE），
+# 不依赖路径前缀，所以按仓库相对形态落库。
+HUD_SAVED = "saved outputs\\upscaled\\up2x_1223_133623_loop363.mp4"
 
 
 # ---------------- 段号（超分两趟）----------------
