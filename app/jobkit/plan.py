@@ -871,6 +871,9 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         spark_reblock = ""
 
     effective = {
+        # 落盘那一步（launcher.prepare_video）要靠它判断该不该切引导片；
+        # 原来只在 build_argv 里补，入队/直跑都比它早，切片因此永远不触发
+        "mode": mode,
         "prompt": str(prompt),
         "prompt_negative": str(req.get("prompt_negative", "") or ""),
         "seconds": seconds,

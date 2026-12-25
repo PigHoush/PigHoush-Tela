@@ -9,7 +9,27 @@ from .plan import build_argv, write_storyboard
 
 
 def _stamp() -> str:
-    return time.strftime("%m%d_%H%M%S")
+    """秒级 + 毫秒三位。
+
+    原来只有秒：同一秒内连提两个任务会拿到同一个 tag，两个任务共用一份
+    `{tag}.prompt.txt` / `{tag}.guide.mp4`，后写入的把先写入的覆盖掉 ——
+    先跑的那条读到的其实是后一条的提示词（2026-12-25 九人换人实测复现：
+    两段同时入队，第一段跑出来是第二段的词）。
+    """
+    return time.strftime("%m%d_%H%M%S") + f"_{int(time.time() * 1000) % 1000:03d}"
+
+
+def _unique_tag(kind: str, suffix: str) -> str:
+    """在时间戳之上再保一层唯一：同毫秒重复时顺延编号，绝不共用提示词文件。"""
+    base = f"{kind}_{_stamp()}"
+    tag = f"{base}{suffix}"
+    if suffix:
+        return tag
+    n = 2
+    while (CACHE / f"{tag}.prompt.txt").exists() or (CACHE / f"{tag}.guide.mp4").exists():
+        tag = f"{base}_{n}"
+        n += 1
+    return tag
 
 
 def _slug(text: str, limit: int = 28) -> str:
@@ -25,6 +45,15 @@ def _trim_guide(effective: dict[str, typing.Any], tag: str) -> str:
     """
     start = float(effective.get("start_sec") or 0)
     guide = str(effective.get("guide_video") or "")
+    if not guide:
+        # 归一化之后没有单独的 guide_video 键：引导片是 ref_images 的最后一项
+        # （swap 槽位顺序 角色图 → 追加图 → 引导片），按扩展名把它挑出来
+        for one in reversed(list(effective.get("ref_images") or [])):
+            text = str(one)
+            path_part = text.rsplit(":", 1)[0] if text.rsplit(":", 1)[-1].endswith("mp") else text
+            if pathlib.Path(path_part).suffix.lower() in (".mp4", ".mov", ".webm", ".mkv", ".avi"):
+                guide = path_part
+                break
     if start <= 0 or not guide or not pathlib.Path(guide).exists():
         return ""
     from .. import media  # 放在函数里，避免与 media→settings 的导入顺序互相牵制
@@ -35,7 +64,10 @@ def _trim_guide(effective: dict[str, typing.Any], tag: str) -> str:
     clip = CACHE / f"{tag}.guide.mp4"
     try:
         cp = media._run([ff, "-y", "-ss", f"{start:g}", "-i", guide, "-t", f"{span:g}",
-                         "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                         # 不能丢音轨：角色替换常配 --audio forced，要从引导片拷原音，
+                         # 切出来没声音引擎会直接报「needs the clip's sound」退出码 1
+                         "-c:a", "aac", "-b:a", "192k",
                          str(clip)], timeout=180)
     except Exception as exc:  # 切失败不影响主流程，退回原片
         return f"起点没生效：切引导片出错（{exc}）"
@@ -66,8 +98,12 @@ def _trim_guide(effective: dict[str, typing.Any], tag: str) -> str:
 def prepare_video(effective: dict[str, typing.Any], cfg: dict[str, typing.Any], tag_suffix: str = "") -> dict[str, typing.Any]:
     """写提示词缓存 + 算出产物路径，返回 {prompt_file, out_file, title, kind}。"""
     ensure_dirs()
-    mode = str(effective.get("mode", "video"))
-    tag = f"{'img' if mode == 'image' else 'vid'}_{_stamp()}{tag_suffix}"
+    mode = str(effective.get("mode") or "")
+    if not mode:
+        # effective["mode"] 要到 build_argv 里才补上，prepare 阶段取不到；
+        # 只认这个键，「起点切片」会永远不触发（拿 swap_engine + guide_video 当硬标志）
+        mode = "swap" if (effective.get("swap_engine") and effective.get("guide_video")) else "video"
+    tag = _unique_tag('img' if mode == "image" else 'vid', tag_suffix)
     note = _trim_guide(effective, tag) if mode == "swap" else ""
     if note:
         notes = effective.setdefault("notes", [])

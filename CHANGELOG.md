@@ -14,6 +14,27 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 1.0.6（2026-12-25）· 角色替换「起点切片」三处修复（九人换人真跑撞出来的）
+
+**现象**：拿一个 19 秒原片拆两段做九人换人（0–9.5s / 9.5–19s），两段同时入队。第一段跑完画面全是错的；第二段直接失败——`tela: the render needs the clip's sound (forced audio); pass --audio generate or --audio none for silent inputs`，退出码 1。
+
+**根因（三处，全在入队／落盘这条链上）**：
+
+1. `launcher._stamp()` 只到秒。同一秒提交两个任务拿到同一个 `vid_MMDD_HHMMSS` tag，两个任务共用一份 `{tag}.prompt.txt`、一份 `{tag}.guide.mp4`，后写的覆盖先写的。队列先跑的那条读到的其实是后一条的提示词（历史可对：`a86612d95cf1` 的 out_name 写 Subject1，画面却是第二段的人）。
+2. `launcher.prepare_video()` 拿 `effective["mode"]` 判断要不要切引导片，但这个键要到 `plan.build_argv()` 才补（`plan.py:1074`），入队与直跑都比它早 → 取不到，切片从未触发；就算取到，`_trim_guide()` 找的是 `effective["guide_video"]`，而归一化后引导片只以 `ref_images` 末项存在（`uiadapter` 不给单独键）→ 又一次提前返回。两条叠加的结果是 `guide_trimmed` 在历史里始终为空、`notes` 也空：这个功能写了但从来没生效。
+3. 切片命令带 `-an`。`--audio forced` 要求引导片自带音轨，切掉声音引擎直接拒跑。
+
+**改法**（`app/jobkit/launcher.py`、`app/jobkit/plan.py`）：
+
+- `_stamp()` 补毫秒三位；新增 `_unique_tag()`——同毫秒撞了就在时间戳后顺延 `_2`、`_3`，判据是 `{tag}.prompt.txt` / `{tag}.guide.mp4` 已存在。
+- `plan.normalize_video()` 造 effective 时把 `mode` 一并写进去（源头修）；`prepare_video()` 再兜一层：`mode` 为空且 `swap_engine` + `guide_video` 齐备时按 swap 处理。
+- `_trim_guide()` 取不到 `guide_video` 时，从 `ref_images` 末尾按扩展名（mp4/mov/webm/mkv/avi）把引导片挑出来。
+- 切片命令去 `-an`，改 `-c:a aac -b:a 192k`，切出的片段带音轨。
+
+**验证（真跑，不是单测）**：19s 原片拆两段，各 9.5s / 226 帧 / 1280×832 / 24fps，int4 底座（`minimax-h3-ref2va-int4` + `ref2v_turbo_4step_v0.1` + `h3_character_swap_v1.5`，euler / 6 步 / CFG 1.0），单段 ~373s、显存峰值 30.8 / 29.0 GiB（ring 外溢，未 OOM）。两段 tag 分别是 `vid_1225_134225_476` 与 `vid_1225_134225_942`（毫秒不同、prompt md5 不同）；seg2 的 `guide_trimmed` 命中 `vid_1225_134225_942.guide.mp4`（8.23 MB，带 aac），notes 写「已从第 9.5s 起切了 9.5s 引导片」。成片抽帧核对：首段开场护目镜位 → 黑 T 恤 + 黑银细框方镜；4.0s 长棍位 → 圆脸微胖 + 黑粗框；7.0s 持盾位 → 短碎发 + 金细圆框，盾牌与动作全保留，无原英雄脸残留，无双视图拼进画面；二段 6.0s 白衬衫 + 米白针织内搭 + 银细圆框 + 手持闪电，8.6s 大红围巾短波波头女 + 右侧持盾，与上一段连续。**未验证**：新增的 `mode` 字段在导出路径（`/api/presets`、导演包 zip）上的读取，未复跑。
+
+**回滚**：`_backup\20261225_swapfix\`（launcher.py / plan.py / settings.py / pyproject.toml / index.html）；或回退到 1.0.5 的 `3a1f4f1`。
+
 ## 验收（2026-12-25）· `#21` 遗留两项：刷新接流 / 队列交接（真跑通过，无代码改动）
 
 不涉及版本号（产品行为不变），只留验收记录，单独记一条。
