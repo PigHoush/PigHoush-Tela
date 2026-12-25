@@ -14,6 +14,20 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 发版（2026-12-24）· `v1.0.5` 补整包
+
+不涉及版本号（产品行为不变），只补发布物与打包脚本一处，单独记一条。
+
+**现象**：发布页 `v1.0.5` 只有 2 MB 的 update 包，整包仍停在 `v1.0.2`（667.4 MB），README 自己也写着「`v1.0.3` / `v1.0.4` / `v1.0.5` 都没有重新打包」。想「解压双击就用」的人拿不到 1.0.5 的整包，只能从源码起或下 1.0.2 再拿 update 覆盖。
+
+**根因**：不是脚本能力问题，是发版流程漏了——`tools\build-portable.ps1 -WithEngine` 每次都能出整包，但 1.0.3 / 1.0.4 / 1.0.5 三次只发了 update 包。打包脚本另有一处长期问题：`engine\assets` 与 `engine\presets` 里各自套着一层同名目录（`assets\assets`、`presets\presets`），是早前打包把产物误拷回源目录留下的，`robocopy /E` 会把它们连同名一起打进包。
+
+**改法**：跑 `tools\build-portable.ps1 -WithEngine` 出 `PigHoush-Tela-Win-1.0.5-full.zip`（首轮 667.5 MB，含脏嵌套）。脚本第 4.5 段两处 `robocopy` 加 `/XD $d` 排除同名子目录，源里那两份脏目录（15 文件 / 14.8 MB）已送回收站，重打后 658.6 MB、2242 条目、嵌套条目 0。
+
+**验证**：包内 `engine\tela.exe`、`tela.dll`、`cublasLt64_13.dll`、`ffmpeg.exe`、`ffprobe.exe`、`assets\qwen2-tokenizer`、`presets\*.txt`、`docs\licenses\tela-BUSL-1.1.txt`、`runtime\python\python.exe`、`启动 / 停止 PigHoush Tela.bat`、`使用说明.txt` 齐全；`app/settings.py` 的 `VERSION = "1.0.5"`；`tests/unit/test_runtime_progress.py` 已是脱敏版（无盘符）；包内无 `.env` / `settings.json` / `credentials` / `logs`，`app/data` 只有模型清单 `model_stack.json`（无密钥）。脚本第 6 步用包内 runtime 自检打印「运行时自检通过：1.0.5」。`_dist\SHA256.txt` 已按新包重算。
+
+**回滚**：包在 `_dist\` 下，删掉即回到上一轮；脚本改动回退本提交；脏目录在回收站里。
+
 ## 维护（2026-12-24）· CI 盘符闸误拦测试里的真实日志样本
 
 不涉及版本号（产品行为不变，只动测试文件），单独记一条。

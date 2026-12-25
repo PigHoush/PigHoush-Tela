@@ -86,7 +86,9 @@ if ($WithEngine) {
   foreach ($d in @('assets', 'presets')) {
     $srcDir = Join-Path $engSrc $d
     if (Test-Path -LiteralPath $srcDir) {
-      robocopy $srcDir (Join-Path $engDst $d) /E /NFL /NDL /NJH /NJS /np | Out-Null
+      # /XD $d 排除「目录里再套同名目录」：engine\assets\assets 这类是历史打包误拷回来的，
+      # 不排会把 tokenizer 与 presets 各打两份进包（1.0.2 就带着这份脏，实测 15 条目 / 14.8 MB）
+      robocopy $srcDir (Join-Path $engDst $d) /E /XD $d /NFL /NDL /NJH /NJS /np | Out-Null
     }
   }
   Copy-Item -LiteralPath (Join-Path $root 'docs\licenses\tela-BUSL-1.1.txt') (Join-Path $engDst 'LICENSE-tela.txt') -Force
