@@ -14,6 +14,24 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 补包（2026-12-27）· v1.0.6 补齐整包 / update 包 / SHA256
+
+不涉及代码与版本号（`VERSION` 仍 1.0.7，补的是历史版本 1.0.6 的产物）。
+
+**现象／背景**：`v1.0.6` 发布时只发了正文、没挂包（`assets=0`），正文里写「请用 `v1.0.5` 整包」，等于这个版本对外没有任何可下载的安装包。原因是当时当作代码级修复处理，没跑打包这一步。
+
+**改法**：
+
+- 用 `git worktree add --detach %TEMP%\tela-106 d79e844` 建临时工作树，`app/settings.py` 读到 `1.0.6`。
+- 引擎按发布当时的组合复刻：把 `engine\_backup_0.5.26-20261225\` 整份铺进工作树 `engine\`，再补 `ffmpeg.exe` / `ffprobe.exe`（这两个不在引擎包内，取自现网）；`tela.exe --version` 读到 `sfumato tela 0.5.26 (abi v5)`。
+- 工作树里没有 `.venv`（它是 gitignore 的，不进版本树），脚本第 32 行会直接 `throw`；用 junction 指回主工程的 `.venv` 解决，没复制。
+- `tools\build-portable.ps1 -OutDir %TEMP%\tela-106-dist -WithEngine` → `PigHoush-Tela-Win-1.0.6-full.zip` 690584451 B（658.6 MB）、`PigHoush-Tela-1.0.6-update.zip` 2145601 B、`SHA256.txt`。
+- 三个附件上传到 Release `498613470`（full `947683822`、update `947698039`、SHA256 `947698331`），并改写释放说明的「说明」段：注明整包是 0.5.26 复刻、要最新引擎用 `v1.0.7`。
+
+**验证**：包内 2242 条目，`engine\tela.exe`（134.2 MB）、`tela.dll`（132.8）、`ffmpeg.exe`（217.3）、`ffprobe.exe`（217.1）、`cublasLt64_13.dll`（470.6）、`LICENSE-tela.txt` 全在；`app/settings.py` 的 `VERSION` 读到 `1.0.6`。Release 资产数 0 → 3。下载链接按第⑤步验收：`302 → 200`、`Content-Length: 690584451`（与本地包一致）、`-r 0-1023` 回 `206`、首 4 字节 `50-4B-03-04`。
+
+**回滚**：Release 附件可删；临时工作树用 `git worktree remove --force` 清掉，临时目录整份删除。
+
 ## 整理（2026-12-27）· 清掉 11.7 GB 冗余备份与构建中间物，目录数 2510 → 686
 
 不涉及代码与版本号（`VERSION` 仍 1.0.7），只动磁盘体积物。
