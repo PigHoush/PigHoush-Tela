@@ -18,7 +18,12 @@ DONE_RE = re.compile(r"\bdone\s+(\d+)\s*/\s*(\d+)")
 # 点串是可选的：`decode 37.6 s` 引擎就不带点串，`encode ··· 0.6 s` 才带。
 DECODE_RE = re.compile(r"\bdecode\s+·?[·\s]*(\d+(?:\.\d+)?)\s*s\b")
 ENCODE_RE = re.compile(r"\bencode\s+·?[·\s]*(\d+(?:\.\d+)?)\s*s\b")
-DELOAD_RE = re.compile(r"\bdeloaded\b")
+# 引擎「卸权重」有两条语义完全不同的日志，共用一个 \bdeloaded\b 会张冠李戴：
+#   `deloaded base generator` —— 卸底模给超分腾显存，超分这才刚要开始（前置动作）
+#   `upscaler deloaded` / `deloaded upscaler` —— 超分跑完卸超分权重（真收尾）
+# 用过宽的 \bdeloaded\b 会把前者判成后者，横幅就全程挂着「卸载超分权重」。
+BASE_DELOAD_RE = re.compile(r"deloaded[^\n]*\bbase\s+(?:generator|model)", re.I)
+UPSCALER_DELOAD_RE = re.compile(r"\bupscal(?:er|e)?\b[^\n]*\bdeloaded|deloaded[^\n]*\bupscal(?:er|e)?\b", re.I)
 # 引擎最后落盘的收尾行：`saved D:\...\up2x_xxx.mp4`
 SAVED_RE = re.compile(r"\bsaved\s+\S+")
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
@@ -231,6 +236,9 @@ class Runtime:
             self._state.update({"running": True, "task_type": job_type, "title": caption,
                                 "progress_text": "启动中…", "started_at": time.time()})
         ensure_dirs()
+        # 起飞这一拍就把快照广播出去：不管任务是从页面按钮、命令行、还是队列 worker 起的，
+        # 已经打开的页面都能立刻接上横幅与进度（#22 的第二条根因——别处提交的任务要等跑完才知道）
+        self._emit({"type": "task", "task": self.snapshot()})
         threading.Thread(target=self._run, args=(job_type, caption, argv, cwd, on_done), daemon=True).start()
 
     def _run(self, job_type: str, caption: str, argv: list[str], cwd: str | None,
@@ -464,9 +472,17 @@ class Runtime:
                 state["progress_text"] = "完成"
                 return
 
-            if DELOAD_RE.search(line):
+            if BASE_DELOAD_RE.search(line):
+                # 卸底模是超分开始前的腾显存动作，不是收尾。percent 必须归零：
+                # 上一阶段的 100% 留在这里，超分阶段就一直是满格，看着像已经跑完（#22 第三条）
+                _stage(state, "unload_base", "卸载底模·进入超分")
+                state.update({"eta": "", "percent": 0.0, "percent_source": ""})
+                state["progress_text"] = prefix + "卸载底模，准备超分"
+                return
+
+            if UPSCALER_DELOAD_RE.search(line):
                 _stage(state, "unload", "卸载超分权重")
-                state.update({"eta": "", "percent_source": ""})
+                state.update({"eta": "", "percent": 0.0, "percent_source": ""})
                 state["progress_text"] = prefix + "卸载超分权重"
                 return
 

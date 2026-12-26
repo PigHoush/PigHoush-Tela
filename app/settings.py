@@ -36,7 +36,7 @@ from .paths import ROOT, SETTINGS_FILE, ensure_dirs, from_portable, to_portable
 
 
 
-VERSION = "1.0.6"
+VERSION = "1.0.7"
 
 
 

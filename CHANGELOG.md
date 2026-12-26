@@ -14,6 +14,59 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 1.0.7（2026-12-26）· 竞速任务横幅五条（#22）
+
+**现象**（issue #22，用户在 engine 档 `SeedVR2 7B` 超分上撞到的，逐条对应 issue 原文）：
+
+1. 从「生成历史」里挑一条重跑，横幅标题一直是页面里写死的「任务执行中 / Task running」，看不出到底在跑哪一条。
+2. 用命令行或另一个窗口提交任务，本页横幅根本不动。
+3. 超分两趟的模型卸载阶段，横幅一直显示「卸载模型」，分不清是卸底模还是卸超分权重，而且进度百分比在卸载阶段还挂着上一段的 100%。
+4. `SeedVR2` 的某些阶段引擎压根不往 stdout 输出进度，界面只有一根条纹条在走，「已用 N 秒」一直涨，看不出是引擎没报数还是页面卡死。
+5. 任务在跑时刷新/关闭页面，提示语只是「离开页面」，没说是任务会继续、重开能接上。
+
+**根因**：
+
+1. `pupRun()` 提交成功后只用了 `res.ok`，丢掉了后端已经知道的标题与阶段；横幅靠 `startTaskWatch([])` 的默认文案起步，要等 800ms 轮询第一拍才可能改。
+2. 页面只在**打开日志面板**时才 `openLogStream()`，没开日志就没有 SSE；而运行中后端只推 `log` 帧，`task` 快照只在收尾推一次 —— 两件事叠加，外部入口起的任务本页永远不会知道。
+3. `runtime._absorb()` 里只有一条 `DELOAD_RE = r"\bdeloaded\b"`，把 `upscaler deloaded base generator`、`upscaler deloaded` 两类行认成同一件事，都写成「卸载模型」；且两处都没把 `percent` 归零，上一段的 100% 残留到下一阶段。
+4. 条纹态（`indet`）下 `renderTaskBar()` 只显示「已用 Ns」，没有说明为什么没有百分比。
+5. `beforeunload` 忙时文案与任务真实行为不一致。
+
+**改法**（四个文件）：
+
+- `app/api/upscale_api.py`：`POST /api/upscale` 成功时把 `RUNTIME.snapshot()` 一并塞进 `res["task"]` 返回，前端拿到就能立刻按真标题挂监控。
+- `app/runtime.py`：`start()` 起飞这一拍 `_emit({"type":"task","task": self.snapshot()})`，任何入口（页面按钮、命令行、队列 worker）起的任务都会广播，已开着的页面都能接上。
+- `app/runtime.py`：`DELOAD_RE` 拆成 `BASE_DELOAD_RE`（`deloaded…base generator/model`）与 `UPSCALER_DELOAD_RE`（`upscaler…deloaded` / `deloaded…upscaler`），分别落 `stage=unload_base`（卸载底模·进入超分）与 `stage=unload`（卸载超分权重），两者都把 `percent` 归零、`percent_source` 清空，不再继承上一段 100%。
+- `web/index.html`：`pupRun()` 用 `res.task` 挂 `startTaskWatch`；`applyLogStreamMessage()` 认 `msg.task` 帧（在跑就校正标题/阶段，未在盯就延后一拍挂监控，收尾帧仍交给 800ms 轮询，避免双 toast）；新增 `idleWatchTick()` + `startIdleWatch()` 空闲守望（2.5s 一次 `/api/task`，页面隐藏时不轮询，`visibilitychange` 切回前台补一拍）；`renderTaskBar()` 条纹态「已用」≥8 秒时补一句「引擎未输出进度」；`beforeunload` 忙时文案改为「任务仍在后台运行：关闭或刷新只断开本页，任务与产物不受影响，重新打开页面会自动接上」。
+
+**验证**：
+
+- 静态：两个 py 过 `py_compile` + `ruff`；`index.html` 九个内联 `<script>` 过 `node --check` 0 失败；`DELOAD` 两条正则六条用例逐条命中正确（`deloaded base generator (releasing VRAM)` → `unload_base`；`upscaler deloaded` → `unload`；旧 `\bdeloaded\b` 对 base 行也 True，作为反证）。
+- 服务重启后 `/api/version-info` 三处均 1.0.7。
+- **外部入口实测**（页面不点任何按钮、不开日志面板，从命令行 `POST /api/upscale`）：横幅在 2.5s 内自动拉起，标题立刻是真实标题（`超分 2x · 1536x640 → 3072x1280 · vid_1225_…`），不再是写死文案；运行中 `Task running` 态下转圈、取消按钮、条纹条齐备；跑到第 8 秒自动出现`已用 8s · 引擎未输出进度`；收尾 800ms 内切到 `Task finished: … 100% done` 满绿并出现「关闭」，产物 `up2x_idlewatch_v107.mp4` 落盘。
+- **未验证**：`unload_base` / `unload` 两个阶段在真片上的显示 —— 本机 `SeedVR2` 未装，唯一装了的 `relayvsr` 在 0.6.0 上跑 engine 档必崩（见下条），所以这两段只有正则与状态机的直接喂入验证（`_absorb()` 逐行喂 `deloaded base generator` / `upscaler deloaded` → `unload_base/0/''`、`unload/0/''`，符合预期）。
+
+**顺带发现（另案，不在本版修）**：引擎 0.6.0 上 `--upscaler relayvsr…:x2` 在 render 完成后必崩，报 `tela: checked_rgb_bytes: dimensions must be positive`（exit 1）。用 `608x352 / 22 帧`、裸名 `relayvsr:x2` 与全名 `relayvsr_x2_lightx2v_int8_convrot.safetensors:x2`、带 / 不带 `--canvas` 四种组合都复现；同一支片在 0.5.26 上正常（记录见技能侧 `run-log.md` 第 20 条）。命令本身由应用层拼，但四种拼法全崩，判断落在引擎侧，待上游定位。
+
+**回滚**：`web/index.html.bak-20261226`、`app/runtime.py.bak-20261226`、`app/api/upscale_api.py.bak-20261226`（`settings.py` 与 `pyproject.toml` 只是版本号）。
+
+## 引擎升级（2026-12-25）· tela.exe 0.5.26 → 0.6.0（cu134）
+
+不涉及应用版本号的记录（`VERSION` 不变），只记录引擎二进制升级。
+
+**现象／背景**：上游 `sfumato-ai/tela` 于 12-25 14:37 发 v0.6.0，本地 engine 停在 0.5.26（12-20 的版本）。差的那一版里有两项直接决定「两段换人能不能无缝接上」：`--extend <clip.safetensors>[:head|:tail]`（100% 无损 AV latent 续接，第二段从上一段 latent 尾部继续，不走 Video/Audio VAE 往返，`#500`）、`--prefix-noise-aug <0..0.5>`（`--extend` 链里对冻结前缀 token 的非对称噪声增广，默认 0 逐位一致，`#499`），外加 `tela decode <seg1> [<seg2>:overlap=<N|auto>] -o out.mp4` 的多段 latent 一次连续解码。
+
+**改法**：
+
+- 取 `tela-windows-x86_64-cu134.zip`（463 MB）：本机驱动 621.14，满足 cu134 要求；`curl.exe --noproxy '*'` 直连即通，无需代理；SHA256 与官方 `SHA256SUMS.txt` 一致（`97DEA9646EDF…48EBFA`）。
+- 覆盖前把将被替换的文件整体备份到 `engine\_backup_0.5.26-20261225\`（755.8 MB：tela.exe / tela.dll / 5 个运行时 dll + assets / presets / include / lib）。
+- 包内是 `bin\ assets\ presets\ include\ lib\` 布局，现网 engine 是扁平布局：`bin\*` 平铺进 `engine\`，四个子目录按同名覆盖（比对过内容完全同构，没有一份是工程自定义文件）。**新包 bin 不含 ffmpeg.exe / ffprobe.exe**，所以这两个保留原有未动。
+- 六个历史目录 `_backup_0.5.19`、`_backup_0.5.20`、`_backup_0.5.23`、`_backup_0.5.23-exe-20261218`、`_backup_0.5.24-exe-20261219`、`_backup_0.5.25`、`_backup_0.5.25-20261222` 未触碰。
+
+**验证**：`engine\tela.exe --version` → `sfumato tela 0.6.0 (abi v5)`；`render --help` 已出现 `:head|:tail` 与 `--prefix-noise-aug <0..0.5>`；`decode --help` 存在且支持 `:overlap=<N|auto>`。覆盖时后端 python 仍在运行且未报文件占用，说明引擎是子进程调用、dll 不被后端常驻加载。**未验证**：WebUI 侧版本显示与真实跑片链路（升级时后端未重启）；`--extend` 在两段换人上的实际效果尚未跑探针。
+
+**回滚**：`engine\_backup_0.5.26-20261225\` 整目录拷回 `engine\` 即退到 0.5.26；日志本身回滚用 `CHANGELOG.md.bak-20261225`。
+
 ## 1.0.6（2026-12-25）· 角色替换「起点切片」三处修复（九人换人真跑撞出来的）
 
 **现象**：拿一个 19 秒原片拆两段做九人换人（0–9.5s / 9.5–19s），两段同时入队。第一段跑完画面全是错的；第二段直接失败——`tela: the render needs the clip's sound (forced audio); pass --audio generate or --audio none for silent inputs`，退出码 1。

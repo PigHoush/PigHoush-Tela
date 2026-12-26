@@ -61,9 +61,13 @@ def api_upscale_preview(payload: dict[str, typing.Any] = Body(default={})) -> di
 @router.post("/api/upscale")
 def api_upscale(payload: dict[str, typing.Any] = Body(default={})) -> dict[str, typing.Any]:
     try:
-        return upscale.submit(payload or {}, RUNTIME)
+        res = upscale.submit(payload or {}, RUNTIME)
     except Busy:
         snap = RUNTIME.snapshot()
         raise HTTPException(409, f"当前任务：{snap['title']} {snap['progress_text']}，等它跑完或先取消")
     except ValueError as err:
         raise HTTPException(400, str(err))
+    # 提交成功的这一拍把任务快照一并带回：前端拿到就能立刻挂上进度轮询与日志流，
+    # 否则横幅会停在页面里写死的「任务运行中」上，直到有人手动展开日志（#22 主根因）
+    res["task"] = RUNTIME.snapshot()
+    return res

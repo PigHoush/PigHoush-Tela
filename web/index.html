@@ -2754,8 +2754,8 @@
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.6" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.6" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.7" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.7" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3364,7 +3364,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.6</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.7</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -9909,6 +9909,7 @@ let filePickTarget = '';           // 当前正在选文件的目标槽位
 
 let sseSource = null;              // 任务日志 SSE 连接
 let taskPollTimer = null;          // 任务状态轮询定时器
+let idleWatchTimer = null;         // 空闲守望：没任务时也低频看一眼后端有没有活起来
 let taskLogText = '';              // 累积的日志文本
 
 /* ── 三个页签的初始状态 ───────────────────────────────────────────────
@@ -13001,7 +13002,20 @@ async function pupRun() {
   const btn = document.getElementById('pupRunBtn');
   if (btn) btn.disabled = true;
   try {
-    await apiJson('/api/upscale', { method: 'POST', body: JSON.stringify(payload) });
+    const res = await apiJson('/api/upscale', { method: 'POST', body: JSON.stringify(payload) });
+    // 提交成功必须当场把任务监控挂起来：横幅标题、细进度条、日志流、收尾全靠它。
+    // 原来这里只弹一句 toast，横幅就停在页面里写死的那句「任务运行中 · 已用 2s」，
+    // 长超分一跑十几分钟都看不出在动（#22 主根因）
+    const snap = res && res.task;
+    if (snap && snap.running) {
+      startTaskWatch([], {
+        title: snap.title || T('status.task_running', '任务执行中'),
+        progress_text: snap.progress_text || '',
+        state: snap,
+      });
+    } else {
+      startTaskWatch([]);
+    }
     appToast(T('pg.pup_queued', '超分任务已提交，进度见顶部横幅与日志'));
   } catch (e) {
     appToast(e.message || T('pg.pup_submit_fail', '超分提交失败'));
@@ -15505,7 +15519,12 @@ function renderTaskBar(st) {
     if (st.eta) {
       etaCls = src === '完成' ? 'ok' : '';
     } else if (!solid && stageBase) {
-      etaText = T('st.elapsed_n', '已用 {s}s').replace('{s}', Math.max(0, Math.round((Date.now() - stageBase) / 1000)));
+      const used = Math.max(0, Math.round((Date.now() - stageBase) / 1000));
+      etaText = T('st.elapsed_n', '已用 {s}s').replace('{s}', used);
+      /* 引擎在 SeedVR2 这类阶段压根不往管道输出进度（#22 第四条），应用层解析不出分母。
+         静默超过 8 秒就明说「引擎未输出进度」：让人知道是引擎没报数，不是页面卡死了。
+         不编假百分比：条纹态（indet）继续走，只把原因写清楚。 */
+      if (used >= 8) etaText += ' · ' + T('st.engine_silent', '引擎未输出进度');
       etaCls = 'plain';
     }
     eta.className = 'task-eta-chip' + (etaCls ? ' ' + etaCls : '') + (etaText ? '' : ' hidden');
@@ -15606,6 +15625,34 @@ function applyHudFrame(rows) {
 function applyLogStreamMessage(ev) {
   try {
     const msg = JSON.parse(ev.data);
+    /* 首帧（type=hello）与收尾帧（type=task）都带任务快照。以前这里只认
+       clear_hud / hud_* / line，这两帧被直接扔掉：后端明明推了真实标题与阶段，
+       横幅却停在页面写死的默认文案上，长阶段又没有新输出，整条横幅看着像没动（#22 第二条） */
+    if (msg.task && typeof msg.task === 'object') {
+      const snap = msg.task;
+      if (snap.running && !taskWatchOn) {
+        // 不是本页提交的活（命令行、另一个窗口、队列 worker 起的）：流一接上就把监控挂起来。
+        // 延后一拍再挂，避免在当前 SSE 回调里同步关掉并重建自己这条流
+        setTimeout(() => {
+          if (!taskWatchOn && snap.running) {
+            startTaskWatch([], {
+              title: snap.title || T('status.task_running', '任务执行中'),
+              progress_text: snap.progress_text || '',
+              state: snap,
+            });
+          }
+        }, 0);
+      } else if (snap.running) {
+        // 已经在盯：只按在跑的快照校正显示，不动定时器、不做收尾。
+        // 收尾帧（running=false）一律不在这里处理：收尾要清定时器、弹 toast、切成片，
+        // 交给 800ms 那一拍的原有分支统一做，免得重复 toast / 重复切图
+        if (snap.title) document.getElementById('tskTitleBox').textContent = snap.title;
+        if (snap.progress_text !== undefined) {
+          document.getElementById('tskProgTxt').textContent = snap.progress_text || '';
+        }
+        renderTaskBar(snap);
+      }
+    }
     if (msg.clear_hud) clearHud();
     if (msg.hud_status) setHudStatus(msg.hud_status);
     if (msg.hud_lines) applyHudFrame(msg.hud_lines);
@@ -15638,6 +15685,26 @@ function openLogStream() {
   if (sseSource) sseSource.close();
   sseSource = new EventSource('/api/logs/stream');
   sseSource.onmessage = applyLogStreamMessage;
+}
+
+/* 空闲守望：日志面板没打开时本页根本不连 SSE，命令行 / 另一个窗口 / 队列 worker
+   起的任务这边收不到任何推送，横幅就会一直停在页面写死的默认文案上（#22 第三条）。
+   所以没在盯任务时也低频看一眼 /api/task，发现活起来就用手上的快照把监控挂上。 */
+async function idleWatchTick() {
+  if (taskWatchOn || document.hidden) return;
+  const st = await apiJson('/api/task').catch(() => null);
+  if (!st || !st.running || taskWatchOn) return;
+  startTaskWatch([], {
+    title: st.title || T('status.task_running', '任务执行中'),
+    progress_text: st.progress_text || '',
+    state: st,
+  });
+}
+
+function startIdleWatch() {
+  if (idleWatchTimer) return;
+  idleWatchTimer = setInterval(idleWatchTick, 2500);
+  setTimeout(idleWatchTick, 300);   // 页面刚刷开、任务已经在跑：不用等满一个周期
 }
 
 function startTaskWatch(ownIds = [], resume = null) {
@@ -17989,6 +18056,8 @@ paintAspectAndMpSelects();
 paintSettingsSelects();
 
 window.addEventListener('DOMContentLoaded', async () => {
+  // 空闲守望：别的入口起的任务，本页不开日志面板时也要能自己接上横幅（#22）
+  try { startIdleWatch(); } catch (e) {}
   /* 新建任务的初值走设置里的「默认画幅 / 默认分辨率」，取不到就按老样子兜底 */
   let _defAspect = '16:9', _defMp = '0.7';
   try {
@@ -18030,8 +18099,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.6"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.6" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.7"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.7" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
@@ -18337,7 +18406,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('beforeunload', (e) => {
     saveLastSession();                 // 先落盘再拦：关页那一下的最后一笔也存进快照
     const msg = window.__phBusy
-      ? '正在生成中，关闭或刷新会中断当前任务（Tela 子进程也会被杀）。确定离开？'
+      // 后端是独立进程，关页面只会断开这个窗口的连接，任务照跑、产物照落盘，
+      // 重新打开页面会自动接回正在跑的活。原来的文案说「会中断任务」是假警报，吓人不敢刷新（#22 第五条）
+      ? '任务仍在后台运行：关闭或刷新只断开本页，任务与产物不受影响，重新打开页面会自动接上。确定离开？'
       : '关闭或刷新会结束当前页（参数已存，下次打开接着上次）。确定离开？';
     e.preventDefault();
     e.returnValue = msg;
@@ -18393,6 +18464,7 @@ const QC = { tab: 'history', timer: null, history: [], queue: null, q: '', histF
   // 切回前台：补一次刷新，顺带把时长/素材组一致性重算（后台时不轮询）
   window.addEventListener('visibilitychange', function () {
     if (document.hidden) return;
+    try { idleWatchTick(); } catch (e) {}
     try { if (QC.timer) { qcRefresh(); } } catch (e) {}
     try { updateSecConsistency(); } catch (e) {}
   });
