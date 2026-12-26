@@ -14,6 +14,25 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 整理（2026-12-27）· 清掉 11.7 GB 冗余备份与构建中间物，目录数 2510 → 686
+
+不涉及代码与版本号（`VERSION` 仍 1.0.7），只动磁盘体积物。
+
+**现象／背景**：工程目录到 16.6 GB、2510 个目录、最深 12 层。其中 `_dist` 6.1 GB（7 份解包树 3.9 GB + 12 个旧安装包 1.45 GB）、`engine` 8.2 GB（8 份历史引擎备份合计 6.6 GB）、`_engine-test` 1.2 GB。目录树看着复杂，真正的复杂来源就这两处——自有代码（`app` / `web` / `docs` / `tools` / `tests`）最深 4 层，`.venv` 另占 47 个深层目录。
+
+**改法**：
+
+- `engine\` 删 7 份历史引擎：`_backup_0.5.19`、`_backup_0.5.20`、`_backup_0.5.23`、`_backup_0.5.23-exe-20261218`、`_backup_0.5.24-exe-20261219`、`_backup_0.5.25`、`_backup_0.5.25-20261222`（6.0 GB）。判据是「可重建」：引擎二进制在上游 release 都带 `SHA256SUMS.txt`，要旧版重下即可。保留 `_backup_0.5.26-20261225`（0.5 线最后一版）与 `backup-0.6.0-20261226`（上一版，日常回滚点）。
+- `_dist\` 删 7 份解包树与 12 个旧安装包（5.35 GB），只留 1.0.7 的 `-full.zip` / `-update.zip` / `SHA256.txt` 与两份 release notes。
+- `_engine-test\` 整目录删（1.2 GB）：0.5.26 的对比实验已完成，结论已进 1.0.7 的引擎升级段。
+- 一次性备份 `.bak-20261218-engine0524\`、`__pycache__` 与零散 `*.pyc`（`.venv` 内不动）、`.pytest_cache`、`.ruff_cache`。
+- `tools\build-portable.ps1` 新增第 10 段收尾：打包成功后删掉 `_dist` 下的解包树（它只是打包源），旧 `-full.zip` / `-update.zip` 各只留最近 2 版。根因是这三类东西同层堆在 `_dist`，正是目录树变复杂的来源。
+- `_preview\crop_align_tela.png`、`crop_std_tela.png` 从仓里撤出（`git rm --cached` 并删文件）：`.gitignore` 第 61 行已声明 `_preview/` 不入库，这两个是 12-21 裁剪对齐调试时误入库的，全仓零引用（CHANGELOG、docs、README 都查过）。
+
+**验证**：D 盘余量 117.5 → 129.2 GB（实测释放 11.7 GB）；目录数 2510 → 686，最深 12 → 6 层，总占地 16.6 → 4.2 GB；`git status` 干净、HEAD 仍 `53a3998`。打包脚本改完在 `%TEMP%\tela-build-test` 跑了两轮：第一轮解包树被清、三个产物留下；第二轮预置 1.0.5 / 1.0.6 两份旧产物后重跑，只删 1.0.5、留 1.0.6 与 1.0.7，「保留最近两版」生效。
+
+**回滚**：引擎回滚点 `engine\backup-0.6.0-20261226\` 未动；被删的 0.5.x 从上游 release 重下；日志回滚用 `CHANGELOG.md.bak-20261227`，脚本回滚用 `tools\build-portable.ps1.bak-20261227`。
+
 ## 发版（2026-12-27）· 补 1.0.7 的 tag / Release / 整包，并补齐 1.0.3、1.0.4、1.0.6 的 tag
 
 不涉及版本号（`VERSION` 仍 1.0.7）。
@@ -102,7 +121,7 @@
 - 取 `tela-windows-x86_64-cu134.zip`（463 MB）：本机驱动 621.14，满足 cu134 要求；`curl.exe --noproxy '*'` 直连即通，无需代理；SHA256 与官方 `SHA256SUMS.txt` 一致（`97DEA9646EDF…48EBFA`）。
 - 覆盖前把将被替换的文件整体备份到 `engine\_backup_0.5.26-20261225\`（755.8 MB：tela.exe / tela.dll / 5 个运行时 dll + assets / presets / include / lib）。
 - 包内是 `bin\ assets\ presets\ include\ lib\` 布局，现网 engine 是扁平布局：`bin\*` 平铺进 `engine\`，四个子目录按同名覆盖（比对过内容完全同构，没有一份是工程自定义文件）。**新包 bin 不含 ffmpeg.exe / ffprobe.exe**，所以这两个保留原有未动。
-- 六个历史目录 `_backup_0.5.19`、`_backup_0.5.20`、`_backup_0.5.23`、`_backup_0.5.23-exe-20261218`、`_backup_0.5.24-exe-20261219`、`_backup_0.5.25`、`_backup_0.5.25-20261222` 未触碰。
+- 六个历史目录 `_backup_0.5.19`、`_backup_0.5.20`、`_backup_0.5.23`、`_backup_0.5.23-exe-20261218`、`_backup_0.5.24-exe-20261219`、`_backup_0.5.25`、`_backup_0.5.25-20261222` 未触碰（2026-12-27 整理时已清掉，需要时从上游 release 重下，见「整理」段）。
 
 **验证**：`engine\tela.exe --version` → `sfumato tela 0.6.0 (abi v5)`；`render --help` 已出现 `:head|:tail` 与 `--prefix-noise-aug <0..0.5>`；`decode --help` 存在且支持 `:overlap=<N|auto>`。覆盖时后端 python 仍在运行且未报文件占用，说明引擎是子进程调用、dll 不被后端常驻加载。**未验证**：WebUI 侧版本显示与真实跑片链路（升级时后端未重启）；`--extend` 在两段换人上的实际效果尚未跑探针。
 

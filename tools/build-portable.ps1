@@ -156,3 +156,19 @@ $lines = @(
 )
 [IO.File]::WriteAllText($sha, ($lines -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
 Write-Host "完成：$sha"
+
+
+# 10. 收尾：清打包中间物，只留产物（2026-12-27 加，见 CHANGELOG「整理」段）
+# 解包树 $pkg 只是打包源，两个 zip 与 SHA256.txt 才是要留的；旧版本产物只留最近 2 版。
+if (Test-Path -LiteralPath $pkg) {
+  Remove-Item -LiteralPath $pkg -Recurse -Force
+  Write-Host "清理：已删除解包树 $name"
+}
+if (Test-Path -LiteralPath $ustage) { Remove-Item -LiteralPath $ustage -Recurse -Force }
+foreach ($pat in 'PigHoush-Tela-Win-*-full.zip', 'PigHoush-Tela-*-update.zip') {
+  Get-ChildItem -LiteralPath $OutDir -File -Filter $pat | Sort-Object LastWriteTime -Descending |
+    Select-Object -Skip 2 | ForEach-Object {
+      Write-Host "清理：删除过期产物 $($_.Name)"
+      Remove-Item -LiteralPath $_.FullName -Force
+    }
+}
