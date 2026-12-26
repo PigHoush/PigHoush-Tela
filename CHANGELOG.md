@@ -14,6 +14,27 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 引擎升级（2026-12-26）· tela.exe 0.6.0 → 0.6.1（cu134）
+
+不涉及应用版本号（`VERSION` 仍 1.0.7），只记录引擎二进制升级。
+
+**动机**：0.6.0 上像素域超分必崩（`checked_rgb_bytes: dimensions must be positive`，见下 1.0.7 段「顺带发现」）。上游 12-25 20:53 发 v0.6.1，先升级复测，确认是否已修。
+
+**做法**：取 `tela-windows-x86_64-cu134.zip`（463.0 MB），SHA256 对上 `SHA256SUMS.txt` 的 `eaf963b01386ad2d49f3e07035a7bedd369d617e4195a7fb362415fee385b076`。解包后逐项对比，`assets/`（三份 act-scales + `qwen2-tokenizer`）、`presets/`（`recipes.json` 等六件）、`include/`、`lib/` 与本地现有文件长度**完全一致**，因此只替换 `bin\tela.exe`（140993024）与 `bin\tela.dll`（139631616）两个二进制，其余 dll（av*、cudart64_13、cublasLt64_13）包内与现役同尺寸，不动。
+
+**验证**：`tela.exe --version` → `sfumato tela 0.6.1 (abi v5)`；`render --help` 的 `--upscaler / --canvas / --denoise / --latent-upscaler` 语法与 0.6.0 一致，应用层拼命令不需要改。
+
+**复测结论：未修**。同一最小案例（608x352 / 22 帧 / ref2va int8 三件套 / `--spark on` / `--vram-budget 29gb` / white mask / denoise 1.0）在 0.6.1 上仍然：`render` 完整跑完（`render · 0.9 s at 0.20 MP`，VAD 解码完成）→ 打印 `upscaler deloaded base generator (release_vram): upscaler_deload_base_mib=22728 free_vram_mib=31371` → 立即 `tela: checked_rgb_bytes: dimensions must be positive`、exit 1。三组对照：
+
+| 组 | 命令差异 | 结果 |
+|---|---|---|
+| A | 不传 `--upscaler` | exit 0，`out_off.mp4` 正常落盘 |
+| B | 全名 `relayvsr_x2_lightx2v_int8_convrot.safetensors:x2` | 崩，同一条错误 |
+| C | `relayvsr:x2:vae=relayvsr_flash_vae_x2_fp32.safetensors` | 崩；日志可见 `model relayvsr vae=… [explicit]` 加载成功后才崩 |
+
+崩溃点固定在「底模卸载完成、超分还没开始采样」那一刻，与超分器名字解析方式、显式 VAE 指定都无关。`checked_rgb_bytes` 来自上游 PR #489（`fix(media,relayvsr): O(1)-RAM streaming video I/O + upfront host-RAM guard`，12-20 merged，merge_commit `8127f215`）的 host-RAM 前瞻保护；推测是 deload 之后帧尺寸/字节数被清零、guard 读到 0 尺寸 —— 仅推测，未在引擎源码层面证实，对外不做结论外推。
+
+**回滚**：`engine\backup-0.6.0-20261226\`（`tela.exe` 140902912 / `tela.dll` 139549184）。
 ## 1.0.7（2026-12-26）· 竞速任务横幅五条（#22）
 
 **现象**（issue #22，用户在 engine 档 `SeedVR2 7B` 超分上撞到的，逐条对应 issue 原文）：
