@@ -14,6 +14,42 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 界面（2026-12-28）· 桌宠（电子宠物）改走独立补丁包：不占主线版本号，任意版本可装
+
+**定位调整（12-28）**：12-27 那版是直接改主线——新增 `app/pets.py`、`app/api/pets_api.py`，`app/main.py` 挂 router 与 `/pets`，`app/paths.py` 加 `PETS`，`web/index.html` 加三段，版本号升到 1.0.11。用户随后要求「这个功能单独做一个不限版本都可以安装的补丁包，不要跟主线走」。于是把 1.0.11 整版撤回：三处版本号回 1.0.10、`web/index.html` 回 `bak-20261227f`、`app/main.py` 去掉 `pets_api` 导入 / `include_router` / `/pets` mount 三处、`app/paths.py` 去掉 `PETS` 常量与 `ensure_dirs` 里的那一项，两个模块文件移出工程。功能改由工程外的补丁包提供：`D:\PigHoush Studio WebUI\Tela-Pets-Patch`。
+
+**补丁怎么做到「不限版本」**：注入器 `patch/inject.py` 不认行号也不认版本号，只认三处结构性锚点——`</head>` 前、`</body>` 前、设置弹窗 `.modal-f` 前；注入的每一段都用注释标记自证（`<!-- tela-pets-patch:style -->` / `:settings` / `:stage` / `:script`），后端只在 `app/main.py` **末尾**追加一段（`from .api import pets_api` + `include_router` + `mount /pets`，整段 try/except 包住，补丁坏了不拖垮主程序）。补丁自带的 `pets.py` 用 `PETS = ROOT / "pets"` 自己算目录，不改主线 `app/paths.py`，所以卸载后主线文件是原样。安装 / 卸载都幂等：重装走「整段替换」，卸载按标记原样删段、两个模块文件挪进补丁包 `.backup/` 下、素材 `pets/` 保留。Tela 升级覆盖 `index.html` / `main.py` 后补丁会失效，重跑一次安装脚本即可回装（已验证重装走 replaced 分支，不重复插段）。
+
+**首装实测发现并修掉一个真 bug（12-28 00:45）**：`#petStage` 那条规则里 `filter:drop-shadow(0 10px 18px rgba(0,0,0,.45)` 少了一个右括号，CSS 解析在此处出错，把紧随其后的 `#petStage.on{display:block}`、`#petStage img`、`#petBub`、`#petClose`、`.pet-repo-*` 全部一起吞掉。结果是浮层 `class="on"` 却 `display:none`——接口、DOM、状态一切正常，屏幕上就是什么都看不到。这一条在 12-27 的 1.0.11 主线版里同样存在（同一份 CSS 字符串），也就是说那一版其实从未真的显示过。已补右括号并重新注入（补丁包 `patch\front\front_css.css` 同步更新），修后实测 `display=block`、`filter=drop-shadow(rgba(0,0,0,.45) 0px 10px 18px)`、浮层 rect 492×320 落在视口内、`#petImg` `/pets/leader.webp` 220×143 加载完成。HTML 是每次请求现读，改完刷新页面即生效，不用重启服务。
+
+**入口与可搬迁（12-28 追加）**：用户要求「做成拷贝到别的地方都可以用的，用法直接放 PigHoush Tela 根目录」。做法：① 新增 `安装桌宠补丁.bat` / `卸载桌宠补丁.bat`（内容全 ASCII + `chcp 65001`，转调 ASCII 名包装 `install.ps1` / `uninstall.ps1`，再调回内核 ps1；双击跑完停在 `Press any key`）。② 工程定位抽成 `patch/findroot.ps1` 的 `Find-TelaRoot`，顺序为 `-Root` → `TELA_ROOT` → 补丁包自身往上四层 → 隔壁 `PigHoush Tela` / `Tela` → 当前目录 → 本机历史位置；给了 `-Root` 就独占，指错直接失败，不会偷偷装到别的工程。③ bat 自身多路径找补丁包（同目录 / 同目录下 `Tela-Pets-Patch`、`pets-patch` / 上级与上上级的 `Tela-Pets-Patch`），把工程目录拖到 bat 上即当作 `-Root`。④ 五份 ps1（含 `findroot.ps1`）统一转 **UTF-8 with BOM**——Windows 自带 PowerShell 5.1 读无 BOM 的中文脚本会乱码。⑤ 两个 bat 另复制一份到工程根目录，双击即从根目录装/卸。
+
+**顺带修掉的缺陷**：原探测段 `Join-Path $Root 'web\index.html'` 遇到不存在的盘符（手滑写 `-Root Z:\nope`）会抛 `DriveNotFoundException`、刷一屏红色错误；改为先 `Resolve-Path` 再探测，只回一句「找不到工程目录，用 -Root 指定」。
+
+**验证**：四条通路实测全部 `replaced`、退出码 0——补丁包内 bat、工程根目录 bat（经 `..\Tela-Pets-Patch` 命中）、整包拷到 `%TEMP%` 后跑（自动落到历史工程）、把工程路径当 `%1` 拖进来；错误分支 `-Root Z:\nope` 回「找不到工程目录，用 -Root 指定」、退出码 1，中文不乱码。临时副本已删。本轮未改主线任何文件（补丁包在工程外，工程内只多了两个 bat 入口）。
+
+**补丁包说明书（12-28 追加）**：补丁包根目录新增 `使用说明.html`（单文件自包含，配套 `assets\` 里设置弹窗截图 + 示例宠物动图），七节：三分钟装好 / 补丁包放哪（三种摆法与六步定位顺序）/ 宠物怎么玩 / 桌宠仓库（按钮、格式与手放规则）/ 命令速查与装-卸动了哪些文件 / 常见问题（装完看不到、Tela 升级后失效、卸载不重启仍显示等）/ 目录结构。同时发布了一份在线版供手机端查看。内容按实际实现写，未写的（如拖动与点击手感）不编。
+
+**桌宠仓库「字贴左」修正（12-28 追加）**：用户截了设置弹窗里「桌宠仓库」那块的图，反馈「这些字太贴近左边了」。量 DOM 得到真相：注入段的锚点是 `.modal-f`（弹窗页脚）前，所以整块被插在 `.modal` 的直接子级上，而真正的滚动内容区 `.modal-b`（`padding:18px 20px`）是它的**前面一个兄弟**——段落在内容区之外，既拿不到那 20px 内边距（标题左边距实测 0px，紧贴弹窗左缘 731），又把内容区高度顶掉一块（弹窗内固定占 210px 且不随内容滚）。改法：给段容器加 `id="petRepoWrap"`，前端脚本里加 `petMountRepo()` 把它 `appendChild` 进「含『模型目录』的 `.modal-b`」末尾，并在点到「设置」按钮后再挂一次兜住懒渲染。改后实测：父级 `modal-b`（`padding:18px 20px`、`overflow:auto`），标题左边距 21px 与其它分区对齐，容器是内容区最后一个子元素（进滚动流，scrollHeight 2526 > client 872），三个按钮同一行（导入动图 x=752 / 刷新 829 / 收起桌宠 882）、宠物行 `display:flex / direction:row`、高度滑杆 400px 宽。改前两份前端文件备份在补丁包 `.backup\20261228-010546-repo-margin\`，重注入的原文备份在 `.backup\20261228-010558\`。HTML 每请求现读，刷新即生效，未重启服务、未重启渲染。
+
+**（以下为 12-27 那一版的内容与实测，功能本身没变）**
+
+**现象**：用户拍了段视频（棕皮沙发上举绿色道具枪、结尾指镜头，960×720 / 24fps / 121 帧 / 5.04s），要求「把这个视频人物部分抠图出来，做成 GIF 放在 tela 里面作为类似电子宠物那种小插件，循环播放的，设置里面做个小仓库」。Tela 此前没有任何常驻动画层，`web/static` 只有品牌资源，`app/api` 下没有素材型小仓库，设置弹窗只有目录 / 显卡 / 显存 / LLM 四类配置。
+
+**根因**（属新能力）：素材侧的难点不在工程侧而在抠像路线。MediaKit `matte-portrait-video` 的 WEBM、MOV 两次输出下载后都是 h264 yuv420p、不带 alpha、画面仍是原片，只有 `--format MP4 --background-color green` 给真抠像；而绿底直接 chromakey 会连白 T 一起削成半透明，rembg 的 `u2net_human_seg` 抠人干净但把手里那把枪整块丢掉（alpha 图只剩手臂）。两条都不能直接用。
+
+**改法**：
+
+- 素材（离线工序，不进仓库代码）：绿底版逐帧转 RGBA——`d = ‖rgb − #0AA642‖`，`(d−9)/24` 做 alpha 渐变，1 px 腐蚀 + 0.7 px 羽化；despill 只压 G 通道 `G = min(G, max(R,B)×1.04+4)`；取 2.25–5.04 s（帧 54–121，68 帧）、裁到膝上、缩到 220×143；末尾 8 帧与前 8 帧线性交叉淡化做无缝循环，15 fps 出 60 帧。产出 `pets/leader.gif`（601,399 B）与 `pets/leader.webp`（335,976 B）。
+- 后端：新增 `app/pets.py`（扫 `pets/`：同名 webp 优先、gif 兜底、可选同名 json 存显示名；状态存 `data/pets.json`）、`app/api/pets_api.py`（`GET /api/pets`，`POST /api/pets/state|active|import|rename|delete`）；`app/main.py` 挂 `pets_api.router` 与 `app.mount("/pets", ...)`；`app/paths.py` 加 `PETS = ROOT / "pets"` 并纳入 `ensure_dirs()`。导入按文件头嗅探 GIF/WebP/PNG（不信扩展名），上限 16 MB；删除不写系统回收站，只挪进 `pets/.trash`。
+- 前端（只动 `web/index.html`）：右下角 `#petStage` 常驻层（`--pet-h` 控高度、3.6 s 上下 4 px 呼吸、可拖动并回存坐标、点一下说一句话、hover 出收起键、`z-index:700`）；设置弹窗新增「桌宠仓库」分区——导入动图 / 刷新 / 显示桌宠、清单（缩略 + 显示名 + 格式·体积·像素尺寸 + 启用 / 删除）、70–320 px 高度滑杆。
+
+**验证**：`app/pets.py` 在临时目录自测 11 项全通过（空仓库、dataURL 导入、同名自动 `-2`、height 999 夹到 420、坏值忽略、改名、删除挪进 `.trash` 且 active 落到剩余第一只、非图片按文件头拒绝）；`web/index.html` 10 个内联 script 块 `node --check` 全通过；（当时）版本号三处同步 1.0.11，现已撤回 1.0.10，本功能不再占用主线版本号。重启后的接口与页面实测见下面「实测量」一节（当时是主线内置形态；补丁形态的重装幂等与跨版本注入另测，见本节开头「定位调整」）。
+
+**实测量**：等渲染队列空闲 90 s 后 `tools\stop-tela.ps1` + `tools\start-tela.ps1 -NoOpen` 重启（未抢占在跑的片子）。`GET /api/pets` → `items=1 / active=leader / enabled=true / height=150 / url=/pets/leader.webp / fallback=/pets/leader.gif / bytes=335,976 / name=举枪领导`；`/api/status` 回 `1.0.11`；`GET /` 916,344 B，含 `id="petStage"` 与 `id="petRepoList"`；headless Edge 渲染后 `--dump-dom`：`#petStage` 为 `class="on"`、`style="--pet-h: 150px; right: 18px; bottom: 104px;"`，`#petImg` 的 `src=/pets/leader.webp`、`data-fb=/pets/leader.gif`；设置弹窗「桌宠仓库」实渲染一行：46×46 缩略 + 举枪领导 + 当前徽章 + `WEBP · 328 KB · 220×143` + 已选 / 删除。踩坑两处：① `.modal-b > div` 那条全局规则把仓库行压成竖排、缩略图不受尺寸约束，最终把行与缩略的 flex/尺寸改成内联样式才稳；② headless Edge 截图拍不出带 `filter: drop-shadow` 的 fixed 浮层（与 v1.0.10 那条抽屉截图失效同一现象），浮层是否启用改以 dump-dom 为准。未验证：真实浏览器里的拖动、点击说话、hover 收起键手感。
+
+**回滚**：主线撤回桌宠后的状态以 `web\index.html.bak-20261227f`（1,018,845 B，= 1.0.10）、`app\main.py.bak-20261228a`、`app\paths.py.bak-20261228a` 为准；带桌宠的主线版本留在 `web\index.html.bak-20261227g`。补丁侧卸载走 `Tela-Pets-Patch\卸载桌宠补丁.ps1`（按标记删段，模块移进补丁包 `.backup/`）。
+
 ## 界面（2026-12-27）· v1.0.10 提示词页签接上入队自动攒 + 队列页签卡片化 + 加载指示换成品牌 logo 旋转
 
 **现象**：任务中心「提示词」页签两段（本次会话 / 收藏）永远是 0 条，看着像坏了；队列页签里的排队项还是老的窄行，跟历史卡不是一个长相；任务条的加载环是通用蓝色圆环，任务中心活跃卡那个在皮肤下被压成小方块。用户原话「进度条前面的圈圈以及列队前面的正方形旋转，都换成品牌logo缩小在转试试」。
