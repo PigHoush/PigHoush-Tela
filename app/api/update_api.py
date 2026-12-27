@@ -8,7 +8,7 @@ import typing
 
 from fastapi import APIRouter, Body, HTTPException
 
-from .. import updater
+from .. import engineupdater, updater
 
 router = APIRouter()
 
@@ -68,3 +68,24 @@ def api_update_install_local(payload: dict[str, typing.Any] = Body(default={})) 
                                      force=bool(payload.get("force")))
     except ValueError as err:
         raise HTTPException(409, str(err))
+
+
+# ---------------- 上游引擎（sfumato-ai/tela） ----------------
+# 与上面的「工具自身更新」是两条独立链路：那边只覆盖代码，这边只换 engine\ 里的二进制。
+
+@router.get("/api/update/engine/check")
+def api_engine_check() -> dict[str, typing.Any]:
+    return engineupdater.check()
+
+
+@router.post("/api/update/engine/apply")
+def api_engine_apply(force: bool = False) -> dict[str, typing.Any]:
+    try:
+        return engineupdater.start(force=force)
+    except ValueError as err:
+        raise HTTPException(409, str(err))
+
+
+@router.get("/api/update/engine/status")
+def api_engine_status() -> dict[str, typing.Any]:
+    return engineupdater.status()

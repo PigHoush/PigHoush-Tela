@@ -3364,7 +3364,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.7</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.8</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -6648,7 +6648,27 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <div class="sub" id="cfgUpdateProg" style="line-height:1.5;"></div>
       </div>
       <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px;">
+        <div class="lbl" style="margin:0;" data-i18n="settings.engine">上游引擎（sfumato-ai/tela）</div>
+        <div class="sub" data-i18n="set.engine_sub">引擎与工具版本分开管：这里只替换 engine 目录里的引擎二进制，工具代码、配置、素材与产物均不改动。</div>
+        <div style="display:flex;align-items:baseline;gap:10px 16px;flex-wrap:wrap;line-height:1.6;">
+          <span class="mono" id="cfgEngLocal" style="font-size:12.5px;">引擎版本读取中…</span>
+          <span class="sub" id="cfgEngRemote" style="margin-left:auto;"></span>
+        </div>
+        <div class="sub mono" id="cfgEngMeta" style="line-height:1.5;"></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-blue" data-i18n="btn.eng_check" onclick="checkEngine(this)">检查引擎更新</button>
+          <button
+    class="btn btn-sm"
+    data-i18n="btn.eng_update"
+    onclick="applyEngine(this)"
+    title="下载上游 Windows 引擎包，校验 SHA256 后先备份再替换 engine 里的二进制；跑片或引擎在运行时拒绝执行" data-i18n-tt="eng.tt_update">更新引擎</button>
+          <button class="btn btn-sm" data-i18n="btn.eng_release" onclick="openEngineRelease()">打开发布页</button>
+        </div>
+        <div class="sub" id="cfgEngProg" style="line-height:1.5;"></div>
+      </div>
+      <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px;">
         <div class="lbl" style="margin:0;" data-i18n="settings.mcp">AI 控制（MCP）：让 Claude Code / Cursor / Codex 直接驱动这个工作台</div>
+
         <div class="sub" style="line-height:1.5;"><span data-i18n="settings.mcp_sub_a">只连本机 </span><span class="mono">127.0.0.1</span><span data-i18n="settings.mcp_sub_b">；AI 改的参数在界面上立刻能看到，界面改的 AI 也读得到。用之前服务要开着。</span></div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-sm btn-blue" data-i18n="btn.copy_mcp" onclick="copyMcpConfig(this)">复制 MCP 配置</button>
@@ -6901,6 +6921,12 @@ const I18N = {
     'btn.check_update': '检查更新',
     'btn.update_now': '立即更新',
     'btn.install_local': '从本地包安装',
+    'settings.engine': '上游引擎（sfumato-ai/tela）',
+    'set.engine_sub': '引擎与工具版本分开管理：这里只替换 engine 目录内的引擎二进制，工具代码、配置、素材与产物均不改动。',
+    'btn.eng_check': '检查引擎更新',
+    'btn.eng_update': '更新引擎',
+    'btn.eng_release': '打开发布页',
+    'eng.tt_update': '下载上游 Windows 引擎包，校验 SHA256 后先备份再替换 engine 内的二进制；跑片或引擎运行期间拒绝执行',
     'settings.mcp': 'AI 控制（MCP）：让 Claude Code / Cursor / Codex 直接驱动这个工作台',
     'btn.copy_mcp': '复制 MCP 配置',
     'btn.clear_session': '清除上次记录',
@@ -8124,6 +8150,12 @@ const I18N = {
     'btn.check_update': 'Check updates',
     'btn.update_now': 'Update now',
     'btn.install_local': 'Install local zip',
+    'settings.engine': 'Upstream engine (sfumato-ai/tela)',
+    'set.engine_sub': 'Engine and app versions are managed separately: only the binaries under engine are replaced here; app code, config, assets and outputs stay untouched.',
+    'btn.eng_check': 'Check engine updates',
+    'btn.eng_update': 'Update engine',
+    'btn.eng_release': 'Open releases',
+    'eng.tt_update': 'Download the upstream Windows engine package, verify SHA256, then back up and replace the binaries under engine; refused while a render or the engine is running',
     'settings.mcp': 'AI control (MCP): let Claude Code / Cursor / Codex drive this workspace',
     'btn.copy_mcp': 'Copy MCP config',
     'btn.clear_session': 'Clear session',
@@ -17531,6 +17563,7 @@ function fillSettingsModal() {
   refreshPortability();
   document.getElementById('cfgVerRemote').textContent = '';
   refreshVersionLocal();
+  refreshEnginePanel();
 }
 
 async function refreshSettingsModelDir(){
@@ -17552,13 +17585,138 @@ async function refreshVersionLocal(){
     const l = r.local || {};
     const tailNote = l.notes ? ` · ${l.notes}` : '';
     document.getElementById('cfgVerLocal').textContent = uiLang === 'en'
-      ? `Local build v${l.studio_version || '?'} · frontend v${l.static_version || '?'} · tela ${l.tela_version || '?'}`
+      ? `PigHoush Tela v${l.studio_version || '?'} · frontend v${l.static_version || '?'} · tela ${l.tela_version || '?'}`
         + (l.released_at ? ` (${l.released_at})` : '') + tailNote
-      : `本地 改造版 v${l.studio_version || '?'} · 前端 v${l.static_version || '?'} · tela ${l.tela_version || '?'}`
+      : `PigHoush Tela v${l.studio_version || '?'} · 前端 v${l.static_version || '?'} · tela ${l.tela_version || '?'}`
         + (l.released_at ? `（${l.released_at}）` : '') + tailNote;
   } catch (err) {
     document.getElementById('cfgVerLocal').textContent = T('upd.local_fail', '本地版本读取失败：') + err.message;
   }
+}
+
+/* ═══ 上游引擎（sfumato-ai/tela）：版本对齐 + 一键替换 ═══
+   与上面的工具自身更新是两条独立链路：这边只换 engine 里的二进制。 */
+function openEngineRelease(){
+  window.open('https://github.com/sfumato-ai/tela/releases', '_blank', 'noopener');
+}
+
+function paintEngineCheck(r){
+  const en = uiLang === 'en';
+  const rm = r.remote || {};
+  const loc = document.getElementById('cfgEngLocal');
+  const rem = document.getElementById('cfgEngRemote');
+  const meta = document.getElementById('cfgEngMeta');
+  if (!loc || !rem || !meta) return;
+  loc.textContent = en ? `Engine ${r.local || 'not installed'}`
+                       : `引擎 ${r.local || '未安装'}`;
+  if (!rm.ok) {
+    rem.textContent = (en ? 'Upstream version read failed: ' : '上游版本读取失败：') + (rm.error || '');
+  } else if (r.has_update) {
+    rem.innerHTML = en
+      ? `Upstream v${esc(String(rm.latest))} · newer than local · <span class="sub">(click "Update engine" to replace)</span>`
+      : `上游 v${esc(String(rm.latest))} · 有新版本 · <span class="sub">（点「更新引擎」替换）</span>`;
+  } else {
+    rem.textContent = en ? `Upstream v${rm.latest} · up to date`
+                         : `上游 v${rm.latest} · 已是最新`;
+  }
+  const bits = [];
+  if (rm.asset) bits.push((en ? 'package ' : '适配包 ') + rm.asset);
+  if (rm.driver) bits.push((en ? 'driver ' : '驱动 ') + rm.driver + ' → ' + rm.variant);
+  if (rm.published_at) bits.push((en ? 'published ' : '发布 ') + String(rm.published_at).slice(0, 10));
+  meta.textContent = bits.join(' · ');
+}
+
+function paintEngineProgress(st){
+  const prog = document.getElementById('cfgEngProg');
+  if (!prog) return;
+  const en = uiLang === 'en';
+  if (st.error) { prog.textContent = (en ? 'Failed: ' : '失败：') + st.error; return; }
+  let line = String((en ? (st.stage_en || st.stage) : st.stage) || '');
+  if (st.total > 0 && st.done > 0) line += ` ${Math.min(100, Math.round(st.done * 100 / st.total))}%`;
+  const rec = st.record || {};
+  if (!st.running && rec.engine_version) {
+    line += (en ? ` · backup ${rec.backup || ''}` : ` · 备份 ${rec.backup || ''}`);
+  }
+  prog.textContent = line;
+}
+
+async function refreshEnginePanel(){
+  if (!document.getElementById('cfgEngLocal')) return;
+  const prog = document.getElementById('cfgEngProg');
+  const st = await apiJson('/api/update/engine/status').catch(() => null);
+  if (st && st.running) { paintEngineProgress(st); return; }
+  if (prog) prog.textContent = '';
+  try {
+    paintEngineCheck(await apiJson('/api/update/engine/check'));
+  } catch (err) {
+    const loc = document.getElementById('cfgEngLocal');
+    if (loc) loc.textContent = (uiLang === 'en' ? 'Engine version read failed: ' : '引擎版本读取失败：')
+      + ((err && err.message) || err);
+  }
+  if (st && st.record && st.record.engine_version && prog) {
+    prog.textContent = uiLang === 'en'
+      ? `Last update ${st.record.applied_at || ''}: ${st.record.previous_version || '?'} → ${st.record.engine_version} · backup ${st.record.backup || ''}`
+      : `上次更新 ${st.record.applied_at || ''}：${st.record.previous_version || '?'} → ${st.record.engine_version} · 备份 ${st.record.backup || ''}`;
+  }
+}
+
+async function checkEngine(btn){
+  const prog = document.getElementById('cfgEngProg');
+  const en = uiLang === 'en';
+  btn.disabled = true; btn.textContent = T('upd.checking', '检查中…');
+  if (prog) prog.textContent = en ? 'Reading the upstream release feed…' : '正在读上游发布源…';
+  try {
+    paintEngineCheck(await apiJson('/api/update/engine/check'));
+    if (prog) prog.textContent = '';
+  } catch (err) {
+    if (prog) prog.textContent = (en ? 'Failed: ' : '检查失败：') + ((err && err.message) || err);
+  } finally { btn.disabled = false; btn.textContent = T('btn.eng_check', '检查引擎更新'); }
+}
+
+async function applyEngine(btn){
+  const prog = document.getElementById('cfgEngProg');
+  const en = uiLang === 'en';
+  const st = await apiJson('/api/update/engine/status').catch(() => null);
+  if (st && st.running) {
+    if (prog) prog.textContent = en ? 'An engine update is already running.' : '已经有一次引擎更新在进行，等它跑完。';
+    return;
+  }
+  const ask = en
+    ? 'Download the upstream engine package and replace the binaries under engine?\n\n'
+      + 'engine ffmpeg.exe / ffprobe.exe and existing backup folders stay untouched.\n'
+      + 'The current engine is backed up under engine before the swap; a failed version check rolls back automatically.'
+    : '下载上游引擎包并替换 engine 目录内的二进制？\n\n'
+      + 'engine 里的 ffmpeg.exe / ffprobe.exe 与已有备份目录都不改动；\n'
+      + '替换前先整份备份现役引擎，复核版本失败会按备份自动回滚。';
+  if (!confirm(ask)) return;
+  btn.disabled = true; btn.textContent = T('eng.updating', en ? 'Updating…' : '更新中…');
+  if (prog) prog.textContent = en ? 'Reading the upstream version…' : '正在读上游版本…';
+  const fail = (msg) => {
+    if (prog) prog.textContent = msg;
+    btn.disabled = false;
+    btn.textContent = T('btn.eng_update', '更新引擎');
+  };
+  try {
+    await apiJson('/api/update/engine/apply', {method: 'POST', body: '{}'});
+  } catch (err) {
+    const msg = String((err && err.message) || err);
+    if (msg.indexOf('强制') < 0) return fail((en ? 'Failed to start: ' : '启动更新失败：') + msg);
+    if (!confirm(msg + '\n\n' + (en ? 'Reinstall anyway?' : '仍要重装？'))) return fail(en ? 'Cancelled.' : '已取消。');
+    btn.disabled = true; btn.textContent = T('eng.updating', en ? 'Updating…' : '更新中…');
+    try { await apiJson('/api/update/engine/apply?force=1', {method: 'POST', body: '{}'}); }
+    catch (err2) { return fail((en ? 'Failed to start: ' : '启动更新失败：') + String((err2 && err2.message) || err2)); }
+  }
+  const tick = async () => {
+    let s;
+    try { s = await apiJson('/api/update/engine/status'); }
+    catch (err) { return fail((en ? 'Status read failed: ' : '读取进度失败：') + err.message); }
+    paintEngineProgress(s);
+    if (s.running) { setTimeout(tick, 1500); return; }
+    btn.disabled = false;
+    btn.textContent = T('btn.eng_update', '更新引擎');
+    if (s.result) refreshEnginePanel();
+  };
+  setTimeout(tick, 1200);
 }
 
 async function checkUpdate(btn){
@@ -20946,6 +21104,11 @@ function phPlaceFromAsset(target, ent) {
     if (open === 'check') openCheck(q.get('scope') || 'mdl');
     else if (open === 'settings') openModal('setModalBox');
     else if (open === 'qc') qcOpen(q.get('tab') || 'history');
+    /* 截图/回归用：?scroll=<元素 id> 直接把弹窗滚到那一块 */
+    if (q.get('scroll')) {
+      var _el = document.getElementById(q.get('scroll'));
+      if (_el && _el.scrollIntoView) _el.scrollIntoView({block: 'center'});
+    }
   } catch (e) {}
 })();
 </script>

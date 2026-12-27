@@ -14,6 +14,31 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 功能（2026-12-27）· v1.0.8 设置页新增「上游引擎」面板，工具内直接更新引擎二进制
+
+**现象／背景**：用户提出「更新功能现在只更新我们自己的版本，能不能把上游引擎一起更新」。第一轮我先给了「另起模块、只读版本 + 直链、替换仍交给用户」的保守方案，用户否掉手动替换（原话「不手动替换，用工具」）。手动替换之所以不能作为交付路径，是因为引擎包与现网布局不是一一对应：包内是 `bin\` + `assets\ presets\ include\ lib\`，现网 `engine\` 是扁平的（`bin\*` 要平铺进去，四个子目录整体覆盖）；包内**不含** `ffmpeg.exe` / `ffprobe.exe`，手动清空目录再解压会把这两个一起删掉（各 217 MB，工程里没有第二份）；服务开着时 `tela.dll` 被占用，会在「exe 已换、dll 没换」这种半截态上留下一个起不来的引擎。
+
+**根因**（原来只有一个更新通道的直接原因）：`app/updater.py` 的文件头把可覆盖范围写死成 `ALLOW_DIRS = ("app","web","tools","docs","tests",".github")`，并明确声明 `data/ engine/ models/ input/ outputs/ .venv/ .git` 一律不碰——工具自更新刻意绕开引擎目录，所以引擎既没有检查入口也没有替换入口；`app/api/system.py` 的 `_engine_version()` 只是把 `tela.exe --version` 读出来展示。
+
+**改法**（三处新文件 + 两个改动，均不触碰 `updater.py` 的既有边界）：
+
+- 新增 `app/engineupdater.py`（约 250 行，独立模块，不复用 `updater.py` 的 ALLOW_DIRS）：版本源读 `https://github.com/sfumato-ai/tela/releases.atom`（本机出口匿名访问 `api.github.com` 恒 403 限流，不能作为版本源）；资产直链 `releases/download/<tag>/tela-windows-x86_64-<variant>.zip`，variant 由 `envprobe._gpus()` 读到的驱动版本决定（≥580 → `cu134`）；下载后与同目录 `SHA256SUMS.txt` 逐位比对；`_map_entry()` 只认 `bin\`（平铺）与 `assets/presets/include/lib`（同名覆盖），`readme`、目录条目、`..` 一律丢弃，`bin\ffmpeg.exe` / `bin\ffprobe.exe` 命中 `KEEP_NAMES` 后也丢弃（保住现网那两个）；先进 stage 目录全解、全部校验通过后才动 `engine\`；替换前按相对路径镜像备份到 `engine\backup-<旧版本>-<YYYYMMDD>\`，只保最近两级（`_backup_*` 历史目录不在管辖范围）；逐文件写 `.incoming` 临时名再 `os.replace`；换完跑 `tela.exe --version`，与目标版本不一致就按备份回滚；`_engine_busy()` 复用 `updater._runtime_busy()` 并用 `open('r+b')` 探 `tela.exe` 占用；状态落 `data/engine_state.json`；总包上限 1 GB、解开上限 4 GB、远端读数 60 s 缓存。
+- `app/api/update_api.py`：加 `GET /api/update/engine/check`（`?force=1` 刷新缓存）、`POST /api/update/engine/apply`（`?force=1` 跳过占用检查）、`GET /api/update/engine/status`，进度沿用现有 SSE 通道。
+- `web/index.html`：在「版本与更新」之后、「AI 控制（MCP）」之前插入独立块 `settings.engine`——标题「上游引擎（sfumato-ai/tela）」、一行说明（版本分开管、只换 engine 内二进制）、读数行（左 `引擎 0.6.1`／右 `上游 v0.6.1 · 已是最新`）、元信息行（适配包 + 驱动 → variant + 发布日）、三键 `检查引擎更新` / `更新引擎` / `打开发布页`、进度行；中英各补 6 个 i18n 键；设置弹窗打开时 `refreshEnginePanel()`。
+- 版本卡读数行同版本内改文案：去掉「改造版」标签，中英都直接写产品名 —— `PigHoush Tela v1.0.8 · 前端 v1.0.8 · tela sfumato tela 0.6.1 (abi v5)`（英文 `PigHoush Tela v… · frontend v… · tela …`）。原来那个词的本意是区分「上游原版」，但容易被读成「魔改／非正版」，用户口径是直接叫产品名。
+- 刻意不做的三件事：① 不做「自动跟随上游」（0.6.1 就带出过 relayvsr 崩溃回归，升级必须用户点一次确认）；② 更新前不弹 release notes（正文仍在发布页，界面只显示版本与进度）；③ `更新引擎` 按钮不写死包体积（进度行按 `Content-Length` 算百分比）。
+
+**验证**（全部在本机实测，只读为主）：
+
+- 版本源与包：atom 读到 `v0.6.1 / v0.6.0 / v0.5.26 / v0.5.25`；`HEAD` 直链 `302 → 200`、`Content-Length: 485543112`（463 MB）；`SHA256SUMS.txt` 1161 B，其中该包哈希 `eaf963b01386ad2d49f3e07035a7bedd369d617e4195a7fb362415fee385b076`，`_sums_lookup()` 取到同一 64 位串。
+- 本机读数：`tela.exe --version` = `sfumato tela 0.6.1 (abi v5)`；驱动 621.14 → variant `cu134`。
+- 接口（在完工工程 17861 端口实测）：`/api/version-info` 回 `studio 1.0.8 / engine sfumato tela 0.6.1`；`/api/update/engine/check` 回 `local=0.6.1 latest=0.6.1 has_update=false asset=tela-windows-x86_64-cu134.zip variant=cu134`；`/api/update/engine/status` 回 `running=false record={}`。
+- 映射表逐例（`_map_entry`）：`bin/tela.exe→tela.exe`、`bin/ffmpeg.exe→None`、`bin/ffprobe.exe→None`、`bin/avcodec-59.dll→avcodec-59.dll`、`assets/models.json→assets/models.json`、`lib/x.dll→lib/x.dll`、`readme.txt→None`、`bin/→None`、`../evil/x.dll→None`。
+- 界面：以临时 worktree 副本在 17999 端口起服务、headless 截图核对读数行与三个按钮已正确渲染（同一份 `web/index.html` 固化进本版本）。
+- **未验证**：真实下载 463 MB + 真替换 + 真回滚这条完整链路一次没跑过——现网已是 0.6.1，上游没有更新版本可换，`apply` 会被 `has_update=false` 拦下；首次真实链路要等上游发 0.6.2 时第一时间验，届时重点看备份目录、`ffmpeg.exe`/`ffprobe.exe` 是否原样保留、`--version` 复核与回滚。
+
+**回滚**：`git revert` 本提交即可（新增文件 `app/engineupdater.py` 删掉，`update_api.py` / `index.html` 回退）；改前备份 `app/api/update_api.py.bak-20261227`、`web/index.html.bak-20261227`、`app/settings.py.bak-20261227`、`pyproject.toml.bak-20261227`。引擎侧一旦真替换过，现网会多出 `engine\backup-<旧版本>-<日期>`，回退时把备份内的文件按相对路径铺回 `engine\` 即可。
+
 ## 补包（2026-12-27）· v1.0.6 补齐整包 / update 包 / SHA256
 
 不涉及代码与版本号（`VERSION` 仍 1.0.7，补的是历史版本 1.0.6 的产物）。
