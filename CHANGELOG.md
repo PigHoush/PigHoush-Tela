@@ -14,6 +14,23 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 发布（2026-12-28）· 补齐 v1.0.8 / v1.0.9 / v1.0.10 的 tag 与 Release + 桌宠补丁包独立仓 + 技能日志同步
+
+**背景**：1.0.8 / 1.0.9 / 1.0.10 三段代码早已提交并推上 main，但只 commit 没打 tag——远端 tag 列表停在 `v1.0.7`，发布页最新也停在 `v1.0.7`，于是「发布页显示新版本、能下的还是旧包」这个老毛病（`v1.0.3` / `v1.0.4` / `v1.0.6` 都这么漏过）在 1.0.8–1.0.10 上重演了一次。同时桌宠补丁包只有工程目录这一份，没有异地副本；技能侧 `app-log.md` 也还没进 `PigHoush-Skills`。
+
+**做法**：
+
+- tag：`v1.0.8 → b7efc4b`、`v1.0.9 → 43c594c`、`v1.0.10 → 37e77f6`，沿用既有 lightweight 形态（`v1.0.7` 的 `cat-file -t` 也是 `commit`，非 annotated），`git push origin v1.0.8 v1.0.9 v1.0.10` 一次推完。
+- Release：正文取本文件对应三段，按「一句话主题 + 要点列表 + 未验证项」写；本机 `gh` CLI 未安装，走 REST `POST /releases`，token 由 `git credential fill` 现取、只留在变量里不落盘。
+- 补丁包独立仓 `PigHoush/Tela-Pets-Patch`（private / main）：首个快照 23 个文件——两个入口 bat、两个内核 ps1、`install.ps1` / `uninstall.ps1` 包装层、`patch\` 八件、`pets\` 三件示例素材、`assets\` 三件说明书配图、`README.md`、`使用说明.html`。`.backup\`（96 文件 / 29.6 MB）与 `*.bak-*` 进 `.gitignore` 不入库。
+- 技能日志同步：`tela-minimaxh3/references/app-log.md` 走 `PigHoush-Skills` 仓自带的 `sync-skills.ps1` 镜像 → 提交 → 推送，本次快照带入 12-27 五段（a–e）与 12-28 八段（a–h）。
+
+**新踩的坑**：本机 `core.autocrlf = true`，`git add` 时会把 bat 的 CRLF 转成 LF 入库——首次提交后两个 bat 的 blob 分别只有 1155 / 1472 B（工作区是 1191 / 1511 B），相当于把「LF-only 被 cmd 拆断」那个坑又埋回仓库里，谁 clone 下来都可能复发。补 `.gitattributes` 的 `*.bat -text`（外加 gif/webp/png 标 binary）后用 `git add --renormalize .` 重新规范化，blob 回到 1191 / 1511 B 才算对。**判据：`git ls-tree -l -r HEAD` 里 bat 的字节数必须等于工作区字节数。**
+
+**验证**：远端 tag 列表 `v1.0.0 … v1.0.10` 连续无断档；三个 Release 均返回 `html_url`、`draft=false`；`PigHoush/Tela-Pets-Patch` 回读 `private=true / default_branch=main`，`git ls-tree -l -r HEAD` 24 项（含 `.gitignore` / `.gitattributes`），bat blob 字节数与工作区一致，工作区 `git status` 干净；`PigHoush-Skills` 由 `18e9095` 推到 `7a09ee2`，diff 只动 `app-log.md`（+214 行）与 `engineering-log.md`（+157 行），无删除项。**未验证**：补丁包仓没有从零 `clone` 到新目录再跑一次装/卸——首版无 Release，这一步留到下次改补丁时一并验。
+
+**回滚**：tag 用 `git push origin :refs/tags/v1.0.8`（1.0.9 / 1.0.10 同理）；Release 用 `DELETE /repos/PigHoush/PigHoush-Tela/releases/<id>`；补丁包仓两个提交 `aa10488`（初始化）+ `9911c0f`（bat 行尾修正），整仓可直接删、本机目录不受影响；技能快照回滚到 `18e9095`。本段只动文档，代码零改动，`web/index.html` 与三处版本号仍是 1.0.10。
+
 ## 界面（2026-12-28）· 桌宠（电子宠物）改走独立补丁包：不占主线版本号，任意版本可装
 
 **定位调整（12-28）**：12-27 那版是直接改主线——新增 `app/pets.py`、`app/api/pets_api.py`，`app/main.py` 挂 router 与 `/pets`，`app/paths.py` 加 `PETS`，`web/index.html` 加三段，版本号升到 1.0.11。用户随后要求「这个功能单独做一个不限版本都可以安装的补丁包，不要跟主线走」。于是把 1.0.11 整版撤回：三处版本号回 1.0.10、`web/index.html` 回 `bak-20261227f`、`app/main.py` 去掉 `pets_api` 导入 / `include_router` / `/pets` mount 三处、`app/paths.py` 去掉 `PETS` 常量与 `ensure_dirs` 里的那一项，两个模块文件移出工程。功能改由工程外的补丁包提供：`D:\PigHoush Studio WebUI\Tela-Pets-Patch`。
