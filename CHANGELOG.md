@@ -14,6 +14,18 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 界面（2026-12-27）· v1.0.10 提示词页签接上入队自动攒 + 队列页签卡片化 + 加载指示换成品牌 logo 旋转
+
+**现象**：任务中心「提示词」页签两段（本次会话 / 收藏）永远是 0 条，看着像坏了；队列页签里的排队项还是老的窄行，跟历史卡不是一个长相；任务条的加载环是通用蓝色圆环，任务中心活跃卡那个在皮肤下被压成小方块。用户原话「进度条前面的圈圈以及列队前面的正方形旋转，都换成品牌logo缩小在转试试」。
+
+**根因**：① 提示词页签只有读与删的接线——前端 `qcPromptRow()` / `qcCopyPrompt()` 会 GET `/api/prompts`、DELETE `/api/prompts/temp|saved/{id}`，但全工程没有一处调用 `POST /api/prompts/temp`（`api_prompts_temp` 定义在 `app/api/library_api.py:136` 却没有调用方），`data/prompts.json` 从 12-21 起一直停在 `{"temp":[],"saved":[]}`；收藏只能从「本次会话」点 ★ 得来，源头空着，收藏栏也就永远空。② 队列页签的 `qcQueueRow()` 仍是 `.qc-row` 单行拼装，没沿用历史卡的 `.qh-*` 三段式。③ `.qc-spin`（`web/index.html` 约 2061 行）本是 13px 圆形描边环，而 `html.ph-ui *{border-radius:3px !important}` 只在白名单里给 `.qc-ico` / `.qc-dot` / `.knob` / `.avatar` / `.spinner` 放回圆形，`.qc-spin` 不在名单内，圆环被压成 3px 圆角方块。
+
+**改法**：① `app/runner.py` 新增 `_note_prompt(kind, text)`，在 `enqueue_video()` 返回前调用——视频 / 图片 / 换人 / 重跑四个入口都走这一个函数，入队成功即把 `effective["prompt"]` 记进临时栏；整段吞异常，写提示词失败不影响入队。② `app/store.py` 的 `prompt_add()` 加同正文合并：空白归一后正文相同的旧条目先摘掉再插新的（置顶），避免重跑 / 连跑把同一段词刷成几十条；临时栏上限仍是 200。③ `web/index.html` 详情弹窗「复制提示词」右侧新增「★ 收藏」，`qdSavePrompt()` 直接 `POST /api/prompts/saved` 并刷新页签，收藏不再只能从临时栏点星。④ 队列页签 `qcQueueRow()` 重写为 `.qh-*` 三段式卡片（左侧 64px 序号块 + 标题 / 元信息 / 三项参数 / 提示词预览 + 底部四枚按钮），`#qcQueueList` 由 `.qc-card` 换成 flex 列 + 8px gap；队列项没有 `output_url`，缩略位放序号而不是首帧。⑤ 新增 `.logo-spin`（20×14，按 logo 原始 1600×1111 比例，`icon-white.png` 做背景、contain 居中、0.95s 匀速转，边框与圆角清零），主面板任务条 `#tskSpinBox`（`.spinner`）与活跃卡 / 整链条（`.qc-spin`）同时挂上；浅色皮肤由 `html[data-pighoush="light"] .logo-spin` 换成 `icon.png`，否则白图标在浅底上等于隐形。
+
+**验证**：`prompt_add` 单测（落盘指到临时文件、不碰真 prompts.json）：同文合并成 1 条并置顶、重复收藏合并 1 条、塞 205 条后临时栏留 200、`_note_prompt` 空词跳过、非空写入且 `kind=video`，全部通过；真 `data/prompts.json` 仍为 32 B。前端 9 个内联 script 块逐个 `node --check` 通过（最大块 497,224 字符）。内置浏览器实读：`#tskSpinBox` 与活跃卡 `.qc-spin` 均为 20×14、背景 `icon-white.png`、动画 `qcsp 0.95s infinite`、边框 0；把 `data-pighoush` 切 `light` 两张背景变 `icon.png`、切回 `dark` 恢复。未验证：重启后入队自动攒这一条要等下一次真实入队才看得到；队列卡片观感要等有排队项才目视。注：内置浏览器截图对该页抽屉与浮层画不出（DOM 侧 `getBoundingClientRect` 证明浮层 703×848 覆盖视口仍截不到），logo 外观改用 headless Edge 同款 CSS 渲染对照图交用户确认。
+
+**回滚**：`web/index.html.bak-20261227e`（1,017,104 B）、`app/runner.py.bak-20261227e`、`app/store.py.bak-20261227e`；队列卡改动前备份 `web/index.html.bak-20261227d`。
+
 ## 界面（2026-12-27）· v1.0.9 任务中心历史卡重排（首帧缩略 + 三项参数单行 + 按钮收底）+ 详情弹窗导出提示词与参数
 
 **现象**：历史里 65 条全是纯文字行，肉眼认不出哪条是哪条片子；参数与按钮全挤在同一行，抽屉一窄就折到第二行，按钮条吃满右侧又把标题压成省略号。用户原话「视频要出现首帧图，相应参数排列好一点，所有按钮放在底部，这样就不会浪费空间」；随后两道收敛指令「去掉步数、CFG、窗口、LoRA、画幅」「剩下三项参数，直接一行就可以搞定啦！」；最后追加「详情里面，多加一个功能，可以导出提示词和参数」。

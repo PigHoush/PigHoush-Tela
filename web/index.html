@@ -2100,6 +2100,7 @@
 
 /* 历史条目卡：左缩略（视频取首帧）+ 中间参数网格 + 底部操作条 */
 #qcHistList{display:flex;flex-direction:column;gap:8px;border:0;background:transparent;box-shadow:none;overflow:visible}
+#qcQueueList{display:flex;flex-direction:column;gap:8px;border:0;background:transparent;box-shadow:none;overflow:visible}
 .qh-item{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--sh-sm);overflow:hidden;cursor:pointer;transition:border-color .14s,box-shadow .14s}
 .qh-item:hover{border-color:var(--line-hover)}
 .qh-thumb{position:relative;flex:0 0 auto;width:96px;height:66px;background:var(--soft);overflow:hidden;display:grid;place-items:center}
@@ -2125,6 +2126,24 @@
 .qh-btn.primary{border-color:var(--blue-l);background:var(--blue-s);color:var(--blue)}
 .qh-btn.danger:hover{border-color:var(--red);color:var(--red)}
 .qh-btn .g{font-size:11px;line-height:1}
+/* 队列卡用同一套壳，缩略位无成片可给，改为序号 + 状态（队列项还没出画面） */
+.qh-item .qh-thumb.qh-idxbox{width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.qh-idxbox .qh-idx{font-size:19px;font-weight:700;color:var(--ink-2);line-height:1;font-family:Consolas,"Cascadia Mono",monospace}
+.qh-idxbox .qh-idxlbl{font-size:9.5px;letter-spacing:.04em;color:var(--ink-3);white-space:nowrap}
+.qh-pv{font-size:10.5px;color:var(--ink-3);line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* 任务在跑时不画加载环，直接让品牌 logo 缩成小图标转：
+   两处都在用——主面板任务条的 #tskSpinBox（.spinner）与任务中心的活跃卡/整链条（.qc-spin）。
+   写在 .spinner / .qc-spin 之后，同优先级覆盖它们原来的边框与尺寸；换成图片后皮肤那条
+   「圆角一律 3px」的规则也就不再有视觉影响。浅色皮肤用深色版图标，否则白图标在浅底上看不见。 */
+.logo-spin{
+  width:20px;height:14px;flex:0 0 auto;align-self:center;
+  border:0;border-radius:0;background-color:transparent;
+  background-image:url("/ui/static/pighoush/icon-white.png");
+  background-position:center;background-size:contain;background-repeat:no-repeat;
+  animation:qcsp .95s linear infinite;
+}
+html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush/icon.png")}
 
 /* 提示词 @ 素材引用插入器（图片→<Picture n> / 视频→<Video n> / 音频→<Audio n>） */
 #atRefMenu{position:fixed;z-index:9998;min-width:196px;max-width:300px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 14px 34px rgba(15,23,42,.22);display:none}
@@ -3392,7 +3411,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.9</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.10</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3461,7 +3480,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="task-row">
     <div class="task-main">
       <div class="task-head">
-      <div id="tskSpinBox" class="spinner"></div>
+      <div id="tskSpinBox" class="spinner logo-spin"></div>
       <strong id="tskTitleBox" style="font-size: 13px; white-space: nowrap;">任务运行中</strong>
       <span
     id="tskProgTxt"
@@ -6765,6 +6784,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <div style="display:flex;gap:8px;">
         <button class="btn btn-sm" onclick="qdRerun()" title="按这条的参数直接重新入队（会占用显卡，先确认）" data-i18n-tt="tip.rerun_queue" data-i18n="btn.qd_rerun">↻ 重跑</button>
         <button class="btn btn-sm" onclick="qdCopyPrompt()" data-i18n="btn.qd_copy_prompt">复制提示词</button>
+        <button class="btn btn-sm" onclick="qdSavePrompt()" title="把这段提示词存进「提示词」页签的收藏栏，只存文字不占显卡">★ 收藏</button>
         <button class="btn btn-sm" onclick="qdCopyParams()" data-i18n="btn.qd_copy_params">复制参数</button>
         <button class="btn btn-sm" onclick="qdExport()" title="把这条的提示词和全套参数导出成文本文件（存到浏览器下载目录）">⤓ 导出</button>
         <button
@@ -19061,6 +19081,18 @@ function qdCopyText(txt, okMsg){
     navigator.clipboard.writeText(txt).then(() => appToast(okMsg)).catch(() => appToast(T('q.no_clipboard', '复制失败：浏览器没给剪贴板权限')));
   } catch (e) { appToast(T('q.copy_fail', '复制失败：') + e.message); }
 }
+async function qdSavePrompt(){
+  if (!QD.cur) return;
+  const it = QD.cur.item;
+  const p = Object.assign({}, it.params || {}, it.ui_params || {});
+  const txt = String(it.prompt || p.prompt || '').trim();
+  if (!txt) return appToast(T('qd.no_prompt_short', '这条没有记录提示词'));
+  try{
+    await qcPost('/api/prompts/saved', { kind: it.kind || 'video', text: txt, title: '' });
+    appToast(T('qd.save_ok', '已收藏到「提示词」页签，到那里可以复制或删除'));
+    if (typeof qcRefreshPrompts === 'function') { try{ await qcRefreshPrompts(false); }catch(e){} }
+  }catch(e){ appToast(T('qd.save_fail', '收藏失败：') + e.message); }
+}
 function qdCopyPrompt(){
   if (!QD.cur) return;
   const it = QD.cur.item, p = it.params || {};
@@ -19350,7 +19382,7 @@ function qcChainBar(){
   const phase = phaseMap[c.phase] || c.phase || '';
   const pct = total ? Math.max(0, Math.min(100, Math.round(idx / total * 100))) : 0;
   return '<div class="qc-card qc-run" style="border-color:var(--blue-l);">'
-    + '<div class="qc-run-top"><span class="qc-spin"></span>'
+    + '<div class="qc-run-top"><span class="qc-spin logo-spin"></span>'
     + '<span class="qc-run-title">' + T('q.chain_title', '素材组整链 · 第 ') + (idx || 1) + ' / ' + (total || '?') + T('q.groups', ' 组') + '</span>'
     + '<button class="btn btn-sm btn-red" style="margin-left:auto;" onclick="qcChainCancel()">' + T('q.chain_stop', '停止整链') + '</button></div>'
     + '<div class="qc-run-meta"><span>' + esc(phase) + (c.current_title ? '：' + esc(c.current_title) : '') + '</span>'
@@ -19365,28 +19397,29 @@ function qcActiveCard(a){
   const startedMs = a.started_at ? Date.parse(a.started_at) : 0;
   const ran = startedMs ? qcDur((Date.now() - startedMs) / 1000) : '—';
   return '<div class="qc-card qc-run">'
-    + '<div class="qc-run-top"><span class="qc-spin"></span>' + qcKindChip(a.kind)
+    + '<div class="qc-run-top"><span class="qc-spin logo-spin"></span>' + qcKindChip(a.kind)
     + '<span class="qc-run-title" title="' + esc(a.title) + '">' + esc(a.title) + '</span>'
     + '<button class="btn btn-sm btn-red" style="margin-left:auto;" onclick="cancelTask()">' + T('q.stop', '停止') + '</button></div>'
     + '<div class="qc-run-meta"><span>' + T('q.ran', '已跑 ') + esc(ran) + '</span><span class="qc-mono">' + esc(qcClock(a.started_at)) + T('q.since', ' 起') + '</span></div>'
     + '<div class="qc-run-prog">' + esc(a.progress_text || T('status.starting', '正在启动...')) + '</div></div>';
 }
 function qcQueueRow(it, i, total){
-  const seed = (it.seed !== undefined && it.seed !== null && Number(it.seed) >= 0) ? '<span class="qc-mono">seed ' + esc(it.seed) + '</span>' : '';
-  const spec = qdSpecTags(it.params);
-  const vid = qdPromptPreview(it.prompt, 64);
-  return '<div class="qc-row qc-clickable" onclick="qdOpen(\'queue\',\'' + esc(it.id) + '\')" title="' + T('q.tt_detail', '点击看提示词与全部参数') + '">'
-    + '<span class="qc-idx">' + (i + 1) + '</span>' + qcKindChip(it.kind)
-    + '<span class="qc-main"><span class="qc-name" title="' + esc(it.title) + '">' + esc(it.title) + '</span>'
-    + '<span class="qc-sub"><span>' + esc(T('status.queued_short', '排队中')) + '</span>' + seed + spec + '<span class="qc-mono">' + esc(qcClock(it.created_at)) + '</span></span>'
-    + (vid ? '<span class="qc-pv">' + esc(vid) + '</span>' : '')
-    + '</span>'
-    + '<span class="qc-acts" onclick="event.stopPropagation()">'
-    + '<button class="qc-ico" title="' + T('q.tt_detail2', '看详情：提示词 / 种子 / 参数') + '" onclick="qdOpen(\'queue\',\'' + esc(it.id) + '\')">◉</button>'
-    + '<button class="qc-ico" title="' + T('q.tt_top', '置顶') + '" onclick="qcMove(\'' + esc(it.id) + '\',\'top\')"' + (i === 0 ? ' disabled' : '') + '>↑</button>'
-    + '<button class="qc-ico" title="' + T('q.tt_down', '下移') + '" onclick="qcMove(\'' + esc(it.id) + '\',\'down\')"' + (i === total - 1 ? ' disabled' : '') + '>↓</button>'
-    + '<button class="qc-ico" title="' + T('q.tt_remove', '移除') + '" onclick="qcRemove(\'' + esc(it.id) + '\')">✕</button>'
-    + '</span></div>';
+  const spec = qhSpec(it);
+  const vid = qdPromptPreview(it.prompt, 96);
+  return '<div class="qh-item" onclick="qdOpen(\'queue\',\'' + esc(it.id) + '\')" title="' + T('q.tt_detail', '点击看提示词与全部参数') + '">'
+    + '<div class="qh-thumb qh-idxbox"><span class="qh-idx">' + (i + 1) + '</span><span class="qh-idxlbl">' + esc(T('status.queued_short', '排队中')) + '</span></div>'
+    + '<div class="qh-body">'
+    + '<div class="qh-top"><span class="qh-name" title="' + esc(it.title) + '">' + esc(it.title) + '</span>' + qcKindChip(it.kind) + '</div>'
+    + '<div class="qh-meta"><span class="mono">' + esc(qcClock(it.created_at)) + '</span><span class="mono">' + esc(it.id) + '</span></div>'
+    + (spec ? '<div class="qh-spec">' + spec + '</div>' : '')
+    + (vid ? '<div class="qh-pv">' + esc(vid) + '</div>' : '')
+    + '</div>'
+    + '<div class="qh-foot" onclick="event.stopPropagation()">'
+    + '<button class="qh-btn" title="' + T('q.tt_detail2', '看详情：提示词 / 种子 / 参数') + '" onclick="qdOpen(\'queue\',\'' + esc(it.id) + '\')"><span class="g">◉</span>' + T('qh.detail', '详情') + '</button>'
+    + '<button class="qh-btn" title="' + T('q.tt_top', '置顶') + '" onclick="qcMove(\'' + esc(it.id) + '\',\'top\')"' + (i === 0 ? ' disabled' : '') + '><span class="g">↑</span>' + T('qh.top', '置顶') + '</button>'
+    + '<button class="qh-btn" title="' + T('q.tt_down', '下移') + '" onclick="qcMove(\'' + esc(it.id) + '\',\'down\')"' + (i === total - 1 ? ' disabled' : '') + '><span class="g">↓</span>' + T('qh.down', '下移') + '</button>'
+    + '<button class="qh-btn danger" style="margin-left:auto;" title="' + T('q.tt_remove', '移除') + '" onclick="qcRemove(\'' + esc(it.id) + '\')"><span class="g">✕</span>' + T('qh.del', '移除') + '</button>'
+    + '</div></div>';
 }
 function qcRenderQueue(){
   const q = QC.queue || {};

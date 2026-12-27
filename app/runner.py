@@ -210,6 +210,22 @@ def _enqueue_batch(effective: dict[str, typing.Any], cfg: dict[str, typing.Any],
     return queued_jobs
 
 
+def _note_prompt(kind: str, text: str) -> None:
+    """入队成功就把这段提示词记进「提示词」页签的「本次会话」栏。
+
+    任务中心的提示词页签靠这里攒数据；记录失败只影响那一栏，不能拖累入队，
+    所以整段吞异常。正文完全相同的旧条目由 store.prompt_add 自己合并，不重复堆。
+    """
+    text = (text or "").strip()
+    if not text:
+        return
+    try:
+        from . import store
+        store.prompt_add("temp", text, "", kind)
+    except Exception:
+        pass
+
+
 def enqueue_video(req: dict[str, typing.Any], queue: Queue) -> dict[str, typing.Any]:
     norm = prepare(req)
     effective = norm["effective"]
@@ -225,6 +241,7 @@ def enqueue_video(req: dict[str, typing.Any], queue: Queue) -> dict[str, typing.
         "kind": prepared.get("kind", "video"),
     })
     more = _enqueue_batch(effective, cfg, repeat, seed_mode, queue, skip_first=True, ui=req) if repeat > 1 else []
+    _note_prompt(prepared.get("kind", "video"), effective.get("prompt") or "")
     return {'ok': True, "queued": True, "title": prepared["title"], "queue_id": item["id"],
             "effective": effective, "conflicts": norm["conflicts"],
             "notes": effective.get("notes") or [],

@@ -56,7 +56,13 @@ def prompt_add(bucket: str, body: str, title: str = "", tag: str = "") -> dict[s
         "kind": tag,
         "created_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
     }
-    raw.setdefault(bucket, []).insert(0, item)
+    raw.setdefault(bucket, [])
+    # 正文一样的旧条目先摘掉再插新的：入队会自动攒临时词，重跑/连跑同一条不该刷出一堆重复。
+    key = " ".join(str(body or "").split())
+    if key:
+        raw[bucket] = [x for x in raw[bucket]
+                       if " ".join(str(x.get("text") or "").split()) != key]
+    raw[bucket].insert(0, item)
     if bucket == "temp":
         raw["temp"] = raw["temp"][:200]
     _save(PROMPTS_FILE, raw)
