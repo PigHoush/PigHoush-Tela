@@ -14,6 +14,29 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 界面（2026-12-27）· v1.0.9 任务中心历史卡重排（首帧缩略 + 三项参数单行 + 按钮收底）+ 详情弹窗导出提示词与参数
+
+**现象**：历史里 65 条全是纯文字行，肉眼认不出哪条是哪条片子；参数与按钮全挤在同一行，抽屉一窄就折到第二行，按钮条吃满右侧又把标题压成省略号。用户原话「视频要出现首帧图，相应参数排列好一点，所有按钮放在底部，这样就不会浪费空间」；随后两道收敛指令「去掉步数、CFG、窗口、LoRA、画幅」「剩下三项参数，直接一行就可以搞定啦！」；最后追加「详情里面，多加一个功能，可以导出提示词和参数」。
+
+**根因**：`qcHistRow()` 原样拼 `.qc-row` 单行——时间、标题、8 个参数 chip、6 枚按钮同处一条 flex，而 `.qc-row` 是 `display:flex;align-items:center;gap:8px` 且没有换行与宽度约束，抽屉 420px 宽时必然折行；`/api/history` 其实一直回 `output_url`（`/media/videos/xxx.mp4`），前端从未取用它，所以历史里一直没有画面；详情弹窗只有「复制参数」/「复制提示词」两键，没有文件级导出。
+
+**改法**（只动 `web\index.html`，无后端改动、无接口变更）：
+
+- 样式：新增 `.qh-*` 块（紧跟 `.qc-sw.on i::after` 之后），`#qcHistList` 特化成 flex 列 + 8px gap、去掉 list 边框；`.qh-item` 三段式（左 96×66 缩略 / 中标题 + 元信息 / 底操作条）。`.qh-thumb` 底色用 `var(--soft)`、占位字色 `var(--ink-3)`，不硬编码 `#0b0e13`，浅色主题下不留黑底。
+- 首帧：`qhThumb(it,durTxt)` 视频条目用 `<video preload="metadata" muted>` 直接吃 `output_url`（首帧即封面），图片条目走 `<img>`，右上角叠时长角标。为不让 65 条一起拉片头，`qhLoadThumbs(box)` 用 `IntersectionObserver`（rootMargin 160px）把 `data-qh-src` 延迟赋给真实 `src`，挂上即 unobserve。
+- 参数收敛：`qhSpec(it)` 只出三项——帧数 / 时长 / 种子（无种子时改显底座）；`.qh-spec` 由网格改 `display:flex;flex-wrap:wrap;gap:2px 14px`，三项单行横排。
+- 操作条：播放 / 详情 / 套用 / 重跑 / 素材组（仅视频）/ 移除，统一下移进卡片底部一行，`移除` 用 `margin-left:auto` 靠右。
+- 导出：`.modal-f` 里「复制参数」右侧加「⤓ 导出」；新增 `QD_EXPORT_ORDER`（约 40 键优先输出序）与 `qdExport()`：合并 `params` 与 `ui_params`、`seed` 覆盖、剔除 `prompt`，输出一个 txt 三段（记录元信息 / 提示词全文 / 参数按优先级其余按字母序，跳过 `auto`/`none`/空值），`Blob` + 隐藏 `<a download>` 触发下载，4s 后 revoke；文件名 `提示词与参数_<成片名>_<MMDDHHmm>.txt`。
+
+**验证**：
+
+- `node --check` 抽最大内联 script 块（497,224 字符）通过。
+- 页面实测：65 条历史全渲染为卡片；视频条目 `videoWidth=1344 / videoHeight=768 / readyState=4`（首帧确实加载）；图片条目 8 个走 `<img>`；无产物占位 0；点卡片开详情 `display:flex`、`qdBody` 7,229 字符、无 error 事件。
+- 导出实点一次：落盘 17,262 B（`提示词与参数_vid_1227_213732_438_226f_1344x768_subject_definitionsSub_12272144.txt`），头部字段齐、提示词全文完整、参数段逐行核对（`checkpoint` / `lora` / `lora2` / `text_encoder` / `steps` / `cfg` / `seed` / `aspect` / `frames` / `window_*` / `ref_items` 均在，`auto` / `none` 项已跳过）。
+- **未验证**：队列页签仍是旧 `.qc-row` 单行样式（本轮未动）；导出按钮未加 `data-i18n`，英文界面下文案仍为中文；抽屉主体的视觉验收由用户在本机刷新页面完成（内置浏览器 `tab.screenshot()` 对该抽屉只画得出顶部 tabs 条）。
+
+**回滚**：`web\index.html.bak-20261227c`（1,016,122 B）；版本号三处（`app\settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web\index.html` 的 `appVerTag`）由 1.0.8 → 1.0.9，`app\settings.py` 侧备份 `app\settings.py.bak-20261227`。
+
 ## 功能（2026-12-27）· v1.0.8 设置页新增「上游引擎」面板，工具内直接更新引擎二进制
 
 **现象／背景**：用户提出「更新功能现在只更新我们自己的版本，能不能把上游引擎一起更新」。第一轮我先给了「另起模块、只读版本 + 直链、替换仍交给用户」的保守方案，用户否掉手动替换（原话「不手动替换，用工具」）。手动替换之所以不能作为交付路径，是因为引擎包与现网布局不是一一对应：包内是 `bin\` + `assets\ presets\ include\ lib\`，现网 `engine\` 是扁平的（`bin\*` 要平铺进去，四个子目录整体覆盖）；包内**不含** `ffmpeg.exe` / `ffprobe.exe`，手动清空目录再解压会把这两个一起删掉（各 217 MB，工程里没有第二份）；服务开着时 `tela.dll` 被占用，会在「exe 已换、dll 没换」这种半截态上留下一个起不来的引擎。

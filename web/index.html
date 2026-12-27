@@ -2098,6 +2098,34 @@
 .qc-sw.on i{background:var(--amber)}
 .qc-sw.on i::after{left:16px}
 
+/* 历史条目卡：左缩略（视频取首帧）+ 中间参数网格 + 底部操作条 */
+#qcHistList{display:flex;flex-direction:column;gap:8px;border:0;background:transparent;box-shadow:none;overflow:visible}
+.qh-item{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--sh-sm);overflow:hidden;cursor:pointer;transition:border-color .14s,box-shadow .14s}
+.qh-item:hover{border-color:var(--line-hover)}
+.qh-thumb{position:relative;flex:0 0 auto;width:96px;height:66px;background:var(--soft);overflow:hidden;display:grid;place-items:center}
+.qh-thumb img,.qh-thumb video{width:100%;height:100%;object-fit:cover;display:block;border:0}
+.qh-thumb .qh-none{font-size:10px;color:var(--ink-3);letter-spacing:.06em;font-family:Consolas,"Cascadia Mono",monospace}
+.qh-dur{position:absolute;right:4px;bottom:4px;padding:0 4px;border-radius:4px;background:rgba(5,8,13,.74);color:#e8eff8;font-size:10px;line-height:1.55;font-family:Consolas,"Cascadia Mono",monospace}
+.qh-body{flex:1 1 0;min-width:0;padding:8px 10px 7px;display:flex;flex-direction:column;gap:5px}
+.qh-top{display:flex;align-items:center;gap:6px;min-width:0}
+.qh-name{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qh-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--ink-3);line-height:1.4}
+.qh-meta .ok{color:var(--green)}
+.qh-meta .bad{color:var(--red)}
+.qh-meta .mid{color:var(--amber)}
+.qh-meta .mono{font-family:Consolas,"Cascadia Mono",monospace}
+.qh-spec{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding-top:5px;margin-top:1px;border-top:1px dashed var(--line)}
+.qh-spec>span{display:flex;align-items:baseline;gap:4px;min-width:0}
+.qh-spec i{flex:0 0 auto;font-style:normal;font-size:10px;color:var(--ink-3)}
+.qh-spec b{min-width:0;font-size:11px;font-weight:600;color:var(--ink-2);font-family:Consolas,"Cascadia Mono",monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qh-foot{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-top:1px solid var(--line);background:var(--soft)}
+.qh-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:6px;padding:3px 8px;font-size:11px;line-height:1.5;cursor:pointer;font-family:inherit;white-space:nowrap}
+.qh-btn:hover{border-color:var(--line-hover);color:var(--ink)}
+.qh-btn:disabled{opacity:.45;cursor:not-allowed}
+.qh-btn.primary{border-color:var(--blue-l);background:var(--blue-s);color:var(--blue)}
+.qh-btn.danger:hover{border-color:var(--red);color:var(--red)}
+.qh-btn .g{font-size:11px;line-height:1}
+
 /* 提示词 @ 素材引用插入器（图片→<Picture n> / 视频→<Video n> / 音频→<Audio n>） */
 #atRefMenu{position:fixed;z-index:9998;min-width:196px;max-width:300px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 14px 34px rgba(15,23,42,.22);display:none}
 #atRefMenu.on{display:block}
@@ -3364,7 +3392,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.8</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.9</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -6738,6 +6766,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <button class="btn btn-sm" onclick="qdRerun()" title="按这条的参数直接重新入队（会占用显卡，先确认）" data-i18n-tt="tip.rerun_queue" data-i18n="btn.qd_rerun">↻ 重跑</button>
         <button class="btn btn-sm" onclick="qdCopyPrompt()" data-i18n="btn.qd_copy_prompt">复制提示词</button>
         <button class="btn btn-sm" onclick="qdCopyParams()" data-i18n="btn.qd_copy_params">复制参数</button>
+        <button class="btn btn-sm" onclick="qdExport()" title="把这条的提示词和全套参数导出成文本文件（存到浏览器下载目录）">⤓ 导出</button>
         <button
     class="btn btn-sm btn-primary"
     onclick="qdApply()"
@@ -19046,6 +19075,67 @@ function qdCopyParams(){
   if (it.seed !== undefined) p.seed = it.seed;
   qdCopyText(JSON.stringify(p, null, 2), T('qd.copied_params', '参数 JSON 已复制'));
 }
+/* 详情「导出」：把这一条的提示词与全套参数落成一个 txt（浏览器下载目录），
+   给留档、交接、或者换台机器复跑用；不占显卡、不碰后端。 */
+const QD_EXPORT_ORDER = ['checkpoint', 'lora', 'lora_strength', 'lora2', 'lora2_strength', 'text_encoder',
+  'dit_quant', 'attn_quant', 'vae_dec_quant', 'spark_mode', 'sampler', 'steps', 'cfg', 'shift', 'seed',
+  'aspect', 'mp', 'width', 'height', 'size', 'frames', 'seconds', 'fps',
+  'window_mode', 'window_frames', 'window_overlap', 'window_blend', 'window_rope',
+  'video_submode', 'audio_mode', 'ref_items', 'first_frame', 'last_frame', 'merged_from'];
+function qdExport(){
+  if (!QD.cur) return;
+  const it = QD.cur.item;
+  const p = Object.assign({}, it.params || {}, it.ui_params || {});
+  if (it.seed !== undefined && it.seed !== null) p.seed = it.seed;
+  const prompt = String(it.prompt || p.prompt || '');
+  delete p.prompt;
+  const L = [];
+  L.push('=== PigHoush Tela · 记录导出 ===');
+  L.push(T('qd.ex_title', '标题') + '：' + (it.title || T('qd.untitled', '(未命名)')));
+  L.push(T('qd.ex_job', '任务号') + '：' + (it.id || '—'));
+  L.push(T('qd.ex_kind', '类型') + '：' + (it.kind || '—'));
+  if (it.output_name || it.out_name) L.push(T('qd.ex_out', '成片') + '：' + (it.output_name || it.out_name));
+  const t = it.finished_at || it.created_at;
+  if (t) L.push(T('qd.ex_time', '时间') + '：' + qcClock(t));
+  if (it.elapsed_text) L.push(T('qd.ex_elapsed', '耗时') + '：' + it.elapsed_text);
+  if (it.actual){
+    const a = it.actual;
+    L.push(T('qd.ex_actual', '成片实况') + '：' + (a.frames ? a.frames + 'f' : '') + (a.seconds ? ' / ' + Number(a.seconds).toFixed(2) + 's' : '')
+      + (a.width ? ' / ' + a.width + 'x' + a.height : '') + (a.has_audio ? ' / 有音轨' : ''));
+  }
+  L.push('');
+  L.push('=== ' + T('qd.prompt', '提示词') + ' ===');
+  L.push(prompt || T('qd.no_prompt', '（没有记录提示词）'));
+  L.push('');
+  L.push('=== ' + T('qd.ex_params', '参数') + ' ===');
+  const done = {};
+  QD_EXPORT_ORDER.forEach(k => {
+    const v = p[k];
+    if (v === undefined || v === null || v === '' ) return;
+    if (Array.isArray(v) && !v.length) return;
+    done[k] = 1;
+    L.push(k + ': ' + (typeof v === 'object' ? JSON.stringify(v) : String(v)));
+  });
+  Object.keys(p).sort().forEach(k => {
+    if (done[k]) return;
+    const v = p[k];
+    if (v === undefined || v === null || v === '' || v === 'auto' || v === 'none') return;
+    if (Array.isArray(v) && !v.length) return;
+    L.push(k + ': ' + (typeof v === 'object' ? JSON.stringify(v) : String(v)));
+  });
+  const txt = L.join('\r\n');
+  const base = String(it.output_name || it.out_name || it.title || 'job').replace(/\.(mp4|mov|png|jpg|jpeg|webp)$/i, '');
+  const stamp = String(t || new Date().toISOString()).replace(/[-:T]/g, '').slice(4, 12);
+  const fname = '提示词与参数_' + base.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 56) + '_' + stamp + '.txt';
+  try {
+    const url = URL.createObjectURL(new Blob(['\ufeff' + txt], {type: 'text/plain;charset=utf-8'}));
+    const a = document.createElement('a');
+    a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+    appToast(T('qd.exported', '已导出：') + fname);
+  } catch (e) { appToast(T('qd.export_fail', '导出失败：') + e.message); }
+}
 /* 历史详情里的「重跑」：走 /api/history/{id}/rerun，后端自己按 ui_params 复原并入队。
    先要一次确认——它会真的占显卡开跑。 */
 async function qdRerun(){
@@ -19100,6 +19190,7 @@ function qcRenderHistory(){
   // 重绘前记滚动位置，画完还原：轮询刷新时列表不会自己弹回顶部
   const keepTop = box.scrollTop;
   box.innerHTML = items.map(qcHistRow).join('');
+  qhLoadThumbs(box);
   if(keepTop) box.scrollTop = keepTop;
 }
 function qcCopyName(name){
@@ -19163,6 +19254,53 @@ function qcActualTag(it){
   return '<span class="qc-mono"' + (diff ? ' style="color:#b45309;"' : '')
     + ' title="' + esc(tip) + '">' + esc(txt) + '' + '</span>';
 }
+/* 历史条目：左侧缩略（视频取首帧）+ 中间参数网格 + 底部操作条 */
+function qhThumb(it, durTxt){
+  const url = it.output_url || '';
+  const name = it.output_name || it.out_name || '';
+  const isImg = it.kind === 'image' || /\.(png|jpe?g|webp)$/i.test(name);
+  let inner;
+  if(!url){
+    inner = '<span class="qh-none">' + (isImg ? 'IMG' : 'VID') + '</span>';
+  } else if(isImg){
+    inner = '<img src="' + esc(url) + '" loading="lazy" alt="">';
+  } else {
+    // 先只挂 data-qh-src，卡片进视口才设 src 取首帧：历史再多也不会一次性拉几十个片头
+    inner = '<video data-qh-src="' + esc(url) + '#t=0.05" preload="metadata" muted playsinline></video>';
+  }
+  return '<div class="qh-thumb">' + inner + (durTxt ? '<span class="qh-dur">' + esc(durTxt) + '</span>' : '') + '</div>';
+}
+function qhSpec(it){
+  const p = it.params || {};
+  const a = it.actual || {};
+  const rows = [];
+  const add = (k, v) => {
+    if (v === undefined || v === null || String(v) === '' || String(v) === '-1') return;
+    rows.push('<span><i>' + k + '</i><b title="' + esc(String(v)) + '">' + esc(String(v)) + '</b></span>');
+  };
+  const frames = Number(a.frames || p.frames || 0);
+  if(frames) add(T('qh.frames', '帧数'), frames);
+  const secs = Number(a.seconds || p.seconds || 0);
+  if(secs) add(T('qh.seconds', '时长'), secs.toFixed(2) + 's');
+  const seed = Number(it.seed);
+  if(it.seed !== undefined && it.seed !== null && seed >= 0) add(T('qh.seed', '种子'), seed);
+  else if(p.checkpoint){
+    add(T('qh.base', '底座'), String(p.checkpoint).replace(/\.safetensors$/i, '').replace(/^minimax_h3_/, '').slice(0, 22));
+  }
+  return rows.join('');
+}
+function qhLoadThumbs(box){
+  if(!box) return;
+  if(QC.thumbIO){ QC.thumbIO.disconnect(); QC.thumbIO = null; }
+  const vids = box.querySelectorAll('video[data-qh-src]');
+  if(!vids.length) return;
+  const take = v => { if(v.dataset && v.dataset.qhSrc){ v.src = v.dataset.qhSrc; delete v.dataset.qhSrc; } };
+  if(!('IntersectionObserver' in window)){ vids.forEach(take); return; }
+  QC.thumbIO = new IntersectionObserver(es => {
+    es.forEach(e => { if(e.isIntersecting){ QC.thumbIO.unobserve(e.target); take(e.target); } });
+  }, { root: null, rootMargin: '160px' });
+  vids.forEach(v => QC.thumbIO.observe(v));
+}
 function qcHistRow(it){
   const st = String(it.status || 'done');
   const dot = st === 'done' ? 'ok' : (st === 'failed' ? 'bad' : 'mid');
@@ -19171,36 +19309,35 @@ function qcHistRow(it){
     : st === 'failed'
       ? '<span class="bad">' + T('q.hist_fail', '失败') + (it.error ? '：' + esc(String(it.error).slice(0, 28)) : '') + '</span>'
       : '<span class="mid">' + esc(T('status.cancelled', '已取消')) + '</span>';
-  const out = it.output_url
-    ? '<button class="qc-ico" title="' + T('q.tt_open_out', '打开产物') + '" onclick="qcOpenOut(\'' + esc(it.output_url) + '\')">▶</button>'
-    : '<button class="qc-ico" disabled title="' + T('q.no_output_tt', '没有产物') + '">▶</button>';
-  const seed = (it.seed !== undefined && it.seed !== null && Number(it.seed) >= 0) ? '<span class="qc-mono">seed ' + esc(it.seed) + '</span>' : '';
-  const spec = qdSpecTags(it.params);
   const file = it.output_name || (it.result && it.result.name) || '';
   const fileBase = file ? String(file).replace(/\.(mp4|mov|png|jpg|jpeg|webp)$/i, '') : '';
   const nameTxt = fileBase || it.title || T('qd.untitled', '(未命名)');
   const nameTitle = file ? (file + T('q.name_hint', '（点击复制文件名）') ) : (it.title || '');
   const nameCopy = file ? ' onclick="event.stopPropagation();qcCopyName(&quot;' + esc(file) + '&quot;)"' : '';
-  // 主行给文件名（扫一眼就能对上「生成历史」里的片段），模板标题降为副行
   const subTitle = it.title ? '<span title="' + esc(it.title) + '">' + esc(it.title) + '</span>' : '';
-  const subNoFile = (!file && !it.title) ? '<span class="qc-file qc-file-miss" title="' + T('q.no_output_tt', '没有产物') + '">' + T('q.no_file', '无产物文件名') + '</span>' : '';
-  return '<div class="qc-row qc-clickable" onclick="qdOpen(\'history\',\'' + esc(it.id) + '\')" title="' + T('q.tt_detail', '点击看提示词与全部参数') + '">'
-    + '<span class="qc-dot ' + dot + '"></span>'
-    + qcKindChip(it.kind)
-    + '<span class="qc-main"><span class="qc-name" title="' + esc(nameTitle) + '"' + nameCopy + '>' + esc(nameTxt) + '</span>'
-    + '<span class="qc-sub">' + subTitle + subNoFile + '<span class="qc-mono">' + esc(it.id) + '</span>' + stTxt
-    + '<span>' + esc(qcClock(it.finished_at || it.created_at)) + '</span>' + seed + qcActualTag(it) + spec + '</span>'
-    + '</span>'
-    + '<span class="qc-acts" onclick="event.stopPropagation()">'
-    + '<button class="qc-ico" title="' + T('q.tt_detail2', '看详情：提示词 / 种子 / 参数') + '" onclick="qdOpen(\'history\',\'' + esc(it.id) + '\')">◉</button>'
-    + '<button class="qc-ico" title="' + T('q.tt_apply', '把这条的参数套用到主页（只填表，不自动跑）') + '" onclick="qcApplyHist(\'' + esc(it.id) + '\')">⤓</button>'
-    + '<button class="qc-ico" title="' + T('q.tt_rerun', '按这条的原始参数直接重跑（直接进队列）') + '" onclick="qcRerunHist(\'' + esc(it.id) + '\')">⟳</button>'
-    + (it.kind === 'video' && it.out_path
-      ? '<button class="qc-ico" title="' + T('q.tt_group', '这条成片的末帧挂进素材组：新建一组、参考图就是末帧') + '" onclick="qcSendToGroup(\'' + esc(it.id) + '\')">' + T('q.group_badge', '组') + '</button>'
-      : '')
-    + out
-    + '<button class="qc-ico" title="' + T('q.tt_del_hist', '删除这条记录') + '" onclick="qcDelHist(\'' + esc(it.id) + '\')">✕</button>'
-    + '</span></div>';
+  const durSec = Number((it.actual || {}).seconds || (it.params || {}).seconds || 0);
+  const durTxt = durSec ? durSec.toFixed(1) + 's' : '';
+  const playBtn = it.output_url
+    ? '<button class="qh-btn primary" title="' + T('q.tt_open_out', '打开产物') + '" onclick="qcOpenOut(\'' + esc(it.output_url) + '\')"><span class="g">▶</span>' + T('qh.play', '播放') + '</button>'
+    : '<button class="qh-btn" disabled title="' + T('q.no_output_tt', '没有产物') + '"><span class="g">▶</span>' + T('qh.play', '播放') + '</button>';
+  const groupBtn = (it.kind === 'video' && it.out_path)
+    ? '<button class="qh-btn" title="' + T('q.tt_group', '这条成片的末帧挂进素材组：新建一组、参考图就是末帧') + '" onclick="qcSendToGroup(\'' + esc(it.id) + '\')"><span class="g">▣</span>' + T('qc.send_group', '素材组') + '</button>'
+    : '';
+  return '<div class="qh-item" onclick="qdOpen(\'history\',\'' + esc(it.id) + '\')" title="' + T('q.tt_detail', '点击看提示词与全部参数') + '">'
+    + qhThumb(it, durTxt)
+    + '<div class="qh-body">'
+    + '<div class="qh-top"><span class="qc-dot ' + dot + '"></span><span class="qh-name" title="' + esc(nameTitle) + '"' + nameCopy + '>' + esc(nameTxt) + '</span>' + qcKindChip(it.kind) + '</div>'
+    + '<div class="qh-meta">' + subTitle + stTxt + '<span class="mono">' + esc(qcClock(it.finished_at || it.created_at)) + '</span><span class="mono">' + esc(it.id) + '</span></div>'
+    + '<div class="qh-spec">' + qhSpec(it) + '</div>'
+    + '</div>'
+    + '<div class="qh-foot" onclick="event.stopPropagation()">'
+    + playBtn
+    + '<button class="qh-btn" title="' + T('q.tt_detail2', '看详情：提示词 / 种子 / 参数') + '" onclick="qdOpen(\'history\',\'' + esc(it.id) + '\')"><span class="g">◉</span>' + T('qh.detail', '详情') + '</button>'
+    + '<button class="qh-btn" title="' + T('q.tt_apply', '把这条的参数套用到主页（只填表，不自动跑）') + '" onclick="qcApplyHist(\'' + esc(it.id) + '\')"><span class="g">⤓</span>' + T('qh.apply', '套用') + '</button>'
+    + '<button class="qh-btn" title="' + T('q.tt_rerun', '按这条的原始参数直接重跑（直接进队列）') + '" onclick="qcRerunHist(\'' + esc(it.id) + '\')"><span class="g">⟳</span>' + T('qh.rerun', '重跑') + '</button>'
+    + groupBtn
+    + '<button class="qh-btn danger" style="margin-left:auto;" title="' + T('q.tt_del_hist', '删除这条记录') + '" onclick="qcDelHist(\'' + esc(it.id) + '\')"><span class="g">✕</span>' + T('qh.del', '移除') + '</button>'
+    + '</div></div>';
 }
 
 /* 素材组整链：挂在「在跑」卡片上方，能看念到第几组、能整条停掉 */
