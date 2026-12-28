@@ -11,12 +11,34 @@ import os
 import pathlib
 import tempfile
 import threading
+import time
 import typing
 
 # 同一路径的并发写串行化：临时名带 pid+序号，两次写不会互相覆盖临时文件
 _guard = threading.Lock()
 _seq = 0
 
+
+_REPLACE_ATTEMPTS = 5
+
+
+def _replace_with_retry(tmp: str, target: pathlib.Path) -> None:
+    """Windows 上目标被杀软/索引/别人开着时 os.replace 会抛 WinError 5。
+
+    os.replace 本身是原子的：失败时原文件仍完整、临时文件也还在，所以原地
+    退避重试是安全的，挤开一次瞬时占用就够了。真挤不开就抛给调用方，不能
+    悄悄吞掉——那样这次改动就静默丢了。
+    """
+    delay = 0.05
+    for attempt in range(1, _REPLACE_ATTEMPTS + 1):
+        try:
+            os.replace(tmp, target)
+            return
+        except PermissionError:
+            if attempt == _REPLACE_ATTEMPTS:
+                raise
+            time.sleep(delay)
+            delay *= 2
 
 def write_text(path: pathlib.Path | str, text: str) -> None:
     """原子写文本：同目录临时文件 + fsync + 替换。"""
@@ -32,7 +54,7 @@ def write_text(path: pathlib.Path | str, text: str) -> None:
             fh.write(text)
             fh.flush()
             os.fsync(fh.fileno())
-        os.replace(tmp, target)
+        _replace_with_retry(tmp, target)
     except BaseException:
         try:
             os.unlink(tmp)

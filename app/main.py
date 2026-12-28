@@ -1,5 +1,7 @@
 """FastAPI 装配：路由按域挂在 api/ 下，进程内单例在 state.py。"""
 
+import asyncio
+
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles as Mounted
@@ -29,6 +31,26 @@ app.include_router(extras_api.router)
 app.include_router(update_api.router)
 app.include_router(mcp_api.router)
 
+
+@app.on_event("startup")
+async def _quiet_transport_noise() -> None:
+    """吞掉「对端已经走了」的收尾噪音。
+
+    浏览器刷新/关页面时，Windows 的 proactor 传输层在 _call_connection_lost
+    里对已断 socket 再 shutdown，会抛 WinError 10054，asyncio 默认处理器把它
+    当异常打一整段 traceback 进 stderr——72 条这种东西能把真错误埋掉。
+    """
+    asyncio.get_running_loop().set_exception_handler(_conn_reset_tolerant)
+
+
+def _conn_reset_tolerant(loop, context: dict) -> None:
+    exc = context.get("exception")
+    if isinstance(exc, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
+        return
+    callback = getattr(context.get("handle"), "_callback", None)
+    if getattr(callback, "__name__", "") == "_call_connection_lost":
+        return
+    loop.default_exception_handler(context)
 
 @app.on_event("startup")
 def _boot() -> None:

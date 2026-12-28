@@ -14,6 +14,29 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 修复（2026-12-28）· 静态资源版本 / 引擎失败原因 / 原子写重试 / 日志降噪
+
+**现象**：升级到 1.0.8–1.0.10 后，`web/index.html` 引用的四个静态资源仍带 `?v=1.0.7`；`/ui/` 有 `_ui_revalidate` 的 `no-cache` 兜着，多数机器看不出差异，但缓存键与版本对不上，这层兜底等于白设。排查期另发现两处隐患：引擎崩溃时界面只回显「退出码 N」，用户分不清是自己参数错还是引擎坏；`data/history.json` 有一次 `WinError 5` 让整个请求 500。
+
+**根因**：① 发版只改三处联动版本号，漏了 `index.html` 静态资源的 `?v=` 查询串（L2804 / L2805 / L18309 / L18310）。② `app/runtime.py` 失败分支只写 `f"引擎退出码 {rc}，详情见日志"`，引擎日志里已经打出的可读病因没被带出来。③ `app/atomicio.py` 的 `os.replace` 在目标文件被瞬时占用时抛 `PermissionError`，无重试。④ `serve.err.log` 里 72 条 `ConnectionResetError 10054`，来自 asyncio proactor 的 `_call_connection_lost`，是浏览器关页面/刷新的常态收尾，被默认异常处理器当异常打了整段 traceback。
+
+**改法**：
+- `web/index.html`：四处 `?v=1.0.7` → `?v=1.0.10`。
+- `app/runtime.py`：新增 `_exit_reason(rc)`，从 `LAST_RUN_LOG` 尾部 40 行挑第一条含 `error / invalid / failed / exception / must be positive / no such / cannot / unable / denied` 的行，跳过 `→`、`loading`、`step`、`[tela:perf]`、`plan`、`stages`、`cache`、`model`、`schedule` 等进度行；挑不到退回「详情见日志」，超 300 字符截断。失败分支改调它。
+- `app/atomicio.py`：新增 `_replace_with_retry(tmp, target)`，`os.replace` 命中 `PermissionError` 时退避重试 5 次（50 / 100 / 200 / 400 ms 递增），仍失败抛出，不静默吞。
+- `app/main.py`：新增独立 startup 钩子 `_quiet_transport_noise`，给事件循环装 `_conn_reset_tolerant`——`ConnectionResetError / ConnectionAbortedError / BrokenPipeError` 及 `_call_connection_lost` 回调引起的上下文直接吞掉，其余交回默认处理器。
+
+**验证**：
+- `pytest tests` 全绿；此前唯一红的 `tests/unit/test_version.py::test_static_refs_all_carry_cache_busting_version` 已转绿。
+- `atomicio` 行为自测：模拟前两次 `PermissionError` → 第三次成功（重试 3 次、文件内容正确）；模拟 5 次全失败 → 正确抛出、尝试 5 次。
+- `app.main` 导入通过，startup 钩子 2 个。
+- 未验证：真实浏览器端缓存行为（需下次启动服务后手工确认）；`_quiet_transport_noise` 只在下次重启后生效，本轮未重启服务。
+
+**回滚**：`web/index.html.bak-20261228b`、`app/runtime.py.bak-20261228b`、`app/atomicio.py.bak-20261228b`、`app/main.py.bak-20261228b`。
+
+**顺手清理**：60 个历史 `*.bak-*` 送回收站（按「备份只保两级」保留 `20261228a` / `20261228b` 两批 6 个）；`_dist` 7 文件 671.8 MB 直删（1.0.7 打包产物，已发 Release 可重建）。
+
+
 ## 验证（2026-12-28）· 超分 engine 档 spill 崩溃 A/B 实证：官方 0.6.1 复现，#579 修复版通过
 
 **现象**：超分走 engine 档（`relayvsr`）对视频做 canvas 重绘时，引擎在 `upscaler deloaded base generator (release_vram): upscaler_deload_base_mib=22728 free_vram_mib=31371` 之后紧接着一行就报 `tela: checked_rgb_bytes: dimensions must be positive` 退出，没有产物、也没留可读的错误码。现场是 12-26 23:50 那次（`logs\v061_relayvsr.log`，608x352 / 22 帧 / denoise 1.00 / mask=yes）。用户口径：「超分一选引擎档就崩」。

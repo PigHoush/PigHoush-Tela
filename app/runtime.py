@@ -56,6 +56,40 @@ def _output_target(argv: list[str]) -> tuple[str, bool]:
     return "", False
 
 
+_EXIT_REASON_RE = re.compile(r"(?i)\b(error|invalid|failed|exception|must\s+be\s+positive|no\s+such|cannot|unable|denied)\b")
+
+
+def _exit_reason(rc: int) -> str:
+    """从引擎日志尾巴挑一条人读得懂的原因，挑不到就退回退出码。
+
+    引擎崩的时候最后一行往往就是一句话病因（`checked_rgb_bytes: dimensions
+    must be positive` 这种），只写进日志文件太浪费——用户看到「退出码 1」
+    分不清是自己设置错了、还是引擎坏了。
+    """
+    try:
+        with LAST_RUN_LOG.open("r", encoding="utf-8", errors="replace") as fh:
+            lines = [ln.strip() for ln in fh.read().splitlines() if ln.strip()]
+    except OSError:
+        return f"引擎退出码 {rc}，详情见日志"
+    skip = ("→", "loading", "step ", "[tela:perf]", "plan ", "stages ", "cache ", "model ", "schedule ")
+    hit = ""
+    for ln in reversed(lines[-40:]):
+        if ln.startswith(skip):
+            continue
+        if _EXIT_REASON_RE.search(ln):
+            hit = ln
+            break
+    if not hit:
+        for ln in reversed(lines[-6:]):
+            if not ln.startswith(skip):
+                hit = ln
+                break
+    if not hit:
+        return f"引擎退出码 {rc}，详情见日志"
+    if len(hit) > 300:
+        hit = hit[:297] + "…"
+    return f"引擎退出码 {rc}：{hit}"
+
 def _drop_partial(path: str) -> str:
     """清掉手动取消留下的半截产物（引擎被 terminate 时可能只写进了文件头）。
 
@@ -279,7 +313,7 @@ class Runtime:
                 self._state["last_result"] = {"output": out_path or "", "rc": rc}
                 self._state["last_error"] = ""
             else:
-                self._state["last_error"] = f"引擎退出码 {rc}，详情见日志"
+                self._state["last_error"] = _exit_reason(rc)
                 self._state["progress_text"] = "任务未完成"
             final = dict(self._state)
         # 先让回调补全产物信息（kind/name/url），再把完整结果推给页面
