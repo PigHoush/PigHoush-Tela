@@ -48,7 +48,7 @@
 - `.gitignore` 追加 `/runtime/`：该目录属体积物，不入版本库；发布用便携包由 `tools\build-portable.ps1` 从 python.org embeddable 包另建，与本目录互不覆盖。新增 `runtime\README.txt` 说明结构、启动优先级与重建方法。
 
 **验证**：
-- `.venv` 态启动：`start-tela.ps1 -NoOpen` 1 秒起，`/api/status` = 1.0.10，进程路径为工程内 `.venv` + `runtime\python`，`sys.base_prefix` = `D:\PigHoush Studio WebUI\PigHoush Tela\runtime\python`。
+- `.venv` 态启动：`start-tela.ps1 -NoOpen` 1 秒起，`/api/status` = 1.0.10，进程路径为工程内 `.venv` + `runtime\python`，`sys.base_prefix` = `<工程根>\runtime\python`。
 - 搬迁态启动（临时把 `.venv` 改名为 `.venv-hold`）：脚本自动落到 `runtime\python\python.exe`，1 秒起服务、version 1.0.10。
 - 搬迁态停服（原 bug 点）：`.venv` 不在时 `stop-tela.ps1` 正确读出端口并停掉进程，端口释放。
 - 接口实测：`/`、`/api/status`、`/api/task`、`/api/queue`、`/api/history`、`/api/settings` 均 200；四个静态资源 `/ui/static/pighoush/{pig,next-ui}.{css,js}?v=1.0.10` 均 200 且带 `Cache-Control: must-revalidate, no-cache`。
@@ -116,7 +116,7 @@
 
 ## 界面（2026-12-28）· 桌宠（电子宠物）改走独立补丁包：不占主线版本号，任意版本可装
 
-**定位调整（12-28）**：12-27 那版是直接改主线——新增 `app/pets.py`、`app/api/pets_api.py`，`app/main.py` 挂 router 与 `/pets`，`app/paths.py` 加 `PETS`，`web/index.html` 加三段，版本号升到 1.0.11。用户随后要求「这个功能单独做一个不限版本都可以安装的补丁包，不要跟主线走」。于是把 1.0.11 整版撤回：三处版本号回 1.0.10、`web/index.html` 回 `bak-20261227f`、`app/main.py` 去掉 `pets_api` 导入 / `include_router` / `/pets` mount 三处、`app/paths.py` 去掉 `PETS` 常量与 `ensure_dirs` 里的那一项，两个模块文件移出工程。功能改由工程外的补丁包提供：`D:\PigHoush Studio WebUI\Tela-Pets-Patch`。
+**定位调整（12-28）**：12-27 那版是直接改主线——新增 `app/pets.py`、`app/api/pets_api.py`，`app/main.py` 挂 router 与 `/pets`，`app/paths.py` 加 `PETS`，`web/index.html` 加三段，版本号升到 1.0.11。用户随后要求「这个功能单独做一个不限版本都可以安装的补丁包，不要跟主线走」。于是把 1.0.11 整版撤回：三处版本号回 1.0.10、`web/index.html` 回 `bak-20261227f`、`app/main.py` 去掉 `pets_api` 导入 / `include_router` / `/pets` mount 三处、`app/paths.py` 去掉 `PETS` 常量与 `ensure_dirs` 里的那一项，两个模块文件移出工程。功能改由工程外的补丁包提供：与工程同级的 `Tela-Pets-Patch` 目录。
 
 **补丁怎么做到「不限版本」**：注入器 `patch/inject.py` 不认行号也不认版本号，只认三处结构性锚点——`</head>` 前、`</body>` 前、设置弹窗 `.modal-f` 前；注入的每一段都用注释标记自证（`<!-- tela-pets-patch:style -->` / `:settings` / `:stage` / `:script`），后端只在 `app/main.py` **末尾**追加一段（`from .api import pets_api` + `include_router` + `mount /pets`，整段 try/except 包住，补丁坏了不拖垮主程序）。补丁自带的 `pets.py` 用 `PETS = ROOT / "pets"` 自己算目录，不改主线 `app/paths.py`，所以卸载后主线文件是原样。安装 / 卸载都幂等：重装走「整段替换」，卸载按标记原样删段、两个模块文件挪进补丁包 `.backup/` 下、素材 `pets/` 保留。Tela 升级覆盖 `index.html` / `main.py` 后补丁会失效，重跑一次安装脚本即可回装（已验证重装走 replaced 分支，不重复插段）。
 
