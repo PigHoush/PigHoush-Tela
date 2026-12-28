@@ -14,6 +14,29 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 功能 + 修复（2026-12-28）· 整链种子三档：固定 / 递增 / 随机（1.0.13）
+
+**现象**：1.0.12 给链加了「每组种子递增」，但只有开/关两态，字段名是 `vary_seed` 布尔；主页面连跑用的却是另一套词——`app/runner.py` 的 `batch_spec()` / `seed_for()` 早就是三档枚举（`fixed` / `increment` / `random`）。用户要把「同种子 vs 随机种子」当两档做对照实验（判断 seed 到底参不参与跨拍劣化），发现链上根本没有随机这一档；同一件事两种写法，也意味着以后两边会各自漂移。
+
+**根因**：`app/chain.py` 里种子策略只记了一个 `vary_seed: bool`，`_apply_seed()` 认这个布尔；`random` 分支只存在于 `runner.py`。两处口径独立，链缺一档，存档字段名也不一致。
+
+**改法**：
+- `app/chain.py`：新增 `_SEED_MODES = ("fixed", "increment", "random")` 与 `_seed_mode(payload)`——优先读 `seed_mode`，大小写与空格容错、`same` 归一成 `fixed`、未知回落 `increment`（与 `runner.py` 的回落口径一致）；payload 里没有 `seed_mode` 时读旧的 `vary_seed` 布尔（true→increment、false/缺→fixed），老工程与老页面照旧能跑。
+- `_apply_seed(req, group, i, mode)` 由布尔改吃枚举：`fixed` 直接返回；`increment` 仍为 `base + i`；`random` 下第 0 组保持 base、之后各组 `random.randint(1, 2**31 - 1)`（与 `seed_for()` 同区间）。组内显式 `seed` 在任何档位下都不覆盖；`-1`（引擎随机）与空/非数字 base 在 fixed / increment 下都不动。
+- `plan_chain` 与 `start_chain` 两处改为各自 `seed_mode = _seed_mode(payload)`，保证 dry-run 显示的种子与实际跑一致。改签名时这里立刻暴露过一次：`plan_chain` 内那处调用仍传旧布尔变量，`start_chain` 那处已换，两处不同步会直接 NameError，现已一并修正。
+- `web/static/groups.html`：顶栏「每组种子递增」勾选换成「整链种子」三档下拉（固定 / 递增 / 随机，各带一句说明）；`state.varySeed` → `state.seedMode`（默认 `fixed`，与旧行为一致）；`docPay` / `chainPayload` / 两处 `postMessage` 改发 `seed_mode`；`applyDoc` 兼容老文档（有 `seed_mode` 读三档，没有则按 `vary_seed` 布尔折算）；`applyLongChain()` 把种子置 `increment` 并同步下拉；新增 `syncSeedMode()` 供 `applyDoc` 之后回填显示。
+- `web/index.html`：两处接收端改为 `seed_mode: d.seed_mode || (d.vary_seed ? 'increment' : 'fixed')`；子页戳 `20261228chain` → `20261228seed`。
+
+**验证**：
+- `pytest tests/unit` 661 项全绿（40 个文件）；`ruff check app tests run_tela.py` → All checks passed。
+- 新增 `tests/unit/test_chain_seed_mode.py` 22 项：三档显式值 / 大小写与空格 / `same` 归一 / 未知回落 / 旧 `vary_seed` 两种 / 空串回落旧口径 / 显式值压过旧布尔 / 三档落到 `req["seed"]` / random 首组不动 base / random 后续各组不等于 base / 同链不扎堆 / 组内 seed 三档都尊重 / `-1` 不动 / junk base 不动。
+- 旧 `tests/unit/test_chain_extend_spec.py` 里 5 处布尔调用按新签名改成枚举：口径变了就得连断言一起改，不能只改实现。
+- 端到端（真调 `plan_chain`，base seed 100 + 4 组）：`fixed` → `[100,100,100,100]`；`increment` → `[100,101,102,103]`；`random` → `[100, 957289886, 483872946, 1296164618]`；旧 `vary_seed=true` → 同 increment、`false` / 缺 → 同 fixed。
+- 页面实测（headless 驱动真实 DOM）：三档齐全、首屏默认 `fixed`；切 increment / random 后 `chainPayload().seed_mode` 与 `docPay().seed_mode` 同步；点「长口播链预设」后 `state.seedMode=increment`、下拉回填「递增」、i>0 组全部 `extend / tail / 39`；`applyDoc` 喂老文档 `vary_seed:true` → `increment`、`false` → `fixed`；存盘字段已是 `seed_mode`。
+- 未验证：真机整链 A/B——三档对跨拍曝光/反差的实际影响，要等 6 拍对照跑完才有数。
+
+**回滚**：`app/chain.py.bak-20261228h`、`web/static/groups.html.bak-20261228h`、`web/index.html.bak-20261228h`、`CHANGELOG.md.bak-20261228h`。
+
 ## 功能 + 修复（2026-12-28）· 素材组整链：续接方向 / 每组种子递增 / 长口播链预设（1.0.12）
 
 **现象**：素材组弹层（`groups.html`）的「串行接力跑」走的是 `app/chain.py`，与 1.0.11 刚修的续接面板（`app/jobkit/uiadapter.py`）是**两套独立拼串代码**。1.0.11 只让 UI 那条带上了方向，链这条仍然不拼 `:tail`/`:head`——卡片上写「接上一组原片」，实际引擎 `extend_uses_tail()` 对视频恒返回 false，锁的是上一组的**开头**。另一件：链里每组都是独立任务，主页面连跑用的 `seed_for(base, index, mode)` 递增策略不适用，所有组沿用同一个 base seed；issue #23 报的「同一噪声结构沿链反复叠加」在这条路径上没有任何止血手段。

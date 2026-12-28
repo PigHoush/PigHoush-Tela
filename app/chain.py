@@ -7,7 +7,7 @@
 - 链跑在自己线程里，任务本体仍走 RUNTIME，所以取消、进度、日志和单条跑片走的是同一套。
 """
 
-import threading, time
+import threading, time, random
 import pathlib, typing
 
 from . import media, runner
@@ -126,16 +126,33 @@ def _extend_spec(group: dict[str, typing.Any], prev_out: str) -> str:
     return spec
 
 
+_SEED_MODES = ("fixed", "increment", "random")
+
+
+def _seed_mode(payload: dict[str, typing.Any]) -> str:
+    """整链种子策略三档，词汇与 `runner.batch_spec` 保持一致。
+
+    fixed＝每组同一个种子；increment＝第 i 组用 base+i；random＝第 0 组用 base、
+    之后各组随机。payload 里没有 `seed_mode` 时读旧的 `vary_seed` 布尔
+    （true→increment、false/缺→fixed），未知值回落 increment。
+    """
+    raw = payload.get("seed_mode")
+    if raw is None or not str(raw).strip():
+        return "increment" if bool(payload.get("vary_seed")) else "fixed"
+    mode = str(raw).strip().lower()
+    mode = {"same": "fixed"}.get(mode, mode)
+    return mode if mode in _SEED_MODES else "increment"
+
+
 def _apply_seed(req: dict[str, typing.Any], group: dict[str, typing.Any],
-                i: int, vary: bool) -> None:
-    """整链变种子：组内没显式写 seed 时按组号递推。
+                i: int, mode: str) -> None:
+    """整链种子策略；组内自己写了 seed 的一律尊重，不覆盖。
 
     背景是跨工具踩过的坑（DigitalHuman Studio 2026-12-17「越跑越脏」）：接力链上
-    各段共用同一个 seed，会让同一噪声结构反复叠加，是劣化的三条根因之一。这里
-    默认关（保持旧行为），由页面的「每组种子递增」显式打开；组内自己写了 seed 的
-    一律尊重，不覆盖。
+    各段共用同一个 seed，会让同一噪声结构反复叠加。但 Tela 的 `--extend` 是像素锚点
+    而非重生成，同种子会不会同样叠加尚无实测，所以三档都留着让人自己对照。
     """
-    if not vary or "seed" in (group or {}):
+    if "seed" in (group or {}) or mode == "fixed":
         return
     base = req.get("seed")
     if base in (None, ""):
@@ -143,6 +160,10 @@ def _apply_seed(req: dict[str, typing.Any], group: dict[str, typing.Any],
     try:
         n = int(base)
     except (TypeError, ValueError):
+        return
+    if mode == "random":
+        if i > 0:
+            req["seed"] = random.randint(1, 2 ** 31 - 1)
         return
     if n < 0:                     # -1 = 引擎随机，本来就不会重复
         return
@@ -157,7 +178,7 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     carry = str(payload.get("carry", "first"))
     if carry not in ("first", "none"):
         raise ValueError("carry 只接受 first / none")
-    vary_seed = bool(payload.get("vary_seed"))
+    seed_mode = _seed_mode(payload)
     if carry == "first" and len(groups) >= 2 and (groups[0] or {}).get("first_frame"):
         raise ValueError("接力模式下第一组不能再带首帧")
     if len(groups) >= 2 and _group_mode(groups, 1) == "extend" and (groups[0] or {}).get("first_frame"):
@@ -168,7 +189,7 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     total_frames = int()
     for i, g in enumerate(groups):
         req = _merge_group(common, g or {})
-        _apply_seed(req, g or {}, i, vary_seed)
+        _apply_seed(req, g or {}, i, seed_mode)
         carries = _carries(groups, i, carry)
         extends = _group_mode(groups, i) == "extend"
         if carries:
@@ -208,7 +229,7 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     common = payload.get("common") or payload.get("base") or {}
     groups = payload["groups"]
     carry = str(payload.get("carry", "first"))
-    vary_seed = bool(payload.get("vary_seed"))
+    seed_mode = _seed_mode(payload)
 
     def work() -> None:
         prev_frame = ""
@@ -219,7 +240,7 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                     _log(i + 1, "cancelled")
                     break
                 req = _merge_group(common, g or {})
-                _apply_seed(req, g or {}, i, vary_seed)
+                _apply_seed(req, g or {}, i, seed_mode)
                 mode = _group_mode(groups, i)
                 if mode == "extend":
                     if not prev_out or not pathlib.Path(prev_out).exists():

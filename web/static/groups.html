@@ -173,8 +173,12 @@ textarea::placeholder,.in::placeholder{color:var(--ink-3)}
       <span class="hint">按各组当前秒数逐组算；超推荐窗 / 超硬上限 / 没挂素材的组单独点出来</span>
     </div>
     <div class="rowh" style="margin-top:6px">
-      <label class="ck"><input type="checkbox" id="varySeed">每组种子递增</label>
-      <button class="btn" id="btnLongChain" title="把所有接力组一次设成：续接原片 + 尾部锚点 + 39 帧，并打开每组种子递增">长口播链预设</button>
+      <span class="lb">整链种子</span><select class="in sm" id="seedMode" style="min-width:196px">
+        <option value="fixed">固定：各组同一个种子</option>
+        <option value="increment">递增：按组号逐个加一</option>
+        <option value="random">随机：首组用基准，之后各组随机</option>
+      </select>
+      <button class="btn" id="btnLongChain" title="把所有接力组一次设成：续接原片 + 尾部锚点 + 39 帧，种子改为递增">长口播链预设</button>
       <span class="hint">链越长越容易逐段变差：同一个种子会让同一噪声结构沿链反复叠加，递增可以打断；要隔拍承接，就把个别组的「接上一组」取消勾选</span>
     </div>
     <div class="rowh" style="margin-top:6px">
@@ -231,7 +235,7 @@ var EX_ANCHORS = [
   { v: 'head', t: '头部：接上一组开头' },
   { v: 'auto', t: '引擎默认（视频＝头部）' }
 ];
-var state = { q: '', steps: 4, groups: [] };
+var state = { q: '', steps: 4, seedMode: 'fixed', groups: [] };
 var cur = { gi: 0, kind: 'ref', si: 0 };
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -495,7 +499,7 @@ function packSlot(r) {
 var _dbReady = false, _localOnly = false, _pushTimer = 0, _pushBusy = false, _pushAgain = false;
 
 function docPay() {
-  return { q: state.q, steps: state.steps, templates: TPL, vary_seed: !!state.varySeed,
+  return { q: state.q, steps: state.steps, templates: TPL, seed_mode: state.seedMode,
     groups: state.groups.map(function (g) {
       return { name: g.name, sec: g.sec, link: g.link, mode: (g.mode || 'first'), carry: g.carry, fuse: !!g.fuse,
         exFrames: Number(g.exFrames) || 0, exSoft: !!g.exSoft, exNoAudio: !!g.exNoAudio,
@@ -517,11 +521,18 @@ function pushNow() {
     .catch(function () {})
     .then(function () { _pushBusy = false; if (_pushAgain) { _pushAgain = false; pushNow(); } });
 }
+function syncSeedMode() {
+  var sc = document.getElementById('seedMode');
+  if (sc) sc.value = state.seedMode;
+}
 function applyDoc(d) {
   if (!d || !d.groups) return false;
   state.q = d.q || '';
   state.steps = Number(d.steps) || 4;
-  state.varySeed = !!d.vary_seed;
+  /* 种子策略三档；老文档只写了 vary_seed 布尔，true 按递增读、false 按固定读 */
+  var sm = String(d.seed_mode || '').toLowerCase();
+  state.seedMode = (sm === 'fixed' || sm === 'increment' || sm === 'random')
+    ? sm : (d.vary_seed ? 'increment' : 'fixed');
   state.groups = d.groups.map(function (g) {
     function rev(arr, n) {
       return pad((arr || []).map(function (x) {
@@ -538,6 +549,7 @@ function applyDoc(d) {
       refs: rev(g.refs, N_REF), vids: rev(g.vids, N_VID), auds: rev(g.auds, N_AUD) };
   });
   if (Array.isArray(d.templates)) TPL = d.templates;
+  syncSeedMode();
   return true;
 }
 function load() {
@@ -665,7 +677,7 @@ function chainPayload() {
       extend_anchor: (g.exAnchor === 'head' || g.exAnchor === 'auto') ? g.exAnchor : 'tail'
     });
   });
-  return { groups: groups, errs: errs, vary_seed: !!state.varySeed };
+  return { groups: groups, errs: errs, seed_mode: state.seedMode };
 }
 
 function runChain() {
@@ -677,14 +689,14 @@ function runChain() {
   if (pack.errs.length) return toast(pack.errs.slice(0, 2).join('；'));
   var btn = document.getElementById('btnRun');
   btn.disabled = true; btn.textContent = '排队中…';
-  window.parent.postMessage({ type: 'pighoush-groups-chain', groups: pack.groups, vary_seed: !!pack.vary_seed }, '*');
+  window.parent.postMessage({ type: 'pighoush-groups-chain', groups: pack.groups, seed_mode: pack.seed_mode }, '*');
   setTimeout(function () {
     if (!btn.disabled) return;
     btn.disabled = false; btn.textContent = '串行接力跑';
   }, 6000);
 }
 
-/* 长口播链预设：把所有接力的组一次设成「续接原片 + 尾部锚点 + 39 帧」，并打开每组种子递增。
+/* 长口播链预设：把所有接力的组一次设成「续接原片 + 尾部锚点 + 39 帧」，种子改为递增。
    两个依据都来自实测：裸路径取的是头部（方向必须显式），以及接力链共用种子会让同一噪声
    结构反复叠加（DigitalHuman Studio 2026-12-17「越跑越脏」三条根因之一）。
    隔拍承接不在预设里自动做——那会改变剪辑点，宁可留给用户逐个取消「接上一组」。 */
@@ -699,11 +711,11 @@ function applyLongChain() {
     if (!Number(g.exFrames)) g.exFrames = 39;
     n += 1;
   });
-  state.varySeed = true;
-  var vs = document.getElementById('varySeed');
-  if (vs) vs.checked = true;
+  state.seedMode = 'increment';
+  var sc = document.getElementById('seedMode');
+  if (sc) sc.value = 'increment';
   render(); save();
-  toast('已把 ' + n + ' 组设成续接（尾部锚点 39 帧）+ 每组种子递增；要隔拍承接就取消个别组的「接上一组」');
+  toast('已把 ' + n + ' 组设成续接（尾部锚点 39 帧）+ 种子递增；要隔拍承接就取消个别组的「接上一组」');
 }
 
 /* 先算一遍：把组计划交给主页面，由它按当前模型/采样参数 dry_run 一遍再回传 */
@@ -724,7 +736,7 @@ function planChain() {
     btn.disabled = false; btn.textContent = '🧮 先算一遍';
     document.getElementById('planHead').textContent = '主页面没回话：先确认主页面开着、并且切在「H3 生视频」页';
   }, 20000);
-  window.parent.postMessage({ type: 'pighoush-groups-chain-plan', groups: pack.groups, vary_seed: !!pack.vary_seed }, '*');
+  window.parent.postMessage({ type: 'pighoush-groups-chain-plan', groups: pack.groups, seed_mode: pack.seed_mode }, '*');
 }
 
 function renderPlan(d) {
@@ -1117,10 +1129,10 @@ function bindTop() {
   document.getElementById('btnTplAdd').onclick = addGroupFromTemplate;
   document.getElementById('btnTplDel').onclick = delTemplate;
   document.getElementById('btnRun').onclick = runChain;
-  var vs = document.getElementById('varySeed');
-  if (vs) {
-    vs.checked = !!state.varySeed;
-    vs.onchange = function () { state.varySeed = vs.checked; save(); };
+  var sc = document.getElementById('seedMode');
+  if (sc) {
+    syncSeedMode();
+    sc.onchange = function () { state.seedMode = sc.value; save(); };
   }
   var bl = document.getElementById('btnLongChain');
   if (bl) bl.onclick = applyLongChain;

@@ -1,8 +1,10 @@
-"""素材组整链的续接规格串与「每组种子递增」。
+"""素材组整链的续接规格串与整链种子策略。
 
 两个坑都是跨工具实测下来的：
 - 裸 `路径:帧数` 在引擎里对视频取**头部**，UI 却一直说是"接上一组结尾"，方向反了。
 - 接力链各段共用同一个 seed，同一噪声结构反复叠加，越跑越脏。
+
+种子策略按 1.0.13 起是枚举（fixed / increment / random），不再是布尔。
 """
 
 import pytest
@@ -54,30 +56,30 @@ def test_anchor_is_case_and_space_insensitive(anchor):
     assert spec == f"{PREV}:39:{anchor.strip().lower()}"
 
 
-# ---- 每组种子递增 ----
+# ---- 整链种子策略 ----
 
 def test_vary_seed_adds_group_index():
     req = {"seed": 100}
-    _apply_seed(req, {}, 3, True)
+    _apply_seed(req, {}, 3, "increment")
     assert req["seed"] == 103
 
 
 def test_vary_seed_off_keeps_base():
     req = {"seed": 100}
-    _apply_seed(req, {}, 3, False)
+    _apply_seed(req, {}, 3, "fixed")
     assert req["seed"] == 100
 
 
 def test_group_seed_wins():
     """组里自己写了 seed 就尊重，整链递增不覆盖它。"""
-    assert _apply_seed({"seed": 100}, {"seed": 7}, 3, True) is None
+    assert _apply_seed({"seed": 100}, {"seed": 7}, 3, "increment") is None
 
 
 def test_vary_seed_skips_engine_random():
     """-1 是引擎随机种子，本来就不会重复。"""
-    assert _apply_seed({"seed": -1}, {}, 5, True) is None
+    assert _apply_seed({"seed": -1}, {}, 5, "increment") is None
 
 
 def test_vary_seed_tolerates_junk_base():
-    assert _apply_seed({"seed": "abc"}, {}, 5, True) is None
-    assert _apply_seed({}, {}, 5, True) is None
+    assert _apply_seed({"seed": "abc"}, {}, 5, "increment") is None
+    assert _apply_seed({}, {}, 5, "increment") is None
