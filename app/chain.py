@@ -11,6 +11,7 @@ import threading, time, random
 import pathlib, typing
 
 from . import media, runner
+from .jobkit import uiadapter
 from .paths import VIDEOS
 from .state import RUNTIME
 
@@ -147,6 +148,31 @@ def _extend_item(group: dict[str, typing.Any], prev_out: str) -> dict[str, typin
     }
 
 
+def _wired_extends(req: dict[str, typing.Any]) -> list[str]:
+    """把请求真过一次翻译层，回读引擎最终会看到的 `--extend` 规格（1.0.15）。
+
+    `extend_in` 只是规划时的显示标记，不参与翻译——1.0.12 到 1.0.14 之间就是这条
+    缝让「界面显示续接、命令里没有 --extend」一直没人发现。任何一层换了键名，
+    这里都会立刻看到空列表，所以规划阶段与实际提交前各查一次。
+    """
+    probe = dict(req)
+    probe["_needs_extend_in"] = True
+    try:
+        translated = uiadapter.to_request("video", probe)
+    except Exception:  # 翻译层自身报错也等于没接上，别把异常吞成「通过了」
+        return []
+    return [str(x).strip() for x in (translated.get("extends") or []) if str(x).strip()]
+
+
+def _probe_extends(group: dict[str, typing.Any]) -> list[str]:
+    """规划阶段没有上一组成片，用替身路径探一次形状，只判断通路通不通。"""
+    return _wired_extends({
+        "prompt": "wire probe",
+        "extend_items": [_extend_item(group, "__prev__.mp4")],
+        "extends": [_extend_spec(group, "__prev__.mp4")],
+    })
+
+
 _SEED_MODES = ("fixed", "increment", "random")
 
 
@@ -217,6 +243,9 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
             req["_needs_carry_in"] = True
         if extends:
             req["_needs_extend_in"] = True
+            if not _probe_extends(g or {}):
+                raise ValueError(f"第 {i + 1} 组选了续接，但续接规格没能进引擎命令"
+                                 "（翻译层没认这个键：检查 extend_items / extends）")
         try:
             norm = runner.prepare(req)
         except ValueError as err:
@@ -269,6 +298,8 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                     # 续接锁的是上一段整段画面与音轨，不再走抽帧那条路
                     req["extend_items"] = [_extend_item(g or {}, prev_out)]
                     req["extends"] = [_extend_spec(g or {}, prev_out)]
+                    if not _wired_extends(req):
+                        raise RuntimeError(f"第 {i + 1} 组续接规格没进命令，这条链先停，别空烧显卡")
                     req["first_frame"] = ""
                     req["last_frame"] = ""
                 elif _carries(groups, i, carry):

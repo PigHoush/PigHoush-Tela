@@ -7,7 +7,7 @@ lora 一个字符串……）。这一层负责把这些语汇翻成统一的请
 本模块不改磁盘、不碰任务，只做转换，任何一条转换都可在预览里回读。
 """
 
-import json, typing
+import json, re, typing
 
 from . import quant as quantkit, refwin, swapkit
 
@@ -266,6 +266,21 @@ def _extend_specs(payload: dict[str, typing.Any]) -> list[str]:
         if soft:
             spec += ":soft"
         out.append(spec)
+    # 兜底（1.0.15）：有的调用方（素材组链、外部脚本）直接把拼好的规格串放进
+    # `extends`，而不是 `extend_items`。1.0.12–1.0.14 期间这里只认后者，前者会被
+    # 整个覆盖成空——命令里没有 `--extend`，界面上却显示「续接已开启」，产物各拍
+    # 独立生成（真机实测接缝 PSNR y 只有 20.7 dB）。所以这里两种键名都认，
+    # 同一路径只留一条，避免两边都写时重复挂锚点。
+    for raw in _as_list(payload.get("extends")):
+        spec = str(raw or "").strip()
+        if not spec or spec in out:
+            continue
+        # 已经自带方向或开关的串原样发；只有路径（或只有帧数）就按缺省方向补 tail
+        if (re.search(r":(?:tail|head|auto)(?=$|:)", spec) or ":no-audio" in spec
+                or ":soft" in spec or ":at=" in spec):
+            out.append(spec)
+        else:
+            out.append(spec + ":tail")
     return out
 
 

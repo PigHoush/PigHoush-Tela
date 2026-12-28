@@ -14,6 +14,26 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 修复（2026-12-28）· 续接规格加硬校验与双键名兜底（1.0.15）
+
+**现象**：1.0.14 修完素材组续接之后，同类事故仍然可能发生——`plan_chain` 的 `extend_in` 只是规划时的显示标记，不参与翻译；只要中间任何一层再换一次键名，界面上仍旧显示「续接已开启」，命令里却没有 `--extend`，而 dry-run 与页面都看不出来。1.0.12 到 1.0.14 之间的事情正是这样藏了三个版本。
+
+**根因**：口径只有一处（`uiadapter._extend_specs`）而检查为零。显示标记与实际命令是两条独立的路径，没有一处把「翻译后的结果」读回来对账。
+
+**改法**：
+- `app/jobkit/uiadapter.py`：`_extend_specs()` 除 `extend_items`（dict）外，也认 `extends`（外层已拼好的字符串）：自带方向/开关的原样发，只有路径的按缺省补 `:tail`，同一路径与 `extend_items` 重复时只留一条（两边都写不会重复挂锚点）。
+- `app/chain.py`：新增 `_wired_extends(req)`——把请求真过一次 `uiadapter.to_request("video", …)`，回读引擎最终会看到的 `extends`；翻译层自身抛异常也按「没接上」处理。`_probe_extends(group)` 用替身路径 `__prev__.mp4` 在规划阶段探形状。
+- `plan_chain()`：每组 `extend` 在规划时跑一次探针，空则 `ValueError`（dry-run 当场暴露，而不是显示「已开启」）。
+- `start_chain()`：真正拼好 `extend_items` / `extends` 之后、提交前再查一次，空则 `RuntimeError` 停下整条链，不空烧显卡。
+- `tests/unit/test_chain_extend_items.py` 扩到 11 项：单写 `extends` 也能进命令、裸路径补 `tail`、两键同写去重、探针能读到 `:39:tail`、plan 接受正常续接、plan 拒绝坏 wiring（monkeypatch 探针返回空）。
+
+**验证**：
+- `pytest tests/unit -q` 全绿，673 项。
+- 真机 HTTP `POST /api/groups/plan` 用 8 拍长口播 payload（第 2 拍起 `extend/tail/39`）：`ok=true count=8 frames=3848`，校验没有误伤正常配置。
+- 未验证：故意把键名改坏的真机拦停（只做了单测级 monkeypatch 覆盖）。此轮未跑新片（1.0.15 只加校验与兜底，不改产物）。
+
+**回滚**：`app/chain.py.bak-20261228m`、`app/jobkit/uiadapter.py.bak-20261228m`、`tests/unit/test_chain_extend_items.py.bak-20261228m`。
+
 ## 修复（2026-12-28）· 素材组的续接一次都没进引擎命令；音色参考被判成没有音频槽（1.0.14）
 
 **现象**：用 8 拍真素材跑长口播链（每组手挂 `mode=extend` / `extend_anchor=tail` / `extend_frames=39`），dry-run 报告 8 组里 7 组 `extend_in=true`，界面上一切正常；但真机跑出来的第 2 拍首帧和第 1 拍末帧根本不是同一画面——人物与相机构图整体推近了一档，`tail 39 帧` 与上一段末 39 帧的 PSNR 只有 y=20.7 dB（同一段像素应当 ≥36 dB）。另有一条：挂了 `<Audio 1>` 音色参考的 8 拍提示词，每拍都报 `W_AUDIO_REF_MISSING`，实际命令里 `--ref .../voice.mp3` 明明在。
