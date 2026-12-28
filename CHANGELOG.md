@@ -34,6 +34,11 @@
 - 真机 HTTP 全链路（不手工拼 CLI）：`POST /api/groups/run` 2 组 175 帧 / 1344×768 / seed 999 / 6 步 / 双 LoRA，`latent_chain: true` → 第 1 段 20,206,144 B、第 2 段 20,206,488 B 的 `.safetensors`（`outputs/latents/`），`phase=stitch` 后自动产出 `chain_1228_231211_2seg.mp4`（6,640,605 B / 311 帧 / 12.95 s / h264 yuv420p 1344×768）。成片字节数与此前手工 CLI 实验的 `latchain_2seg.mp4` **完全一致**，说明工具路径与实验等价。
 - 机制侧数字（同参数 4 段实验）：段间锚点 psnr 42.54 / 42.79 / 42.35（不衰减，均值 42.56），锚点亮度漂 -0.18 / -0.04 / -0.02 灰阶；同口径 mp4 链是 37.58→35.07 单调下滑、锚点 -3.34 灰阶。
 - 未验证：17 拍全量 latent 链未重跑（只做了 2 段端到端 + 4 段手工实验）；latent 段的音频链未与 `--audio generate` 全量对齐听测；开关两态点击只在页面渲染层确认，未做点击矩阵。
+- **17 拍全量 latent 链补测（mp=0.5 → 960×544，175 帧×17，seed 999 / 6 步 / 双 LoRA）**：17 段各约 10 MB `.safetensors`，链尾自动出 `chain_1228_234431_17seg.mp4`（36,740,194 B / 2351 帧 / 97.96 s），17 段 23 分钟、decode 约 1 分钟。
+  - 每拍首帧 YAVG 66.8 → 78.1（**+11.3 灰阶，约 +0.71/段**），VAVG 130.74 → 134.21（+3.47）；对照 mp4 链 71.1 → 60.6（-10.5，约 -0.66/段）。
+  - 两者幅度接近、符号相反 → 累积里有两股力：编码往返（约 -1.3 灰阶/段，latent 已消除）+ 段内亮度趋势被下一段锚点继承（约 +0.7 灰阶/段，未消除）。
+  - **结论修正**：latent 中转解决的是"编码降质被逐段继承"这一半（画面不再起彩斑、不再油画化、肤色不再蜡黄，见 `web/_preview/lowres_17seg_firstlast.png`）；色度偏红（V +0.2/段）与亮度趋势继承属模型侧、与载体无关，**本版本未解决**——要压住得在锚点上做亮度/色度归一（等于动用户原片）或限制链长，均未做。
+  - 补测仍未覆盖：高分辨率 17 拍（只跑 960×544）、17 段逐段锚点 psnr（只做了 4 段）。
 
 **回滚**：`app/paths.py` / `app/chain.py` / `app/jobkit/launcher.py` / `app/jobkit/plan.py` / `app/jobkit/uiadapter.py` / `app/runner.py` 均留 `.bak-20261228-latentchain`；`web/index.html` 用 `.bak-20261228m`；版本三处（`app/settings.py` VERSION、`pyproject.toml`、`web/index.html` `appVerTag`）同改。
 
