@@ -14,6 +14,29 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 新增（2026-12-28）· 长链走 latent 中转：段产物存 .safetensors，链尾一次 decode 成片（1.0.16）
+
+**现象**：17 拍逐句续接（`--extend 上一段.mp4:39:tail`）跑完，首尾对比肉眼可见——肤色转蜡黄偏橙、白衬衫起彩虹彩斑、木吸音板变油画状火焰纹、反差拉高且暗部丢失。硬指标：16 道接缝 y-PSNR 从 37.58 单调滑到 35.07（10→11 最低），每拍首帧 YAVG 71.1→60.6（-10.5 灰阶，约 1/6 档光），色度 V 从 130.79 涨到 134.12。链越长越差，不是某一拍的偶发。
+
+**根因**：累积来自锚点本身被降质，不是模型漂移。`--extend <mp4>` 是像素锚点，每段都要先把上一段 mp4 解码、再 VAE encode；crf16 yuv420p（8bit 4:2:0）往返每次都让锚点掉 3.3 灰阶。下一段以这个已经变暗的锚点为条件，等价于把降质当成"原片内容"继续生成，17 次下来就是 -10.5 灰阶与色度累积。
+
+**改法**：
+- `app/paths.py`：新增 `LATENTS = OUTPUTS / "latents"`，纳入 `ensure_dirs()`。
+- `app/jobkit/launcher.py`：`prepare_video` 新增 `latent_out` 分支——产物名 `{tag}_{frames}f_{w}x{h}_{slug}.safetensors`、落 `outputs/latents`、标题写「latent 段 …」。
+- `app/runner.py`：`submit_video` 返回值加 `out_path`，链里不再靠拼 `VIDEOS/out_name` 猜目录（latent 段的产物不在 videos 下）。
+- `app/jobkit/plan.py`：`effective` 白名单补 `latent_out`；`app/jobkit/uiadapter.py`：`to_request` 透传 `latent_out`。这两处是同一个坑——翻译层是白名单，漏键的后果不是报错，而是整链静默退回 mp4 直连（首轮验收就这么白跑了一段）。
+- `app/chain.py`：`_latent_chain()` 读开关（true/1/on/yes/latent）；规划层硬校验（latent 模式必须 `carry=first`、第 2 组起必须 `extend`，因为 .safetensors 抽不出末帧）；每组 `req["latent_out"]=True`；续接源改用上一段 `.safetensors`；`_stitch_latents()` 在链尾跑 `tela decode seg1 seg2:overlap=N … -o xxx.mp4`，每段丢的帧数取该组 `extend_frames`，成片登记进 `STATE["outputs"]`（`stitched: true`）。
+- 前端：`web/static/groups.html` 顶栏加「链式输出：mp4 直连 / latent 中转」开关（localStorage `tela.latentChain`，默认 mp4 直连），`chainPayload` 与两处 postMessage 带 `latent_chain`；`web/index.html` 两处 `/api/groups/run` 透传。
+- 新增 `tests/unit/test_chain_latent.py`（7 项）：开关解析、规划打 latent 标记、拒绝非续接组、拒绝 `carry=none`、探针换 `.safetensors`、decode argv 的 overlap 对齐、失败上报。
+
+**验证**：
+- `pytest tests/unit -q` 全绿，673 项；新增文件 7 项全过。
+- 真机 HTTP 全链路（不手工拼 CLI）：`POST /api/groups/run` 2 组 175 帧 / 1344×768 / seed 999 / 6 步 / 双 LoRA，`latent_chain: true` → 第 1 段 20,206,144 B、第 2 段 20,206,488 B 的 `.safetensors`（`outputs/latents/`），`phase=stitch` 后自动产出 `chain_1228_231211_2seg.mp4`（6,640,605 B / 311 帧 / 12.95 s / h264 yuv420p 1344×768）。成片字节数与此前手工 CLI 实验的 `latchain_2seg.mp4` **完全一致**，说明工具路径与实验等价。
+- 机制侧数字（同参数 4 段实验）：段间锚点 psnr 42.54 / 42.79 / 42.35（不衰减，均值 42.56），锚点亮度漂 -0.18 / -0.04 / -0.02 灰阶；同口径 mp4 链是 37.58→35.07 单调下滑、锚点 -3.34 灰阶。
+- 未验证：17 拍全量 latent 链未重跑（只做了 2 段端到端 + 4 段手工实验）；latent 段的音频链未与 `--audio generate` 全量对齐听测；开关两态点击只在页面渲染层确认，未做点击矩阵。
+
+**回滚**：`app/paths.py` / `app/chain.py` / `app/jobkit/launcher.py` / `app/jobkit/plan.py` / `app/jobkit/uiadapter.py` / `app/runner.py` 均留 `.bak-20261228-latentchain`；`web/index.html` 用 `.bak-20261228m`；版本三处（`app/settings.py` VERSION、`pyproject.toml`、`web/index.html` `appVerTag`）同改。
+
 ## 修复（2026-12-28）· 续接规格加硬校验与双键名兜底（1.0.15）
 
 **现象**：1.0.14 修完素材组续接之后，同类事故仍然可能发生——`plan_chain` 的 `extend_in` 只是规划时的显示标记，不参与翻译；只要中间任何一层再换一次键名，界面上仍旧显示「续接已开启」，命令里却没有 `--extend`，而 dry-run 与页面都看不出来。1.0.12 到 1.0.14 之间的事情正是这样藏了三个版本。

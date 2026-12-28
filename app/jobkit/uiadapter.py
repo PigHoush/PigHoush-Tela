@@ -480,5 +480,9 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
     req["repeat"] = max(1, min(10, repeat))
     seed_mode = str(payload.get("batch_seed_mode") or "increment").strip().lower()
     req["seed_mode"] = {"same": "fixed"}.get(seed_mode, seed_mode)
+    # latent 中转链：链里每组都出 .safetensors，链尾统一 decode 成 mp4（见 chain.py）。
+    # 这一层是白名单翻译，漏这个键的后果不是报错，而是整链静默退回 mp4 直连——
+    # 2026-12-28 首轮验收就是这么白跑了一段的。
+    req["latent_out"] = payload.get("latent_out") is True
     return req
 

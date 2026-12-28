@@ -180,7 +180,8 @@ def submit_video(req: dict[str, typing.Any], runtime: Runtime) -> dict[str, typi
         from .state import QUEUE
         queued = _enqueue_batch(effective, cfg, repeat, seed_mode, QUEUE, skip_first=True, ui=req)
     return {'ok': True, "queued": False, "title": prepared["title"],
-            "out_name": prepared["out_name"], "argv": ["见 /api/logs/full 的 [CMD] 行"],
+            "out_name": prepared["out_name"], "out_path": prepared["out_file"],
+            "argv": ["见 /api/logs/full 的 [CMD] 行"],
             "effective": effective, "conflicts": norm["conflicts"],
             "notes": effective.get("notes") or [],
             "batch_total": repeat, "batch_queued": queued}

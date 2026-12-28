@@ -3,7 +3,7 @@
 import time
 import pathlib, typing
 
-from ..paths import CACHE, IMAGES, VIDEOS, ensure_dirs
+from ..paths import CACHE, IMAGES, LATENTS, VIDEOS, ensure_dirs
 from ..runtime import Runtime
 from .plan import build_argv, write_storyboard
 
@@ -124,6 +124,15 @@ def prepare_video(effective: dict[str, typing.Any], cfg: dict[str, typing.Any], 
                 f"_{_slug(effective['prompt'])}.png")
         out_file = IMAGES / name
         title = f"图片 {effective['width']}x{effective['height']}"
+    elif effective.get("latent_out"):
+        # latent 链的一段：产物是 video+audio latent，链尾统一 decode 成 mp4。
+        # 这一段不做 h264 编码，所以锚点不会被 8bit 4:2:0 往返拉暗，
+        # 链上累积就不成立（实测：段间锚点亮度漂 -0.02~-0.18 灰阶，psnr 42.5 恒定）。
+        name = (f"{tag}_{effective['frames']}f_{effective['width']}x{effective['height']}"
+                f"_{_slug(effective['prompt'])}.safetensors")
+        out_file = LATENTS / name
+        title = (f"latent 段 {effective['frames']}帧 / "
+                 f"{effective['width']}x{effective['height']}")
     else:
         name = (f"{tag}_{effective['frames']}f_{effective['width']}x{effective['height']}"
                 f"_{_slug(effective['prompt'])}.mp4")

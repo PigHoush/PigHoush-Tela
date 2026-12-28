@@ -33,6 +33,9 @@ VIDEOS = OUTPUTS / "videos"
 IMAGES = OUTPUTS / "images"
 UPS = OUTPUTS / "upscaled"
 AUDIO = OUTPUTS / "audio"
+# latent 链的段产物（.safetensors，video+audio latent）。不进 /media 索引，
+# 只是链上段的中间物，跑完整链后由 `tela decode` 一次拼成 mp4。
+LATENTS = OUTPUTS / "latents"
 CACHE = OUTPUTS / "cache"
 LOGS = ROOT / "logs"
 
@@ -65,7 +68,7 @@ WINDOW_MIN = 73          # 单窗最短 17*4+5
 
 
 def ensure_dirs() -> None:
-    for d in (DATA, OUTPUTS, VIDEOS, IMAGES, UPS, AUDIO, CACHE, LOGS, WEB, INPUT):
+    for d in (DATA, OUTPUTS, VIDEOS, IMAGES, UPS, AUDIO, CACHE, LOGS, WEB, INPUT, LATENTS):
         d.mkdir(parents=True, exist_ok=True)
 
 

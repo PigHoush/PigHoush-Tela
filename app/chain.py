@@ -8,7 +8,7 @@
 """
 
 import threading, time, random
-import pathlib, typing
+import pathlib, subprocess, typing
 
 from . import media, runner
 from .jobkit import uiadapter
@@ -173,6 +173,73 @@ def _probe_extends(group: dict[str, typing.Any]) -> list[str]:
     })
 
 
+def _probe_latent_wire(group: dict[str, typing.Any]) -> list[str]:
+    """latent 链的探针：同样是探通路，但替身换成 `.safetensors`。
+
+    翻译层对两种路径的处理不同（latent 走 `av_latent::is_path` 分支），
+    只探 mp4 会出现"规划通过、真跑才发现引擎不认"的假绿灯。
+    这个包装刻意不接管 _probe_extends 的参数，好让单测的替身注入继续生效。
+    """
+    return [p.replace("__prev__.mp4", "__prev__.safetensors")
+            for p in _probe_extends(group)]
+
+
+_LATENT_TRUE = ("1", "true", "on", "yes", "latent")
+
+
+def _latent_chain(payload: dict[str, typing.Any]) -> bool:
+    """整链走 latent 中转（2026-12-28 实测出来的根本解）。
+
+    背景：`--extend <上一段.mp4>` 是像素锚点，但每段都得先把 mp4 解码、再 VAE encode，
+    crf16 yuv420p（8bit 4:2:0）往返一次就让锚点掉 3.3 灰阶。17 拍链上这个锚不断下移，
+    首帧 YAVG 从 71.1 掉到 60.6（-10.5），接缝 psnr 37.6→35.1，末段肤色发蜡、白衬衫起彩斑。
+
+    改法：每段输出 `.safetensors`（video + audio latent），下一段
+    `--extend <上一段>.safetensors` —— 引擎的 latent 分支直接 slice、不经过 VAE encode
+    （`encode.cpp` 的 `av_latent::is_path` 分支 + `av_latent.cpp:171-183` 只认 `video` 张量），
+    链尾再用 `tela decode seg1 seg2:overlap=39 …` 一次拼成 mp4，整条链只编码一次。
+
+    实测（4 段，同提示词 / 同种子 / 6 步）：段间锚点 psnr 42.54 / 42.79 / 42.35（不衰减），
+    锚点亮度漂 -0.18 / -0.04 / -0.02 灰阶；同口径 mp4 链是 37.58→35.07 的单向下滑。
+    """
+    raw = payload.get("latent_chain")
+    if isinstance(raw, bool):
+        return raw
+    return str(raw or "").strip().lower() in _LATENT_TRUE
+
+
+def _stitch_latents(latents: list[str], out_file: pathlib.Path, overlaps: list[int],
+                    cfg: dict[str, typing.Any],
+                    effective: dict[str, typing.Any]) -> dict[str, typing.Any]:
+    """链尾收尾：把 latent 段按各自 overlap 一次 decode 成 mp4。
+
+    `decode` 的 overlap 与续接的 `:39:tail` 是同一件事——第 2 段起的前 N 帧与
+    上一段尾部重复，拼接时丢掉，所以成片里每段画面只出现一次。
+    overlaps 与 latents[1:] 一一对应；缺项按 0 处理。
+    """
+    engine = str(cfg.get("engine_path") or "")
+    models = str(cfg.get("models_dir") or "")
+    if not engine or not pathlib.Path(engine).exists():
+        raise RuntimeError("引擎路径不可用，没法把 latent 段拼成片")
+    args = [engine, "decode", latents[0]]
+    for k, p in enumerate(latents[1:]):
+        ov = overlaps[k] if k < len(overlaps) else 0
+        args.append(f"{p}:overlap={max(0, int(ov))}")
+    args += ["-o", str(out_file), "--models", models,
+             "--crf", str(effective.get("crf") or 16),
+             "--pix-fmt", str(effective.get("pix_fmt") or "yuv420p")]
+    budget = str(effective.get("vram_budget") or "").strip().lower()
+    if budget and budget != "auto":
+        args += ["--vram-budget", str(effective["vram_budget"])]
+    proc = subprocess.run(args, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace",
+                          cwd=str(pathlib.Path(engine).parent), timeout=3600)
+    lines = (proc.stderr or proc.stdout or "").strip().splitlines()
+    out = pathlib.Path(out_file)
+    ok = proc.returncode == 0 and out.exists() and out.stat().st_size > 0
+    return {"ok": ok, "rc": proc.returncode, "detail": lines[-1] if lines else ""}
+
+
 _SEED_MODES = ("fixed", "increment", "random")
 
 
@@ -225,6 +292,14 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     carry = str(payload.get("carry", "first"))
     if carry not in ("first", "none"):
         raise ValueError("carry 只接受 first / none")
+    latent = _latent_chain(payload)
+    if latent:
+        if carry != "first":
+            raise ValueError("latent 中转要求 carry=first：整链必须按顺序接上一段 latent")
+        for i in range(1, len(groups)):
+            if _group_mode(groups, i) != "extend":
+                raise ValueError(f"第 {i + 1} 组没选续接：latent 模式下每段都要接上一段"
+                                 "（链上只有 .safetensors，没有 mp4 可抽末帧）")
     seed_mode = _seed_mode(payload)
     if carry == "first" and len(groups) >= 2 and (groups[0] or {}).get("first_frame"):
         raise ValueError("接力模式下第一组不能再带首帧")
@@ -243,9 +318,14 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
             req["_needs_carry_in"] = True
         if extends:
             req["_needs_extend_in"] = True
-            if not _probe_extends(g or {}):
+            if latent:
+                req["latent_out"] = True
+            if not (_probe_latent_wire(g or {}) if latent else _probe_extends(g or {})):
                 raise ValueError(f"第 {i + 1} 组选了续接，但续接规格没能进引擎命令"
                                  "（翻译层没认这个键：检查 extend_items / extends）")
+        elif latent:
+            # 第一段没有上一段，但也要出 latent：它是第 2 段的锚点
+            req["latent_out"] = True
         try:
             norm = runner.prepare(req)
         except ValueError as err:
@@ -262,8 +342,9 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
             "assets": len(eff.get("ref_images") or []),
             "warnings": [c["code"] for c in norm["conflicts"] if c["level"] == "warn"],
             "warn_msgs": [str(c.get("message", "") or "") for c in norm["conflicts"] if c["level"] == "warn"],
+            "latent": latent,
         })
-    return {'ok': True, "carry": carry, "count": len(steps), "steps": steps,
+    return {'ok': True, "carry": carry, "latent": latent, "count": len(steps), "steps": steps,
             "frames_total": total_frames, "seconds_total": round(total_frames / 24, 2)}
 
 
@@ -279,11 +360,15 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     common = payload.get("common") or payload.get("base") or {}
     groups = payload["groups"]
     carry = str(payload.get("carry", "first"))
+    latent = bool(plan.get("latent"))
     seed_mode = _seed_mode(payload)
 
     def work() -> None:
         prev_frame = ""
         prev_out = ""
+        latent_paths: list[str] = []
+        overlaps: list[int] = []
+        last_req: dict[str, typing.Any] = {}
         try:
             for i, g in enumerate(groups):
                 if STATE["cancel"]:
@@ -291,6 +376,9 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                     break
                 req = _merge_group(common, g or {})
                 _apply_seed(req, g or {}, i, seed_mode)
+                if latent:
+                    # 整链每段都出 latent：它既是本段产物，也是下一段的锚点来源
+                    req["latent_out"] = True
                 mode = _group_mode(groups, i)
                 if mode == "extend":
                     if not prev_out or not pathlib.Path(prev_out).exists():
@@ -315,7 +403,7 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                 with _LOCK:
                     STATE["current_title"] = res["title"]
                 out_name = res["out_name"]
-                out_path = str(VIDEOS / out_name)
+                out_path = str(res.get("out_path") or (VIDEOS / out_name))
                 _log(i + 1, "running", res["title"], out_name)
                 if not _wait_idle(time.time() + 3600):
                     _log(i + 1, "cancelled", "用户取消", out_name)
@@ -324,11 +412,18 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                 if not out.exists() or out.stat().st_size == 0:
                     raise RuntimeError(f"第 {i + 1} 组没有产物：{out_name}")
                 prev_out = str(out)
-                # 下一组按续接走时不需要抽帧，整段成片本身就是锚点
+                last_req = req
+                if latent:
+                    # 本段 latent 是下一段的锚点；overlap 记的是"下段要丢掉多少帧"
+                    latent_paths.append(str(out))
+                    if i > 0:
+                        overlaps.append(int((g or {}).get("extend_frames") or 0))
+                # 下一组按续接走时不需要抽帧，整段产物本身就是锚点
                 next_extend = (i + 1 < len(groups)) and (_group_mode(groups, i + 1) == "extend")
-                if next_extend:
+                if next_extend or latent:
                     prev_frame = ""
-                    _log(i + 1, "done", f"成片 {out.name}（留作下一组续接）", out_name)
+                    kind = "latent" if latent else "成片"
+                    _log(i + 1, "done", f"{kind} {out.name}", out_name)
                 else:
                     frame = media.extract_last_frame(str(out))
                     if not frame.get("ok"):
@@ -343,11 +438,38 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                         "ok": True,
                         "name": out_name,
                         "out_name": out_name,
-                        "url": f"/media/videos/{out_name}",
+                        # latent 段不是可看的成片，别给视频地址，免得页面点开 404
+                        "url": "" if latent else f"/media/videos/{out_name}",
+                        "latent": latent,
                         "seconds": round(float(plan["steps"][i]["seconds"] or 0), 2),
                         "size": plan["steps"][i].get("size", ""),
                     })
             else:
+                # latent 链的成片在这一步才产生：整链只编码一次，
+                # 锚点不会像 mp4 链那样每段被 crf16 yuv420p 往返压暗一次
+                if latent and latent_paths:
+                    _log(STATE["total"], "stitch", "拼接 latent 段成片")
+                    if not _wait_idle(time.time() + 3600):
+                        raise RuntimeError("引擎一直占用，没能把 latent 段拼成片")
+                    out_mp4 = VIDEOS / (f"chain_{time.strftime('%m%d_%H%M%S')}_"
+                                        f"{len(latent_paths)}seg.mp4")
+                    st = _stitch_latents(latent_paths, out_mp4, overlaps,
+                                         runner.cfg_dict(), last_req)
+                    if not st["ok"]:
+                        raise RuntimeError(f"latent 拼接失败 rc={st['rc']} {st['detail']}")
+                    total_frames = sum(int(s.get("frames") or 0) for s in plan["steps"])
+                    with _LOCK:
+                        STATE["outputs"].append({
+                            "ok": True,
+                            "name": out_mp4.name,
+                            "out_name": out_mp4.name,
+                            "url": f"/media/videos/{out_mp4.name}",
+                            "latent": False,
+                            "stitched": True,
+                            "seconds": round((total_frames - sum(overlaps)) / 24, 2),
+                            "size": plan["steps"][-1].get("size", "") if plan["steps"] else "",
+                        })
+                    _log(STATE["total"], "done", f"成片 {out_mp4.name}", out_mp4.name)
                 _log(STATE["total"], "finished")
         except Exception as err:
             with _LOCK:

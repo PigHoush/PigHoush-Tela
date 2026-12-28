@@ -948,6 +948,8 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
         "first_frame": first_frame,
         "last_frame": last_frame,
         "ref_images": req.get("ref_images") or [],
+        # 链式输出走 latent 中转时段产物是 .safetensors 而非 mp4（落盘见 chain.py / launcher）
+        "latent_out": bool(req.get("latent_out")),
         "crf": int(req.get("crf", 16) or 16),
         # 成片底部安全区处理（壳层后处理，不进 argv）：0 = 关
         "safe_crop_pct": _safe_crop_pct(req.get("safe_crop_pct", cfg.get("safe_crop_pct"))),
