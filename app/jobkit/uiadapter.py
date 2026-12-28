@@ -224,10 +224,17 @@ def _quant_for_checkpoint(name: str) -> tuple[str, bool]:
 
 
 def _extend_specs(payload: dict[str, typing.Any]) -> list[str]:
-    """续接锚点：一条片子可以挂多段，按顺序拼成 `路径[:帧数][:at=N][:no-audio][:soft]`。
+    """续接锚点：一条片子可以挂多段，按顺序拼成
+    `路径[:帧数][:at=N][:head|:tail][:no-audio][:soft]`。
 
     引擎的这个参数是「锁住上一段画面与音轨，接着往后拍」，和素材组里抽末帧
     再喂首帧不是一回事：抽帧会做一次有损中间步，音轨还会断。
+
+    方向要显式写出来：引擎对**视频**的裸 `路径:帧数` 取的是**头部**，
+    续接的语义却是「接上一段的结尾」，不写方向就会取错一整段。
+    依据是上游 0.6.x `extend_uses_tail()`（encode.cpp）：`:tail` 才返回 true，
+    `:head` 返回 false，未指定时视频恒为 false，只有 latent 中转才看 `at` 正负。
+    所以这里缺省按 `tail` 发；用户显式选 `auto` 才把方向交回引擎。
     """
     out: list[str] = []
     for raw in _as_list(payload.get("extend_items")):
@@ -237,17 +244,23 @@ def _extend_specs(payload: dict[str, typing.Any]) -> list[str]:
             at = int(_num(raw.get("at"), 0))
             no_audio = bool(raw.get("noAudio"))
             soft = bool(raw.get("soft"))
+            anchor = str(raw.get("anchor") or "").strip().lower()
         else:
             path = str(raw or "").strip()
             frames = at = 0
             no_audio = soft = False
+            anchor = ""
         if not path:
             continue
+        if anchor not in ("tail", "head", "auto"):
+            anchor = "tail"
         spec = path
         if frames > 0:
             spec += f":{frames}"
         if at:
             spec += f":at={at}"
+        if anchor != "auto":
+            spec += f":{anchor}"
         if no_audio:
             spec += ":no-audio"
         if soft:

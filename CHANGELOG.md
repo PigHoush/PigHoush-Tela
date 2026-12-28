@@ -14,6 +14,31 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 行为变更 + 修复（2026-12-28）· 续接锚点显式方向（1.0.11）
+
+**现象**：两件事要分开看。
+
+① issue #23（peng9725）报长口播链跨拍劣化：1344×768、每拍独立任务、beat2–17 手写 `--extend <上一拍>.mp4:39:tail`（**方向写对了**），动作连续但曝光与反差逐拍跳（亮度 43 → 12 → 回拉 40 → 21 → 43 → 31），tail PSNR 40.35–42.31 dB 单步无衰减。核实引擎后确认机制：`:tail` 取的 39 帧不是「条件参考」而是**像素级锚点**——`encode.cpp:472-481` 取尾 39 帧再过一次 VAE encode，`pack.cpp:624-631` 把它们 memcpy 进 `clean_video`、`mask_video` 填 0，去噪每个 step 原样保留。也就是每次 extend 都是一次「H.264 解码 → VAE 往返 → 再编码」，同一批像素在 16 拍里累计往返 15 次；他的 PSNR 只量单步，量不出这个累积。
+
+② 本仓自身缺陷：`_extend_specs()` 只拼 `路径[:帧数][:at=][:no-audio][:soft]`、**不带方向**；引擎 `encode.cpp:384-388` 的 `extend_uses_tail()` 对视频恒返回 false → 裸 `path:N` 取的是**头部** 39 帧。UI 用户以为自己接的是上一段结尾，实际锁的是上一段开头，方向一直是反的。
+
+**根因**：① 本仓 `app/jobkit/uiadapter.py` 的 `_extend_specs()` 从不产出 `:head`/`:tail`（引擎 `options.cpp:497-504` 一直支持，UI 从未暴露）；② `web/index.html` 续接面板只有「路径 / 帧数 / at / no-audio / soft」，没有方向控件；③ peng 那条的根因不在本仓参数层，而在引擎锚点机制（VAE 往返逐拍累加），属上游议题——本仓能做的是先把方向显式化、把可验证路径交给他。
+
+**改法**：
+- 后端 `_extend_specs()` 加 `anchor` 字段，白名单 `tail` / `head` / `auto`，未知值回落 `tail`；方向排在 `:at=` 之后、`:no-audio` 之前；只有 `auto` 才不拼（保留旧语义给需要裸路径的场景）。
+- `web/index.html` 续接面板新增「锚点方向」下拉（尾部：接上一段结尾 / 头部：接上一段开头 / 引擎默认（视频＝头部）），默认 `tail`；`state.video.extendAnchor` 落默认、`syncExtendOpts` 读回填、`renderCapsRows` 显示、`videoPayload` 提交、中英词条各 4 键。
+- 新增单测 `tests/unit/test_extend_specs_anchor.py` 9 项（默认 tail / head / auto / at 顺序 / no-audio + soft / 未知回落 / 仅路径 / latent 路径 / 空值）。
+
+**验证**：
+- `pytest tests/unit` 620 项全绿（含新增 9 项与原有 `test_extend_frames` 6 项）；`ruff check app tests run_tela.py` → All checks passed；`compileall` 退出码 0；`test_version.py` 六项一致（`app/settings.py`、`pyproject.toml`、`#appVerTag`、静态资源 `?v=` 全部 1.0.11）。
+- 端到端拼装实测：请求体 `{"path":"D:/prev/beat16.mp4","anchor":"tail","frames":39,"at":0,...}` → 规格串 `['D:/prev/beat16.mp4:39:tail']` → 命令行 `['--extend', 'D:/prev/beat16.mp4:39:tail']`；`head` → `:39:head`；`auto` → `:39`（不带方向）。
+- 服务重启后页面实测：`#appVerTag` = v1.0.11，下拉三项文本正确、默认值 `tail`，`videoPayload().extend_items` 带 `anchor`。
+- **未验证**：引擎侧 A/B。显式 `:tail` 能否实质改善 #23 报的跨拍劣化，需要在真机上跑两条链对比量化。本轮只保证「方向不再取反」，不宣称劣化已解决。
+
+**行为变更**：续接默认方向由「隐式取头部」改为「显式 `:tail`」。升级后同样的操作会拿到与之前**不同**的锚点帧。要保留旧行为，把「锚点方向」改选「引擎默认（视频＝头部）」。
+
+**回滚**：`app/jobkit/uiadapter.py.bak-20261228a`、`web/index.html.bak-20261228f`、`CHANGELOG.md.bak-20261228a`。
+
 ## 修复（2026-12-28）· 配置文件类型校验 / 启动日志轮转
 
 **现象**：`POST /api/settings` 传 `{"port":"abc"}` 返回 200，且把字符串 `"abc"` 原样写进 `data/settings.json`。之后 `GET` 回来的 `port` 是 String 类型，`run_tela.py` 与 `tools\stop-tela.ps1` 都靠 `int(load().port)` 取端口——这一处一崩，**下次启动直接起不来、停服脚本也读不出端口**，而界面上没有任何报错。排查时用同一请求实测复现，确认不是理论风险。另一处：`logs\server.out.log` 与 `server.err.log` 纯追加、从不切档，`serve.out.log` 已涨到 1033 KB。

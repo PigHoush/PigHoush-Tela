@@ -2801,8 +2801,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.10" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.10" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.11" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.11" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3411,7 +3411,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.10</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.11</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -4540,6 +4540,14 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </div>
 
           <div class="vp-row2 hidden" id="vidExtendOptRow">
+            <div class="vp-field">
+              <div class="lbl" data-i18n="fld.anchor_dir">锚点方向</div>
+              <select class="in sm" id="vidExtendAnchor" onchange="syncExtendOpts()">
+                <option value="tail" selected data-i18n="optv.extend_tail">尾部：接上一段结尾</option>
+                <option value="head" data-i18n="optv.extend_head">头部：接上一段开头</option>
+                <option value="auto" data-i18n="optv.extend_auto">引擎默认（视频＝头部）</option>
+              </select>
+            </div>
             <div class="vp-field">
               <div class="lbl" data-i18n="fld.cont_len">续接段长度（帧）</div>
               <input class="in sm mono" id="vidExtendFrames" inputmode="numeric" value="39" oninput="syncExtendOpts()">
@@ -7083,6 +7091,10 @@ const I18N = {
     'btn.start_upscale': '开始超分',
     'btn.use_lib_identity': '用资产库角色图',
     'fld.anchor_at': '锚点位置 at',
+    'fld.anchor_dir': '锚点方向',
+    'optv.extend_tail': '尾部：接上一段结尾',
+    'optv.extend_head': '头部：接上一段开头',
+    'optv.extend_auto': '引擎默认（视频＝头部）',
     'fld.aspect': '画面比例',
     'fld.audio_mode': '音频轨模式',
     'fld.audio_no_lock': '不锁上一段音轨',
@@ -8312,6 +8324,10 @@ const I18N = {
     'btn.start_upscale': 'Start upscaling',
     'btn.use_lib_identity': 'Use library identity image',
     'fld.anchor_at': 'Anchor position at',
+    'fld.anchor_dir': 'Anchor direction',
+    'optv.extend_tail': 'Tail: continue from the previous ending',
+    'optv.extend_head': 'Head: continue from the previous start',
+    'optv.extend_auto': 'Engine default (video = head)',
     'fld.aspect': 'Aspect ratio',
     'fld.audio_mode': 'Audio track mode',
     'fld.audio_no_lock': 'Don\'t pin previous audio track',
@@ -10021,6 +10037,7 @@ function initialStateVideo() {
     /* 整片级：续接锚点、结构控制、采样引导、steering、输出元数据 */
     outMode: 'gen',
     extendPath: '', extendName: '', extendFrames: 39, extendAt: 0, extendNoAudio: false, extendSoft: false,
+    extendAnchor: 'tail',
     controlnetPath: '', controlPath: '', controlName: '',
     dials: [], guidance: '', slg: '', metadata: 'auto', renderFromPath: '', renderFromName: '',
     /* 分镜表：一镜一条，帧数 0 表示交给秒数换算 */
@@ -12575,10 +12592,12 @@ function syncExtendOpts(){
   const a = document.getElementById('vidExtendAt');
   const na = document.getElementById('vidExtendNoAudio');
   const sf = document.getElementById('vidExtendSoft');
+  const an = document.getElementById('vidExtendAnchor');
   state.video.extendFrames = f ? (Number(f.value) || 0) : 0;
   state.video.extendAt = a ? (Number(a.value) || 0) : 0;
   state.video.extendNoAudio = !!(na && na.checked);
   state.video.extendSoft = !!(sf && sf.checked);
+  state.video.extendAnchor = (an && an.value) || 'tail';
   syncExtendCalc();
   updateCli();
 }
@@ -12650,6 +12669,7 @@ function renderCapsRows(){
   const a = document.getElementById('vidExtendAt'); if (a && document.activeElement !== a) a.value = String(v.extendAt ?? 0);
   const na = document.getElementById('vidExtendNoAudio'); if (na) na.checked = !!v.extendNoAudio;
   const sf = document.getElementById('vidExtendSoft'); if (sf) sf.checked = !!v.extendSoft;
+  const an = document.getElementById('vidExtendAnchor'); if (an) an.value = String(v.extendAnchor || 'tail');
   const cn = document.getElementById('vidControlnetSel');
   if (cn && document.activeElement !== cn) cn.value = v.controlnetPath || '';
   renderCapsLists();
@@ -14436,6 +14456,7 @@ function videoPayload() {
     extend_items: state.video.extendPath
       ? [{
           path: state.video.extendPath,
+          anchor: state.video.extendAnchor || 'tail',
           frames: Number(state.video.extendFrames) || 0,
           at: Number(state.video.extendAt) || 0,
           noAudio: !!state.video.extendNoAudio,
@@ -18306,8 +18327,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.10"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.10" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.11"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.11" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.17 新增）
