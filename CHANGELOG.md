@@ -14,6 +14,26 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 修复（2026-12-28）· 配置文件类型校验 / 启动日志轮转
+
+**现象**：`POST /api/settings` 传 `{"port":"abc"}` 返回 200，且把字符串 `"abc"` 原样写进 `data/settings.json`。之后 `GET` 回来的 `port` 是 String 类型，`run_tela.py` 与 `tools\stop-tela.ps1` 都靠 `int(load().port)` 取端口——这一处一崩，**下次启动直接起不来、停服脚本也读不出端口**，而界面上没有任何报错。排查时用同一请求实测复现，确认不是理论风险。另一处：`logs\server.out.log` 与 `server.err.log` 纯追加、从不切档，`serve.out.log` 已涨到 1033 KB。
+
+**根因**：① `app/settings.py` 的 `save()` 是裸 `setattr(cur, k, v)`，只判断「字段名存在」，不做任何类型或范围转换；`_coerce()` 的 `known = {k: raw[k] for k in raw if k in Settings.__dataclass_fields__}` 同样只过滤字段名。② `app/api/system.py` 的 `api_settings_post` 直接调 `settings.save(patch)`，`ValueError` 没有出口。③ `tools/start-tela.ps1` 把 stdout/stderr 重定向到固定路径，启动前不做任何体积检查。
+
+**改法**：
+- `app/settings.py` 新增 `_as_bool`、`_normalize(key, value)`、`_normalize_patch(patch)`：按 `Settings.__dataclass_fields__` 里该字段的默认值类型推断目标类型——`bool` 优先判（它是 `int` 子类）、`port` 限 1–65535、`gpu_index` 限 0–4096、其余 `int` 要求可转、`float` 非负、`str` 拒绝 dict/list、`extra_model_roots` 必须是数组、`extra` 必须是对象；认不出就抛 `ValueError`。`save()` 最前面调 `_normalize_patch`，非法值在入库前拦住。
+- `app/api/system.py`：`api_settings_post` 把 gpu 校验与 `settings.save` 一并包进 `try`，`ValueError` 转 `HTTPException(400, str(bad))`，用户能看到中文原因（如「port 必须是整数」）。
+- `tools/start-tela.ps1`：启动前对 `server.out.log` / `server.err.log` 做体积检查，超 2 MB 就 `Move-Item` 成 `.1`（只保一份旧档），并打印「已滚档」。
+
+**验证**：
+- `_normalize` 单元自测 29 项全过：该拒的 13 项（`port=abc/70000/0/-1/""`、`gpu_index=abc/-3`、`preview_scale=abc/-1`、`extra_model_roots` 非数组、`extra` 非对象、`llm_auto_analyze=maybe`、`models_dir` 传对象）全部抛 `ValueError`；该过的 16 项（含 `" 8080 "` 去空格、`17861` 数字/字符串两路、`1` 转 `1.0`、`"true"/"off"/0` 转布尔、数组去空项）类型与值都对。
+- API 实测：`port=abc`、`port=70000`、`port=0`、`gpu_device=abc`、`preview_scale=abc`、`bool=maybe` 六个非法请求全部 400；`port=17861`、`bool=true`、`scale=1.0` 三个合法请求全部 200。400 返回体为 `{"detail":"port 必须是整数"}`。
+- 日志轮转实测：把 `server.out.log` 造到 3.03 MB 后启动，脚本打印「日志超过 2 MB，已滚档」，`.1` 为 3.03 MB、新档 0.1 KB。
+- `ruff check app tests run_tela.py` → All checks passed；`pytest tests/unit` 611 项 5.4 秒全绿；`import run_tela, app.settings, app.api.system` OK。
+- 配置文件复检：`port = 17861 (Int64)`，服务 `1.0.10` 正常。
+
+**回滚**：`app/settings.py.bak-20261228d`、`app/api/system.py.bak-20261228d`、`tools/start-tela.ps1.bak-20261228d`。
+
 ## 修复（2026-12-28）· 运行环境脱离外部运行时 / 停服脚本兼容搬迁态
 
 **现象**：`tools\start-tela.ps1` 打印「解释器：`.venv\Scripts\python.exe`」，但服务进程实际加载的基座是 `...\sandbox_runtime\bases\ca52cca8393ceb2a8741a52854fa7fa0\python`（助手沙箱里的 Python）。工程一旦离开这台机器、或外部运行时目录被清理/升级，`.venv` 内的标准库失去来源，服务直接起不来。另一面：把 `.venv` 挪走后 `tools\stop-tela.ps1` 报「缺少 .venv，读不到配置里的端口」并 `exit 1`——搬迁态能启动却停不掉。

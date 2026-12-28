@@ -4,7 +4,7 @@
 
 import functools, json, pathlib, threading, typing
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, MISSING
 
 
 
@@ -132,6 +132,84 @@ class Settings:
 
 
 
+# 有范围约束的整数字段：端口、运行显卡序号。其它 int 字段只要求能转成整数。
+_INT_LIMITS: dict[str, tuple[int, int]] = {"port": (1, 65535), "gpu_index": (0, 4096)}
+
+_BOOL_WORDS = {"true": True, "1": True, "yes": True, "on": True, "y": True,
+               "false": False, "0": False, "no": False, "off": False, "n": False, "": False}
+
+
+def _as_bool(value: typing.Any) -> bool:
+    """接受真布尔、0/1、以及 true/false/on/off 这类字面量；认不出来就抛。"""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    word = str(value).strip().lower()
+    if word in _BOOL_WORDS:
+        return _BOOL_WORDS[word]
+    raise ValueError(f"取不到布尔值：{value!r}")
+
+
+def _normalize(key: str, value: typing.Any) -> typing.Any:
+    """按 Settings 里该字段的声明类型规整取值。
+
+    存在的意义：`save()` 原来是标题为 `setattr` 的裸赋值，页面传 `port: "abc"`
+    会被原样写进配置文件，下次启动 `int(port)` 直接 ValueError，服务起不来、
+    停服脚本也读不出端口。这里把非法值在入库前就拦住，抛 ValueError 由 API 转 400。
+    """
+    slot = Settings.__dataclass_fields__.get(key)
+    if slot is None or key == "llm":
+        return value                      # 未知字段交给调用方过滤；llm 走原来的嵌套逻辑
+    if slot.default is not MISSING and isinstance(slot.default, bool):
+        return _as_bool(value)            # bool 要排在 int 前面判，bool 是 int 的子类
+    if key in _INT_LIMITS:
+        lo, hi = _INT_LIMITS[key]
+        try:
+            num = int(str(value).strip())
+        except (TypeError, ValueError):
+            raise ValueError(f"{key} 必须是整数") from None
+        if not lo <= num <= hi:
+            raise ValueError(f"{key} 必须在 {lo}-{hi} 之间")
+        return num
+    if slot.default is not MISSING and isinstance(slot.default, int):
+        try:
+            return int(str(value).strip())
+        except (TypeError, ValueError):
+            raise ValueError(f"{key} 必须是整数") from None
+    if slot.default is not MISSING and isinstance(slot.default, float):
+        try:
+            num = float(str(value).strip())
+        except (TypeError, ValueError):
+            raise ValueError(f"{key} 必须是数字") from None
+        if num < 0:
+            raise ValueError(f"{key} 不能为负数")
+        return num
+    if slot.default is not MISSING and isinstance(slot.default, str):
+        if value is None:
+            return ""
+        if isinstance(value, (dict, list, tuple)):
+            raise ValueError(f"{key} 应该是文本")
+        return str(value)
+    if slot.default_factory is not MISSING:
+        if key == "extra_model_roots":
+            if value is None:
+                return []
+            if not isinstance(value, (list, tuple)):
+                raise ValueError("extra_model_roots 必须是数组")
+            return [str(x) for x in value if str(x or "").strip()]
+        if key == "extra":
+            if not isinstance(value, dict):
+                raise ValueError("extra 必须是 JSON 对象")
+            return value
+    return value
+
+
+def _normalize_patch(patch: dict[str, typing.Any]) -> dict[str, typing.Any]:
+    """就地规整整份 patch：非法字段整体拒绝，不做「坏一个丢一个」的半吊子保存。"""
+    return {k: _normalize(k, v) for k, v in (patch or {}).items()}
+
+
 def _coerce(raw: dict[str, typing.Any]) -> Settings:
 
     llm_raw = raw.pop("llm", {}) or {}
@@ -255,6 +333,10 @@ def save(patch: dict[str, typing.Any]) -> Settings:
     cur = load()
 
     patch = dict(patch or {})
+
+    # 类型规整放在最前面：非法值在这里就抛 ValueError（由 API 转 400），
+    # 绝不写进配置文件 —— 写进去的下场是下次启动 int(port) 崩、停服脚本读不到端口。
+    patch = _normalize_patch(patch)
 
     # 这三条是「路径命脉」：页面某次没回填上（比如状态还没拉到），空串就会把配置抹掉，
 

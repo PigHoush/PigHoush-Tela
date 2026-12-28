@@ -234,12 +234,16 @@ def api_settings_post(patch: dict[str, typing.Any] = Body(default={})) -> dict[s
     if not isinstance(patch, dict):
         raise HTTPException(400, "配置必须是 JSON 对象")
     patch = dict(patch)
-    for key in ("gpu_device", "gpu_index"):
-        if key in patch:
-            fixed = _check_gpu_device(patch[key])
-            patch["gpu_device"] = fixed
-            patch["gpu_index"] = fixed
-    settings.save(patch)
+    # 类型不对的字段一律 400 退回，不静默吞掉 —— 静默吞掉等于让用户以为设置成功了
+    try:
+        for key in ("gpu_device", "gpu_index"):
+            if key in patch:
+                fixed = _check_gpu_device(patch[key])
+                patch["gpu_device"] = fixed
+                patch["gpu_index"] = fixed
+        settings.save(patch)
+    except ValueError as bad:
+        raise HTTPException(400, str(bad)) from None
     return {'ok': True, "config": settings.public_view(current_settings())}
 
 

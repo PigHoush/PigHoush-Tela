@@ -88,6 +88,15 @@ if ($modelsDir -and -not (Test-Path -LiteralPath $modelsDir)) {
 $out = Join-Path $logDir 'server.out.log'
 $err = Join-Path $logDir 'server.err.log'
 
+# 启动前滚一次日志：单个文件超 2 MB 就改名成 .1（只保一份旧档）。
+# 原来是纯追加、从不切，serve.out.log 已经涨到 1 MB 还没人管，长期跑会无限增长。
+foreach ($lg in @($out, $err)) {
+  if ((Test-Path -LiteralPath $lg) -and (Get-Item -LiteralPath $lg).Length -gt 2MB) {
+    Move-Item -LiteralPath $lg -Destination ($lg + '.1') -Force
+    Say ("日志超过 2 MB，已滚档：" + (Split-Path -Leaf $lg) + " -> " + (Split-Path -Leaf $lg) + ".1")
+  }
+}
+
 # 不在命令行写死端口：让 run_tela.py 自己按上面的顺序取，保持只有一处口径
 # 重定向目标若被上一轮的残留进程占着，这里会抛异常 —— 捕获后给出明确原因，不再静默死掉
 $spawned = $false
