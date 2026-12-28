@@ -5,11 +5,16 @@ Set-Location -LiteralPath $root
 $port = 0
 if ($env:TELA_PORT) { $port = [int]$env:TELA_PORT }
 if ($port -le 0) {
+  # 解释器两处选一处：开发机的 .venv 在前；整合包/搬迁态自带的 runtime\python 在后
   $py = Join-Path $root '.venv\Scripts\python.exe'
+  if (-not (Test-Path -LiteralPath $py)) {
+    $portablePy = Join-Path $root 'runtime\python\python.exe'
+    if (Test-Path -LiteralPath $portablePy) { $py = $portablePy }
+  }
   if (Test-Path -LiteralPath $py) {
     $port = [int](& $py -c "from app.settings import load;print(load().port)")
   } else {
-    Write-Host "缺少 .venv，读不到配置里的端口；也可以设 TELA_PORT 环境变量直接指定" -ForegroundColor Yellow
+    Write-Host "缺少 .venv 与 runtime\python，读不到配置里的端口；也可以设 TELA_PORT 环境变量直接指定" -ForegroundColor Yellow
     exit 1
   }
 }

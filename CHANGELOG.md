@@ -14,6 +14,29 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 修复（2026-12-28）· 运行环境脱离外部运行时 / 停服脚本兼容搬迁态
+
+**现象**：`tools\start-tela.ps1` 打印「解释器：`.venv\Scripts\python.exe`」，但服务进程实际加载的基座是 `...\sandbox_runtime\bases\ca52cca8393ceb2a8741a52854fa7fa0\python`（助手沙箱里的 Python）。工程一旦离开这台机器、或外部运行时目录被清理/升级，`.venv` 内的标准库失去来源，服务直接起不来。另一面：把 `.venv` 挪走后 `tools\stop-tela.ps1` 报「缺少 .venv，读不到配置里的端口」并 `exit 1`——搬迁态能启动却停不掉。
+
+**根因**：① `.venv` 当初是用外部运行时的 Python 建的，`pyvenv.cfg` 的 `home` / `executable` / `command` 全指向 `sandbox_runtime\bases\<id>\python`，`sys.base_prefix` 同理；`start-tela.ps1` 只是优先取 `.venv`，逻辑没错，错在 venv 的基座不在工程内。② `stop-tela.ps1` 读端口只认 `.venv\Scripts\python.exe`，没有 `runtime\python` 回退分支。
+
+**改法**：
+- 把外部运行时那份 CPython 3.13.16（343.9 MB / 6668 文件）整体复制到工程 `runtime\python`，作为工程自带运行环境。
+- 用 `runtime\python\python.exe -m venv .venv` 重建虚拟环境，装 `requirements.txt`；重建后 `pyvenv.cfg` 与 `sys.base_prefix` 均指向 `runtime\python`。旧的沙箱挂靠版 venv（72.3 MB / 2069 文件）已送回收站。
+- 同时给 `runtime\python` 自身装一份运行依赖，使「删掉 `.venv` 直接跑」这条路也成立（配合 `start-tela.ps1` L21-25 已有的两处回退）。
+- `tools\stop-tela.ps1` L8-14 补同样的回退：先认 `.venv`，无则认 `runtime\python`，两者皆无才报错退出，提示文案同步改为「缺少 .venv 与 runtime\python」。
+- `.gitignore` 追加 `/runtime/`：该目录属体积物，不入版本库；发布用便携包由 `tools\build-portable.ps1` 从 python.org embeddable 包另建，与本目录互不覆盖。新增 `runtime\README.txt` 说明结构、启动优先级与重建方法。
+
+**验证**：
+- `.venv` 态启动：`start-tela.ps1 -NoOpen` 1 秒起，`/api/status` = 1.0.10，进程路径为工程内 `.venv` + `runtime\python`，`sys.base_prefix` = `D:\PigHoush Studio WebUI\PigHoush Tela\runtime\python`。
+- 搬迁态启动（临时把 `.venv` 改名为 `.venv-hold`）：脚本自动落到 `runtime\python\python.exe`，1 秒起服务、version 1.0.10。
+- 搬迁态停服（原 bug 点）：`.venv` 不在时 `stop-tela.ps1` 正确读出端口并停掉进程，端口释放。
+- 接口实测：`/`、`/api/status`、`/api/task`、`/api/queue`、`/api/history`、`/api/settings` 均 200；四个静态资源 `/ui/static/pighoush/{pig,next-ui}.{css,js}?v=1.0.10` 均 200 且带 `Cache-Control: must-revalidate, no-cache`。
+- `import run_tela` 退出码 0；`logs\server.err.log` 仅 4 行正常启动日志。
+- 未验证：`tools\build-portable.ps1` 的便携包构建未在本轮重跑（其 runtime 走 python.org embeddable，与本次改动无交集）。
+
+**回滚**：`tools\stop-tela.ps1.bak-20261228c`、`.gitignore.bak-20261228c`；`runtime\` 目录可整体删除，`runtime\python\python.exe -m venv .venv` 可随时重建。
+
 ## 修复（2026-12-28）· 静态资源版本 / 引擎失败原因 / 原子写重试 / 日志降噪
 
 **现象**：升级到 1.0.8–1.0.10 后，`web/index.html` 引用的四个静态资源仍带 `?v=1.0.7`；`/ui/` 有 `_ui_revalidate` 的 `no-cache` 兜着，多数机器看不出差异，但缓存键与版本对不上，这层兜底等于白设。排查期另发现两处隐患：引擎崩溃时界面只回显「退出码 N」，用户分不清是自己参数错还是引擎坏；`data/history.json` 有一次 `WinError 5` 让整个请求 500。

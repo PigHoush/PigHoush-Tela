@@ -62,3 +62,5 @@ _preview/
 _backup/
 _download/
 _engine-test/
+# 自带运行环境（便携 Python 与依赖，体积物不入库）
+/runtime/
