@@ -173,6 +173,11 @@ textarea::placeholder,.in::placeholder{color:var(--ink-3)}
       <span class="hint">按各组当前秒数逐组算；超推荐窗 / 超硬上限 / 没挂素材的组单独点出来</span>
     </div>
     <div class="rowh" style="margin-top:6px">
+      <label class="ck"><input type="checkbox" id="varySeed">每组种子递增</label>
+      <button class="btn" id="btnLongChain" title="把所有接力组一次设成：续接原片 + 尾部锚点 + 39 帧，并打开每组种子递增">长口播链预设</button>
+      <span class="hint">链越长越容易逐段变差：同一个种子会让同一噪声结构沿链反复叠加，递增可以打断；要隔拍承接，就把个别组的「接上一组」取消勾选</span>
+    </div>
+    <div class="rowh" style="margin-top:6px">
       <span class="lb">组模板</span>
       <select class="in sm" id="tplSel" style="min-width:168px"><option value="">（还没有模板）</option></select>
       <button class="btn" id="btnTplAdd">从模板建组</button>
@@ -220,6 +225,12 @@ var WIN_REC = 207, WIN_HARD = 527, MIN_FRAMES = 71;   /* 8.63s 推荐窗 / 21.96
 var N_REF = 9, N_VID = 3, N_AUD = 3;
 var CARRY_CHOICES = [5, 22, 39, 56];
 var EX_FRAMES = [0, 22, 39, 56];   /* 续接档：0 = 交给引擎按 5+17k / 39+51k 边界对齐 */
+/* 锚点方向必须显式：引擎对视频的 extend 裸路径取的是**头部**，不拼方向就等于接错段 */
+var EX_ANCHORS = [
+  { v: 'tail', t: '尾部：接上一组结尾' },
+  { v: 'head', t: '头部：接上一组开头' },
+  { v: 'auto', t: '引擎默认（视频＝头部）' }
+];
 var state = { q: '', steps: 4, groups: [] };
 var cur = { gi: 0, kind: 'ref', si: 0 };
 
@@ -289,7 +300,7 @@ function freeName(base) {
 
 function newGroup() {
   return { name: nextName(), sec: 8, link: true, mode: 'first', carry: 22, fuse: false,
-    exFrames: 0, exSoft: false, exNoAudio: false, prompt: '',
+    exFrames: 0, exSoft: false, exNoAudio: false, exAnchor: 'tail', prompt: '',
     refs: pad([], N_REF), vids: pad([], N_VID), auds: pad([], N_AUD) };
 }
 
@@ -443,6 +454,9 @@ function cardHTML(g, gi) {
               ? '<span class="lb">续接帧</span><select class="in sm" data-f="exFrames">' + EX_FRAMES.map(function (n) {
                   return '<option value="' + n + '"' + (Number(g.exFrames || 0) === n ? ' selected' : '') + '>' + (n ? n : '跟随边界') + '</option>';
                 }).join('') + '</select>' +
+                '<span class="lb">锚点方向</span><select class="in sm" data-f="exAnchor">' + EX_ANCHORS.map(function (o) {
+                  return '<option value="' + o.v + '"' + ((g.exAnchor || 'tail') === o.v ? ' selected' : '') + '>' + o.t + '</option>';
+                }).join('') + '</select>' +
                 '<label class="ck"><input type="checkbox" data-f="exSoft"' + (g.exSoft ? ' checked' : '') + '>soft</label>' +
                 '<label class="ck"><input type="checkbox" data-f="exNoAudio"' + (g.exNoAudio ? ' checked' : '') + '>不锁音轨</label>'
               : '<span class="hint">= 取上一组最后一帧，钉住本组开头</span>') +
@@ -481,10 +495,11 @@ function packSlot(r) {
 var _dbReady = false, _localOnly = false, _pushTimer = 0, _pushBusy = false, _pushAgain = false;
 
 function docPay() {
-  return { q: state.q, steps: state.steps, templates: TPL,
+  return { q: state.q, steps: state.steps, templates: TPL, vary_seed: !!state.varySeed,
     groups: state.groups.map(function (g) {
       return { name: g.name, sec: g.sec, link: g.link, mode: (g.mode || 'first'), carry: g.carry, fuse: !!g.fuse,
-        exFrames: Number(g.exFrames) || 0, exSoft: !!g.exSoft, exNoAudio: !!g.exNoAudio, prompt: g.prompt,
+        exFrames: Number(g.exFrames) || 0, exSoft: !!g.exSoft, exNoAudio: !!g.exNoAudio,
+        exAnchor: (g.exAnchor || 'tail'), prompt: g.prompt,
         refs: g.refs.map(packSlot), vids: g.vids.map(packSlot), auds: g.auds.map(packSlot) };
     }) };
 }
@@ -506,6 +521,7 @@ function applyDoc(d) {
   if (!d || !d.groups) return false;
   state.q = d.q || '';
   state.steps = Number(d.steps) || 4;
+  state.varySeed = !!d.vary_seed;
   state.groups = d.groups.map(function (g) {
     function rev(arr, n) {
       return pad((arr || []).map(function (x) {
@@ -517,7 +533,8 @@ function applyDoc(d) {
     return { name: g.name || '', sec: g.sec || 8, link: g.link !== false,
       /* 老工程里 mode='ref' 那一档已退役，读进来一律按首帧条件处理，行为不漂 */
       mode: (g.mode === 'extend' ? 'extend' : 'first'), carry: g.carry || 22, fuse: !!g.fuse,
-      exFrames: Number(g.exFrames) || 0, exSoft: !!g.exSoft, exNoAudio: !!g.exNoAudio, prompt: g.prompt || '',
+      exFrames: Number(g.exFrames) || 0, exSoft: !!g.exSoft, exNoAudio: !!g.exNoAudio,
+      exAnchor: (g.exAnchor === 'head' || g.exAnchor === 'auto') ? g.exAnchor : 'tail', prompt: g.prompt || '',
       refs: rev(g.refs, N_REF), vids: rev(g.vids, N_VID), auds: rev(g.auds, N_AUD) };
   });
   if (Array.isArray(d.templates)) TPL = d.templates;
@@ -586,6 +603,7 @@ function exportOne(gi) {
     used: { imgs: imgs.length, vids: vids.length, auds: auds.length },
     guide: (gi > 0 && g.link), mode: (g.mode || 'first'), carry: Number(g.carry) || 22, fuse: !!g.fuse,
     exFrames: Number(g.exFrames) || 0, exSoft: !!g.exSoft, exNoAudio: !!g.exNoAudio,
+    exAnchor: (g.exAnchor === 'head' || g.exAnchor === 'auto') ? g.exAnchor : 'tail',
     p: p, name: g.name };
 }
 
@@ -597,6 +615,7 @@ function blockText(o) {
   if (o.miss.length) t += '# 未上传成功（导出缺路径）: ' + o.miss.join('、') + '\n';
   o.warn.forEach(function (w) { t += '# warn: ' + w + '\n'; });
   if (o.guide && o.mode === 'extend') t += '# guide: --extend 上一组成片.mp4' + (o.exFrames ? (':' + o.exFrames) : '') +
+    ((o.exAnchor || 'tail') === 'auto' ? '' : ':' + (o.exAnchor || 'tail')) +
     (o.exNoAudio ? ':no-audio' : '') + (o.exSoft ? ':soft' : '') + '（整段锁画面与音轨，帧数留空即按边界对齐）\n';
   if (o.guide && o.mode !== 'extend') t += '# guide: --first-frame 上一组末帧.png（首帧条件，需 hybrid 模型，接缝 SSIM≈0.955）\n';
   if (o.guide && o.fuse) t += '# fuse: 拼片时接缝溶 2 帧（ffmpeg，不改生成结果）\n';
@@ -642,10 +661,11 @@ function chainPayload() {
       mode: g.link === false ? 'first' : (g.mode === 'extend' ? 'extend' : 'first'),
       extend_frames: Number(g.exFrames) || 0,
       extend_soft: !!g.exSoft,
-      extend_no_audio: !!g.exNoAudio
+      extend_no_audio: !!g.exNoAudio,
+      extend_anchor: (g.exAnchor === 'head' || g.exAnchor === 'auto') ? g.exAnchor : 'tail'
     });
   });
-  return { groups: groups, errs: errs };
+  return { groups: groups, errs: errs, vary_seed: !!state.varySeed };
 }
 
 function runChain() {
@@ -657,11 +677,33 @@ function runChain() {
   if (pack.errs.length) return toast(pack.errs.slice(0, 2).join('；'));
   var btn = document.getElementById('btnRun');
   btn.disabled = true; btn.textContent = '排队中…';
-  window.parent.postMessage({ type: 'pighoush-groups-chain', groups: pack.groups }, '*');
+  window.parent.postMessage({ type: 'pighoush-groups-chain', groups: pack.groups, vary_seed: !!pack.vary_seed }, '*');
   setTimeout(function () {
     if (!btn.disabled) return;
     btn.disabled = false; btn.textContent = '串行接力跑';
   }, 6000);
+}
+
+/* 长口播链预设：把所有接力的组一次设成「续接原片 + 尾部锚点 + 39 帧」，并打开每组种子递增。
+   两个依据都来自实测：裸路径取的是头部（方向必须显式），以及接力链共用种子会让同一噪声
+   结构反复叠加（DigitalHuman Studio 2026-12-17「越跑越脏」三条根因之一）。
+   隔拍承接不在预设里自动做——那会改变剪辑点，宁可留给用户逐个取消「接上一组」。 */
+function applyLongChain() {
+  if (state.groups.length < 2) return toast('至少要有两组才能设成接力链');
+  var n = 0;
+  state.groups.forEach(function (g, i) {
+    if (i === 0) return;
+    g.link = true;
+    g.mode = 'extend';
+    g.exAnchor = 'tail';
+    if (!Number(g.exFrames)) g.exFrames = 39;
+    n += 1;
+  });
+  state.varySeed = true;
+  var vs = document.getElementById('varySeed');
+  if (vs) vs.checked = true;
+  render(); save();
+  toast('已把 ' + n + ' 组设成续接（尾部锚点 39 帧）+ 每组种子递增；要隔拍承接就取消个别组的「接上一组」');
 }
 
 /* 先算一遍：把组计划交给主页面，由它按当前模型/采样参数 dry_run 一遍再回传 */
@@ -682,7 +724,7 @@ function planChain() {
     btn.disabled = false; btn.textContent = '🧮 先算一遍';
     document.getElementById('planHead').textContent = '主页面没回话：先确认主页面开着、并且切在「H3 生视频」页';
   }, 20000);
-  window.parent.postMessage({ type: 'pighoush-groups-chain-plan', groups: pack.groups }, '*');
+  window.parent.postMessage({ type: 'pighoush-groups-chain-plan', groups: pack.groups, vary_seed: !!pack.vary_seed }, '*');
 }
 
 function renderPlan(d) {
@@ -1075,6 +1117,13 @@ function bindTop() {
   document.getElementById('btnTplAdd').onclick = addGroupFromTemplate;
   document.getElementById('btnTplDel').onclick = delTemplate;
   document.getElementById('btnRun').onclick = runChain;
+  var vs = document.getElementById('varySeed');
+  if (vs) {
+    vs.checked = !!state.varySeed;
+    vs.onchange = function () { state.varySeed = vs.checked; save(); };
+  }
+  var bl = document.getElementById('btnLongChain');
+  if (bl) bl.onclick = applyLongChain;
 document.getElementById('btnPlan').onclick = planChain;
 document.getElementById('btnPlanClose').onclick = function () {
   document.getElementById('planCard').style.display = 'none';

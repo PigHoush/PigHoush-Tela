@@ -14,6 +14,30 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 功能 + 修复（2026-12-28）· 素材组整链：续接方向 / 每组种子递增 / 长口播链预设（1.0.12）
+
+**现象**：素材组弹层（`groups.html`）的「串行接力跑」走的是 `app/chain.py`，与 1.0.11 刚修的续接面板（`app/jobkit/uiadapter.py`）是**两套独立拼串代码**。1.0.11 只让 UI 那条带上了方向，链这条仍然不拼 `:tail`/`:head`——卡片上写「接上一组原片」，实际引擎 `extend_uses_tail()` 对视频恒返回 false，锁的是上一组的**开头**。另一件：链里每组都是独立任务，主页面连跑用的 `seed_for(base, index, mode)` 递增策略不适用，所有组沿用同一个 base seed；issue #23 报的「同一噪声结构沿链反复叠加」在这条路径上没有任何止血手段。
+
+**根因**：① `app/chain.py` 的 `_extend_spec()` 只拼 `路径[:帧数][:no-audio][:soft]`，从不产出方向；② `plan_chain` / `start_chain` 把 base 的 `seed` 原样带进每组，没有「按组递增」这一步；③ 界面上既没有方向控件，也没有「整条链怎么设才不容易变差」的入口。
+
+**改法**：
+- `app/chain.py`：`_extend_spec()` 加 `extend_anchor`（白名单 `tail`/`head`/`auto`，未知回落 `tail`），拼装顺序改为 `路径[:帧数][:方向][:no-audio][:soft]`；新增 `_apply_seed()`——`vary` 开且组内没显式写 `seed` 时 `seed = base + i`，base 空/非数字/`-1`（引擎随机）都不动，组内显式 seed 一律尊重。
+- `plan_chain` 与 `start_chain` 各自读 `vary_seed` 并调 `_apply_seed`（两处必须一致，否则 dry-run 与实际跑出来的种子不同）；`plan_chain` 的 steps 增加 `seed` 输出，界面能直接核对。
+- `web/static/groups.html`：顶栏加「每组种子递增」勾选与「长口播链预设」按钮；每组续接行加「锚点方向」下拉（尾部／头部／引擎默认）；`docPay` / `applyDoc` / `exportOne` / `blockText` / `chainPayload` 全线带上 `exAnchor` 与 `vary_seed`；新增 `applyLongChain()`——一键把 i>0 的组设成「续接原片 + 尾部 + 39 帧」并打开种子递增，隔拍承接不自动做（那会改剪辑点，留给用户取消个别组的「接上一组」）。
+- `web/index.html`：两处 postMessage 接收端（「先算一遍」与实跑）把 `vary_seed` 透传给 `POST /api/groups/run`；`app/api/content.py` 原样转发，无需改。
+- 子页内容戳 `groups.html?v=20261218caps` → `20261228chain`。
+
+**验证**：
+- `pytest tests/unit` 639 项全绿；`ruff check app tests run_tela.py` → All checks passed。
+- 新增 `tests/unit/test_chain_extend_spec.py` 15 项（默认 tail / 无帧数也带方向 / head / auto / 未知回落 / 方向排在 no-audio+soft 之前 / 大小写与空格不敏感 / vary_seed 递推 / 关掉不变 / 组内 seed 优先 / `-1` 跳过 / junk base 容错）；`test_chain_carry.py` 三条旧断言按新口径改为带 `:tail`，另补一条 `auto` 保留裸路径。
+- 端到端（真调 `plan_chain`）：base seed 100 + 4 组 + `vary_seed=1` → steps 依次 `100 / 101 / 102 / 103`，第 2、3 组 `carry_in` 与 `extend_in` 均为 true；规格串 `:39:tail` / `:39:head` / `:39` 三种都对。
+- 页面实测（headless 驱动真实 DOM）：点「长口播链预设」后 4 组 → 后 3 组变为 `mode=extend`、`exAnchor=tail`、`exFrames=39`，`varySeed` 勾选，`chainPayload()` 返回 `vary_seed:true` 且每组带 `extend_anchor`；`blockText()` 的 guide 行输出 `--extend 上一组成片.mp4:39:tail`。
+- **未验证**：真机跑整链的量化效果。方向 + 递增种子能否改善 #23 的跨拍曝光/反差，仍需 A/B——等 peng 回答「他那边种子是固定还是递增」「是否每拍都挂 `:tail`」。
+
+**行为变更**：素材组整链的续接默认方向由「隐式取头部」改为「显式 `:tail`」，与 1.0.11 的 UI 续接口径对齐。要旧行为，把该组「锚点方向」选「引擎默认（视频＝头部）」。顶栏「每组种子递增」默认关（`vary_seed` 缺省 false），只有「长口播链预设」会打开它。
+
+**回滚**：`app/chain.py.bak-20261228a`、`web/static/groups.html.bak-20261228a`、`web/index.html.bak-20261228g`、`CHANGELOG.md.bak-20261228b`。
+
 ## 行为变更 + 修复（2026-12-28）· 续接锚点显式方向（1.0.11）
 
 **现象**：两件事要分开看。

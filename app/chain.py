@@ -98,20 +98,55 @@ def _group_mode(groups: list[typing.Any], i: int) -> str:
     return "extend" if str(group.get("mode") or "first").strip().lower() == "extend" else "first"
 
 
+_ANCHORS = ("tail", "head", "auto")
+
+
 def _extend_spec(group: dict[str, typing.Any], prev_out: str) -> str:
-    """把上一组成片拼成 `路径[:帧数][:no-audio][:soft]` 规格串。
+    """把上一组成片拼成 `路径[:帧数][:tail|:head][:no-audio][:soft]` 规格串。
 
     帧数留空就交给引擎按 5+17k / 39+51k 的边界自己对齐；任意帧数要 soft。
+
+    方向必须显式：引擎 `extend_uses_tail()` 对视频恒返回 false，裸 `路径:帧数`
+    取的是上一段的**头部**。旧版这里不拼方向，链跑续接一直锁错帧；现在默认
+    `tail`（接上一段结尾），要走引擎原语义才选 `auto`（什么都不拼）。
     """
     spec = prev_out
     frames = int(group.get("extend_frames") or 0)
     if frames > 0:
         spec += f":{frames}"
+    anchor = str(group.get("extend_anchor") or "tail").strip().lower()
+    if anchor not in _ANCHORS:
+        anchor = "tail"
+    if anchor != "auto":
+        spec += f":{anchor}"
     if group.get("extend_no_audio"):
         spec += ":no-audio"
     if group.get("extend_soft"):
         spec += ":soft"
     return spec
+
+
+def _apply_seed(req: dict[str, typing.Any], group: dict[str, typing.Any],
+                i: int, vary: bool) -> None:
+    """整链变种子：组内没显式写 seed 时按组号递推。
+
+    背景是跨工具踩过的坑（DigitalHuman Studio 2026-12-17「越跑越脏」）：接力链上
+    各段共用同一个 seed，会让同一噪声结构反复叠加，是劣化的三条根因之一。这里
+    默认关（保持旧行为），由页面的「每组种子递增」显式打开；组内自己写了 seed 的
+    一律尊重，不覆盖。
+    """
+    if not vary or "seed" in (group or {}):
+        return
+    base = req.get("seed")
+    if base in (None, ""):
+        return
+    try:
+        n = int(base)
+    except (TypeError, ValueError):
+        return
+    if n < 0:                     # -1 = 引擎随机，本来就不会重复
+        return
+    req["seed"] = n + i
 
 
 def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
@@ -122,6 +157,7 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     carry = str(payload.get("carry", "first"))
     if carry not in ("first", "none"):
         raise ValueError("carry 只接受 first / none")
+    vary_seed = bool(payload.get("vary_seed"))
     if carry == "first" and len(groups) >= 2 and (groups[0] or {}).get("first_frame"):
         raise ValueError("接力模式下第一组不能再带首帧")
     if len(groups) >= 2 and _group_mode(groups, 1) == "extend" and (groups[0] or {}).get("first_frame"):
@@ -132,6 +168,7 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     total_frames = int()
     for i, g in enumerate(groups):
         req = _merge_group(common, g or {})
+        _apply_seed(req, g or {}, i, vary_seed)
         carries = _carries(groups, i, carry)
         extends = _group_mode(groups, i) == "extend"
         if carries:
@@ -147,7 +184,7 @@ def plan_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
         steps.append({
             "index": i + 1,
             "prompt": eff["prompt"][:40],
-            "seconds": eff["seconds"], "frames": eff["frames"],
+            "seconds": eff["seconds"], "frames": eff["frames"], "seed": eff.get("seed"),
             "size": f"{eff['width']}x{eff['height']}",
             "carry_in": carries,
             "extend_in": extends,
@@ -171,6 +208,7 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     common = payload.get("common") or payload.get("base") or {}
     groups = payload["groups"]
     carry = str(payload.get("carry", "first"))
+    vary_seed = bool(payload.get("vary_seed"))
 
     def work() -> None:
         prev_frame = ""
@@ -181,6 +219,7 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                     _log(i + 1, "cancelled")
                     break
                 req = _merge_group(common, g or {})
+                _apply_seed(req, g or {}, i, vary_seed)
                 mode = _group_mode(groups, i)
                 if mode == "extend":
                     if not prev_out or not pathlib.Path(prev_out).exists():
