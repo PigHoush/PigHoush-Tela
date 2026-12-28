@@ -665,8 +665,16 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
     # Audio 槽位越界 / 拍数过密）。语言标签的「内容」（[Chinese] 之类）仍不校验——
     # 壳里有 <d> 就算过，壳里写什么语言程序判不准；单镜提示词同样按一拍全查。
     if mode == "video":
-        audio_slots = 1 if (audio_mode in ("forced", "custom_file")
-                            and str(req.get("audio_file") or "").strip()) else 0
+        # 参考音频槽（`--ref xx.mp3` → `<Audio 1..N>`）也是真的音频槽，旧版只数
+        # forced/custom_file 那一条，挂了音色参考的用户每拍都会被误报
+        # W_AUDIO_REF_MISSING（2026-12-28 真机：8 拍全报，实际命令里 1 条音频参考在）。
+        audio_refs = [x for x in (req.get("ref_images") or [])
+                      if str(x).strip().lower().endswith(
+                          (".wav", ".mp3", ".m4a", ".flac", ".ogg", ".aac", ".opus"))]
+        audio_slots = len(audio_refs)
+        if (audio_mode in ("forced", "custom_file")
+                and str(req.get("audio_file") or "").strip()):
+            audio_slots = max(audio_slots, 1)
         for one in promptcheck.check(prompt, frames=frames, audio_slots=audio_slots):
             diags.append(Diagnosis(one["level"], one["code"], one["message"], params=one["params"]))
 

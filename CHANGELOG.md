@@ -14,6 +14,27 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 修复（2026-12-28）· 素材组的续接一次都没进引擎命令；音色参考被判成没有音频槽（1.0.14）
+
+**现象**：用 8 拍真素材跑长口播链（每组手挂 `mode=extend` / `extend_anchor=tail` / `extend_frames=39`），dry-run 报告 8 组里 7 组 `extend_in=true`，界面上一切正常；但真机跑出来的第 2 拍首帧和第 1 拍末帧根本不是同一画面——人物与相机构图整体推近了一档，`tail 39 帧` 与上一段末 39 帧的 PSNR 只有 y=20.7 dB（同一段像素应当 ≥36 dB）。另有一条：挂了 `<Audio 1>` 音色参考的 8 拍提示词，每拍都报 `W_AUDIO_REF_MISSING`，实际命令里 `--ref .../voice.mp3` 明明在。
+
+**根因**：
+1. `app/chain.py` 的 `start_chain` 把拼好的规格串放进 `req["extends"]`，而翻译层 `app/jobkit/uiadapter.py` 的 `to_request()` 有一行 `req["extends"] = _extend_specs(payload)`，`_extend_specs()` 只遍历 `payload["extend_items"]`——素材组从来没写过这个键，于是每拍的 `extends` 都被覆盖成 `[]`。`extend_in` 只是 `plan_chain` 的显示标记，不参与翻译，所以 dry-run 看起来是通的。1.0.11 修的方向锚点只走「主页续接面板」那条 `extend_items` 通路，素材组这条自 1.0.12 起一直是死的。
+2. `app/jobkit/plan.py` 的提示词体检把音频槽算成 `audio_slots = 1 if (audio_mode in ("forced","custom_file") and audio_file)`，只认独立音轨，完全不计参考音色槽（`--ref *.mp3` → `<Audio N>` 那一路），于是所有带音色参考的多参提示词都被误报。
+
+**改法**：
+- `app/chain.py`：新增 `_extend_item(group, prev_out)` 产出 `{path, frames, anchor, noAudio, soft}` 的 dict（锚点非法回落 `tail`），`start_chain` 在 extend 分支同时写 `req["extend_items"]`（给翻译层）与 `req["extends"]`（留给日志与 dry-run 显示）。`_extend_spec()` 保留，字符串口径不变。
+- `app/jobkit/plan.py`：音频槽先数 `req["ref_images"]` 里以音频扩展名结尾的条数，再与 forced/custom_file 的 1 取 max。
+- 新增 `tests/unit/test_chain_extend_items.py` 6 项，其中一项是回归钉子：只写 `extends` 不写 `extend_items` 时翻译层会清空。
+
+**验证**：
+- `pytest tests/unit -q` 全绿（旧 661 项 + 新 6 项）。
+- 真机 8 拍 fixed 档重跑，引擎命令里出现 `--extend .../vid_1228_193541_174....mp4:39:tail`；接缝 PSNR 由修前 y=20.7 dB（avg 22.5）升到 y=36.9 dB（avg 38.5），第 1 拍末帧与第 2 拍首帧肉眼为同一姿态同一机身。
+- dry-run 8 组警告清零（`W_AUDIO_REF_MISSING` 不再出现）。
+- 未验证：`--extend` 在视频/图片混编组、以及 `anchor=head` / `soft` 在真机上的表现。
+
+**回滚**：`app/chain.py.bak-20261228i`、`app/jobkit/plan.py.bak-20261228i`。
+
 ## 功能 + 修复（2026-12-28）· 整链种子三档：固定 / 递增 / 随机（1.0.13）
 
 **现象**：1.0.12 给链加了「每组种子递增」，但只有开/关两态，字段名是 `vary_seed` 布尔；主页面连跑用的却是另一套词——`app/runner.py` 的 `batch_spec()` / `seed_for()` 早就是三档枚举（`fixed` / `increment` / `random`）。用户要把「同种子 vs 随机种子」当两档做对照实验（判断 seed 到底参不参与跨拍劣化），发现链上根本没有随机这一档；同一件事两种写法，也意味着以后两边会各自漂移。

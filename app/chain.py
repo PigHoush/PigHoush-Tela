@@ -126,6 +126,27 @@ def _extend_spec(group: dict[str, typing.Any], prev_out: str) -> str:
     return spec
 
 
+def _extend_item(group: dict[str, typing.Any], prev_out: str) -> dict[str, typing.Any]:
+    """续接参数按 `uiadapter._extend_specs` 认的 `extend_items` 口径给出。
+
+    这里是 1.0.14 的修复点：旧版把拼好的规格串放进 `req["extends"]`，而翻译层
+    `uiadapter.to_request()` 会用 `_extend_specs(payload)` 重新赋值 `extends`，
+    它只读 `payload["extend_items"]` —— 于是 `extends` 每拍都被覆盖成空，
+    素材组的「续接」一次都没进过引擎命令（2026-12-28 真机实测命令里无 `--extend`，
+    第 2 拍首帧与第 1 拍末帧 PSNR y 仅 20.7 dB，等于各拍独立生成）。
+    """
+    anchor = str(group.get("extend_anchor") or "tail").strip().lower()
+    if anchor not in _ANCHORS:
+        anchor = "tail"
+    return {
+        "path": prev_out,
+        "frames": int(group.get("extend_frames") or 0),
+        "anchor": anchor,
+        "noAudio": bool(group.get("extend_no_audio")),
+        "soft": bool(group.get("extend_soft")),
+    }
+
+
 _SEED_MODES = ("fixed", "increment", "random")
 
 
@@ -246,6 +267,7 @@ def start_chain(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
                     if not prev_out or not pathlib.Path(prev_out).exists():
                         raise RuntimeError(f"第 {i + 1} 组要续接，但上一组没有可用成片")
                     # 续接锁的是上一段整段画面与音轨，不再走抽帧那条路
+                    req["extend_items"] = [_extend_item(g or {}, prev_out)]
                     req["extends"] = [_extend_spec(g or {}, prev_out)]
                     req["first_frame"] = ""
                     req["last_frame"] = ""
