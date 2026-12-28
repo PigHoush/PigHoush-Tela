@@ -14,6 +14,23 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 验证（2026-12-28）· 超分 engine 档 spill 崩溃 A/B 实证：官方 0.6.1 复现，#579 修复版通过
+
+**现象**：超分走 engine 档（`relayvsr`）对视频做 canvas 重绘时，引擎在 `upscaler deloaded base generator (release_vram): upscaler_deload_base_mib=22728 free_vram_mib=31371` 之后紧接着一行就报 `tela: checked_rgb_bytes: dimensions must be positive` 退出，没有产物、也没留可读的错误码。现场是 12-26 23:50 那次（`logs\v061_relayvsr.log`，608x352 / 22 帧 / denoise 1.00 / mask=yes）。用户口径：「超分一选引擎档就崩」。
+
+**根因**：在引擎侧，不是 Tela 传参。`app\upscale.py` 下发的 `prompt` / `seconds` / `mp` / `steps` / `size` / `upscaler` / `upscale_scale` / `canvas` / `denoise` 全是引擎支持的参数。`native/src/engine/engine.cpp:664-667` 先把 `stage1_spill_sink->ranges()` 用 `std::move` 搬进 `xfer.spilled_ranges`，下一行才读 `stage1_spill_sink->frame_count()`；而 `native/src/engine/media.h:173` 的 `frame_count()` 就是 `return static_cast<int>(ranges_.size())`，被 move 走之后恒为 0，这个 0 一路传到 `engine.cpp:212` 的 `os::checked_rgb_bytes(frame_count, height, width)` 抛错。触发条件与 CLI / serve 无关：`engine.cpp:626-636` 只看三个能力位（配了超分器、pipeline 支持 streaming sink、超分器支持 streaming source），满足就建 `SpillFrameSink`。本机容易命中还有一层概率因素：host RAM 分层判得保守，127.9 GB 物理 / 119.7 GB 可用的机器上仍打 `[tela:perf] event=weight_spill reason=tight_host_ram impact=nvme_stream`，把 stage1 帧真落到 NVMe。
+
+**改法**：本段**零代码改动**，只把「修好了没有」实证钉死；修复本体是上游 PR #579（`engine.cpp:666-667` 先取 `frame_count()` 再 move）。
+
+**验证**：本机 4080S，同一条 `render` 命令只换 exe。命令骨架为 `tela render --checkpoint minimax_h3_ref2va_pruned_int8_convrot --text-encoder qwen3vl_32b_minimax_h3_int8_convrot --quant dit=int8 --quant vae-video-dec=int8 --vram-budget 28gb --steps 8 --cfg 1.0 --size 608x352 --frames 22 --canvas <608x352 / 73 帧素材> --denoise 0.15 --upscaler relayvsr_x2_lightx2v_int8_convrot.safetensors:x2 --spark on --prompt @<提示词文件>`。
+
+- 官方 `engine\tela.exe`（0.6.1，12-25 20:44）：exit=1，日志停在 `checked_rgb_bytes: dimensions must be positive`，无产物，墙钟 31.7 s。
+- 修复版 `H:\DevTools\tela-build\build577\tela.exe`（#579 编译产物）：exit=0，出片 `1216x704 / 22 帧 / h264 / 0.92 s`（608x352 的 2x，超分确实生效），墙钟 63.1 s；日志出现 `[tela:perf:warn] upscaler_stage_spilled(x1: StageTransfer frames spilled to disk to stay under host RAM cap)`，证明本次真走进 spill 分支、不是绕开了它。这一行也是 A/B 是否有效的判据：官方那侧缺这行，因为它在告警之前就崩了。
+
+**未验证**：只在 4080S / int8 / relayvsr x2 / 22 帧单点实测，未覆盖 SeedVR2 权重（本机没有）、x4 长片、多卡与 sm_120。
+
+**回滚**：本段只动本文档；`engine\tela.exe` 与 `tela.dll` 保持 0.6.1 未被替换（A/B 用独立 `build577` 目录跑），本地没有回滚动作。若要停在上游修复版，覆盖 `engine\` 之前先备份原 exe 与 dll。
+
 ## 发布（2026-12-28）· 补齐 v1.0.8 / v1.0.9 / v1.0.10 的 tag 与 Release + 桌宠补丁包独立仓 + 技能日志同步
 
 **背景**：1.0.8 / 1.0.9 / 1.0.10 三段代码早已提交并推上 main，但只 commit 没打 tag——远端 tag 列表停在 `v1.0.7`，发布页最新也停在 `v1.0.7`，于是「发布页显示新版本、能下的还是旧包」这个老毛病（`v1.0.3` / `v1.0.4` / `v1.0.6` 都这么漏过）在 1.0.8–1.0.10 上重演了一次。同时桌宠补丁包只有工程目录这一份，没有异地副本；技能侧 `app-log.md` 也还没进 `PigHoush-Skills`。
