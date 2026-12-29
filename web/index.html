@@ -2801,8 +2801,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.16" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.16" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.18" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.18" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3411,7 +3411,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.16</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.18</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -7369,9 +7369,9 @@ const I18N = {
     'mref.img': '参考图',
     'mref.vid': '参考视频',
     'mref.aud': '参考音频',
-    'mref.hint.img': '点选或拖入，按槽位编号 <Picture 1..9>',
-    'mref.hint.vid': '按 1→3 依次作为参考，编号 <Video 1..N>',
-    'mref.hint.aud': '按 1→3 依次编号 <Audio 1..N>；音轨模式固定 generate',
+    'mref.hint.img': '点选或拖入，按槽位编号 &lt;Picture 1..9&gt;',
+    'mref.hint.vid': '按 1→3 依次作为参考，编号 &lt;Video 1..N&gt;',
+    'mref.hint.aud': '按 1→3 依次编号 &lt;Audio 1..N&gt;；音轨模式固定 generate',
     'mref.hint.swap': 'Picture 1 是角色图，这里从 Picture 2 起',
     'img.desc_lbl': '画面描述 / 提示词（可用 <Picture 1..9> 指代上面各格）',
     'ph.img_prompt': '中近景人像、光学质感或商业海报描述；中英文均可，可用 <Picture 1..9>…（输入 @ 插入）',
@@ -8602,9 +8602,9 @@ const I18N = {
     'mref.img': 'Reference images',
     'mref.vid': 'Reference videos',
     'mref.aud': 'Reference audio',
-    'mref.hint.img': 'Click or drop; slots are numbered <Picture 1..9>',
-    'mref.hint.vid': 'Used as references in the order 1→3, numbered <Video 1..N>',
-    'mref.hint.aud': 'Numbered 1→3 as <Audio 1..N>; audio-track mode always uses generate',
+    'mref.hint.img': 'Click or drop; slots are numbered &lt;Picture 1..9&gt;',
+    'mref.hint.vid': 'Used as references in the order 1→3, numbered &lt;Video 1..N&gt;',
+    'mref.hint.aud': 'Numbered 1→3 as &lt;Audio 1..N&gt;; audio-track mode always uses generate',
     'mref.hint.swap': 'Picture 1 is the character image; this grid starts at Picture 2',
     'img.desc_lbl': 'Image description / prompt (use <Picture 1..9> to refer to the slots above)',
     'ph.img_prompt': 'Describe a medium portrait, a glassy studio look or a commercial poster; Chinese or English, and <Picture 1..9> … (@ inserts)',
@@ -13410,13 +13410,57 @@ function multiItemAt(kind, slot) {
   return state.video.multiItems.find(x => multiKindOf(x) === kind && (x.slot | 0) === slot);
 }
 
-function normalizeMultiItems() {
-  // 按 kind 分组、按槽位排序后重新紧凑编号，保证槽位号 == 提示词里的 <Picture n>/<Video n>/<Audio n>
+function multiSorted() {
+  // 只按 kind 分组、按槽位升序归档，不改槽位号：删掉某一格后其余格原地不动，空出的槽位保持空
   const out = [];
   ['image', 'video', 'audio'].forEach(kind => {
-    multiBucket(kind).forEach((x, i) => { x.slot = i; out.push(x); });
+    multiBucket(kind).forEach(x => out.push(x));
   });
-  state.video.multiItems = out;
+  return out;
+}
+
+function normalizeMultiItems() {
+  // 排序即可，不再紧凑重编号——否则删掉中间一格，后面的会整体往前补位
+  state.video.multiItems = multiSorted();
+}
+
+/* 槽位可以留空，但引擎只认「发出去的第几张」：空位跳过之后，框上的号与引擎的号会错开。
+   这里按「框位号 → 实际发送序号」建映射，把提示词里的 <Picture n> / <Video n> / <Audio n>
+   在发出去的那一份里改写好；满格时映射是恒等，等于没改。输入框里的原文不动。 */
+function refSlotMap() {
+  const map = { Picture: {}, Video: {}, Audio: {} };
+  const named = { image: 'Picture', video: 'Video', audio: 'Audio' };
+  ['image', 'video', 'audio'].forEach(kind => {
+    multiBucket(kind).forEach((x, i) => { map[named[kind]][(x.slot | 0) + 1] = i + 1; });
+  });
+  return map;
+}
+
+function remapRefTokens(prompt) {
+  let out = String(prompt || '');
+  if (!out) return out;
+  const map = refSlotMap();
+  ['Picture', 'Video', 'Audio'].forEach(name => {
+    const table = map[name];
+    const re = new RegExp('<' + name + '\\s*(\\d+)>', 'g');
+    out = out.replace(re, (whole, digit) => {
+      const to = table[Number(digit)];
+      return to ? '<' + name + ' ' + to + '>' : whole;
+    });
+  });
+  return out;
+}
+
+// 槽位之间拖动：同类型两格互换位置；拖到空格就是搬过去
+function swapMultiSlots(kind, from, to) {
+  if (from === to) return;
+  const a = multiItemAt(kind, from), b = multiItemAt(kind, to);
+  if (!a) return;
+  if (b) b.slot = from;
+  a.slot = to;
+  normalizeMultiItems();
+  renderVidMultiList();
+  updateCli();
 }
 
 function nextFreeSlot(kind) {
@@ -13489,10 +13533,32 @@ function bindMultiDnD() {
     box.querySelectorAll('.mref-tile').forEach(tile => {
       const kind = tile.dataset.kind;
       const slot = Number(tile.dataset.slot);
+      const it = multiItemAt(kind, slot);
+      /* 已占槽位可以整格拖动，拖到别的槽位即互换/搬家 */
+      if (it) {
+        tile.draggable = true;
+        tile.addEventListener('dragstart', e => {
+          window.__mrefDrag = { kind: kind, slot: slot };
+          try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'mref:' + kind + ':' + slot); } catch (err) {}
+          tile.classList.add('drag');
+        });
+        tile.addEventListener('dragend', () => {
+          window.__mrefDrag = null;
+          tile.classList.remove('drag');
+        });
+      }
       tile.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); tile.classList.add('drag'); });
       tile.addEventListener('dragleave', () => tile.classList.remove('drag'));
       tile.addEventListener('drop', async e => {
         e.preventDefault(); e.stopPropagation(); tile.classList.remove('drag');
+        /* ① 槽位互拖：直接换位，不走上传 */
+        const moved = window.__mrefDrag;
+        window.__mrefDrag = null;
+        if (moved && moved.kind === kind) {
+          if (moved.slot !== slot) swapMultiSlots(kind, moved.slot, slot);
+          return;
+        }
+        /* ② 外部文件拖入：落到哪一格就替换哪一格 */
         const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
         if (!f) return;
         try {
@@ -13504,17 +13570,28 @@ function bindMultiDnD() {
   });
 }
 
+function mrefHoleNote(kind, list) {
+  // 槽位不再紧凑重编号，删格会留下空位；空位不参与发送，编号按实际顺序来，这里明示出来
+  if (!list.length) return '';
+  const max = Math.max.apply(null, list.map(x => x.slot | 0));
+  const holes = max + 1 - list.length;
+  if (holes <= 0) return '';
+  return uiLang === 'en'
+    ? ' · ' + holes + ' empty slot(s) skipped; ref numbers rewritten to send order'
+    : ' · 空 ' + holes + ' 格不发送，编号按实际发送顺序自动改写';
+}
+
 function renderVidMultiList() {
   const imgs = multiBucket('image'), vids = multiBucket('video'), auds = multiBucket('audio');
   const grid = Array.from({ length: 9 }, (_, i) => mrefTileHTML('image', i)).join('');
   const vrow = Array.from({ length: 3 }, (_, i) => mrefTileHTML('video', i)).join('');
   const arow = Array.from({ length: 3 }, (_, i) => mrefTileHTML('audio', i)).join('');
   const html = `
-    <div class="mref-head"><span>${T('mref.img', '参考图')} <b>${imgs.length}</b> / 9</span><span class="mref-hint">${T('mref.hint.img', '点选或拖入')}</span></div>
+    <div class="mref-head"><span>${T('mref.img', '参考图')} <b>${imgs.length}</b> / 9</span><span class="mref-hint">${T('mref.hint.img', '点选或拖入')}${mrefHoleNote('image', imgs)}</span></div>
     <div class="mref-grid">${grid}</div>
-    <div class="mref-head"><span>${T('mref.vid', '参考视频')} <b>${vids.length}</b> / 3</span><span class="mref-hint">${T('mref.hint.vid', '按 1→3')}</span></div>
+    <div class="mref-head"><span>${T('mref.vid', '参考视频')} <b>${vids.length}</b> / 3</span><span class="mref-hint">${T('mref.hint.vid', '按 1→3')}${mrefHoleNote('video', vids)}</span></div>
     <div class="mref-row">${vrow}</div>
-    <div class="mref-head"><span>${T('mref.aud', '参考音频')} <b>${auds.length}</b> / 3</span><span class="mref-hint">${T('mref.hint.aud', '按 1→3')}</span></div>
+    <div class="mref-head"><span>${T('mref.aud', '参考音频')} <b>${auds.length}</b> / 3</span><span class="mref-hint">${T('mref.hint.aud', '按 1→3')}${mrefHoleNote('audio', auds)}</span></div>
     <div class="mref-row">${arow}</div>`;
   ['pVidMultiSlots'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
   bindMultiDnD();
@@ -13700,9 +13777,11 @@ function collectVideoRefs() {
   const bag = { imgs: [], others: [], frameRole: '' };
   const sub = state.video.submode;
   if (sub === 'multiref') {
-    bag.imgs = state.video.multiItems.filter(x => x.media_type === 'image').map(x => x.path);
+    /* 槽位可以留空，发送一律按槽位升序取（空位跳过），编号由发送顺序决定 */
+    const sorted = multiSorted();
+    bag.imgs = sorted.filter(x => x.media_type === 'image').map(x => x.path);
     let vk = 0, ak = 0;
-    for (const x of state.video.multiItems) {
+    for (const x of sorted) {
       if (x.media_type === 'video') bag.others.push(`<Video ${++vk}>`);
       else if (x.media_type === 'audio') bag.others.push(`<Audio ${++ak}>`);
     }
@@ -14332,7 +14411,7 @@ function batchOf(prefix, enabled = true) {
 /* 音频怎么落地：外部音轨输入框走 --audio（驱动整段音轨）；参考音频槽随 --ref 下发，
    按槽位顺序成为 <Audio 1..3>，此时音轨模式固定 generate。两者只取其一。 */
 function vidMultiAudioPaths(){
-  return (state.video.multiItems || []).filter(x => x.media_type === 'audio' && x.path).map(x => x.path);
+  return (multiSorted()).filter(x => x.media_type === 'audio' && x.path).map(x => x.path);
 }
 function vidAudioFile(){
   return state.video.audioPath || '';
@@ -14435,13 +14514,13 @@ function videoPayload() {
     pix_fmt: el('vidPixFmtSel').value,
     video_codec: el('vidVideoCodecSel').value,
     video_preset: el('vidVideoPresetSel').value,
-    prompt: state.video.prompt,
+    prompt: remapRefTokens(state.video.prompt),
     prompt_neg: el('vidNegInp')?.value || '',
     keep_raw_prompt: el('vidKeepRawInp').checked,
     video_submode: state.video.submode,
     ref_image: state.video.singlePath,
     /* 参考槽全部随 --ref 下发（图 → 视频 → 音频），音频按槽位顺序成为 <Audio 1..3> */
-    ref_items: (state.video.multiItems || []).map(astRefPath),
+    ref_items: multiSorted().map(astRefPath),
     refmods: refmodSpecs('video'),
     first_frame: state.video.firstPath,
     last_frame: state.video.lastPath,
@@ -18327,11 +18406,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.16"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.16" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.18"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.18" defer></script>
 
 <!-- ============================================================
-     上次会话记忆（v1.0.17 新增）
+     上次会话记忆（v1.0.18 新增）
      目的：关掉窗口后，参数 / 提示词 / 参考图与参考音仍按上次继续，
      不用每次从头调。数据只存在本机浏览器 localStorage，不写工程
      数据文件，不碰 history.json / presets.json。

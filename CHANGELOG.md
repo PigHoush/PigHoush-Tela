@@ -14,6 +14,51 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 增强（2026-12-29）· 多参编号：框位号与发送号解耦，空位不发送、编号按实际发送顺序自动改写（1.0.18）
+
+**现象**（用户原话：「引擎按发送顺序编号，就是现在按照这个框里面的 1~9 这个编号，没问题对吧。我让他在里面互换，就是因为下一主的提示词……图片一是场景，图片二是角色 A，图片三是角色 B，下一个剧本里面角色 A 不见了。然后角色 b 还是占用着图片 3，那我直接在图片 2 把它删掉就好了。什么都不会改变，它其实就是发送图片 2，就是一个空格进去」）：1.0.17 起删格不再自动补位（用户明确要求保留框位），但引擎按「实际收到的参考项顺序」编号。满格时框号与引擎号恒等，一旦中间留空，框上写 3 的那张到了引擎叫 `<Picture 2>`，提示词与画面对不上。
+
+**根因**：编号在两处按不同口径生成——面板按框位（`multiSorted()` 保序、不重编号），发送链按 `multiSorted().filter(...)` 的实际顺序压缩；`web/index.html` 的 `videoPayload()` 直接把 `state.video.prompt` 原文送出去，中间没有任何映射。
+
+**改法**：`web/index.html` 新增 `refSlotMap()`（按 kind 建 `{框号 → 发送序号}`）与 `remapRefTokens(prompt)`（按 `<Picture|Video|Audio n>` 正则替换，满格恒等），`videoPayload()` 的 `prompt` 字段改为走 `remapRefTokens(state.video.prompt)`。只改写「发出去的那一份」：`collectVideoParams()` 的 `s.params.prompt` 与 `planWindows()` 保持原文，避免改写后的编号被烘进参数档与拆窗规划。多参面板提示语改为「空 N 格不发送，编号按实际发送顺序自动改写」（英文 `ref numbers rewritten to send order`）。
+
+**验证**：内建浏览器 `bib` 造 3 张 64×64 测试图按外部拖入落槽 1/2/3 → 删槽 2 → 提示词填 `<Picture 1> 巷口远景，<Picture 2> 角色A，<Picture 3> 角色B，镜头缓慢推近` → 后端落盘 `outputs/cache/preview.prompt.txt` 实读为 `<Picture 1> 巷口远景，<Picture 2> 角色A，<Picture 2> 角色B，镜头缓慢推近`：`<Picture 3>` 被改写为 2、`<Picture 1>` 不变、输入框原文保持未改写。`pytest tests/unit/test_version.py` 7 项过；`/healthz` 与顶栏均 1.0.18。三张测试上传图（`input\1229_2038*_remap*.png`）已删。
+
+**已知局限（未做）**：留空后若提示词里仍留着指向空格（例如被删掉的 `<Picture 2>`）的引用，该编号原样保留，会与前移后的编号撞号（本例两者都是 `<Picture 2>`）。当前靠使用者同时删掉那一句引用；如需兜底，可在面板对「引用空格」的 token 出提示或阻断。
+
+**与导演台行为的对照（2026-12-29 复核）**：`ComfyUI_MiniMaxH3_Director` 的链路是 `plan.refs_to_kwargs()` 按槽号写键（`reference_image_{index}`）→ `executor_core` 转成 `ref_image_{index}` → 官方 `nodes_minimax_h3.py:218` 遍历 `ref_images.values()` 时 `if img is None: continue` → `comfy/text_encoders/minimax.py:153-160` 用计数器给实际连上的图编号 `<Picture 1..N>`；前端删格只做 `refs.filter()`（`minimax_timeline.js:11956/12031`），不重排 `index`。即导演台同样「空格不占号」，只是它不改写提示词：删掉图 2 后图 3 会以 `<Picture 2>` 的标签送进去，词里留着的 `<Picture 3>` 成了空标签，图仍在上下文里，所以成片看着「对得上」。本版把这种隐式错位改成显式正确编号，图像内容与导演台完全一致。
+
+**回滚**：`web/index.html.bak_1016` 是 1.0.17 三处修复前的备份；1.0.18 未另存副本，回退时把 `web/index.html` 由 `.bak_1016` 还原即可（会一并回到 1.0.17 面板行为），版本号三处同步回改。
+## 修复（2026-12-29）· 多参面板三处：参考视频上方大空白、参考图不能整格拖动、删一格后自动补位（1.0.17）
+
+**现象**（用户原话：「相关素材参考视频上面为什么多出这么大个空处？以及参考图不能自由拖拽替换，以及删其中一个参考图，后面的自动往前补上，这个不对」）：
+- 多参面板「参考视频」标题行被撑到 161px（正常 24px），中间整块空白，提示语只显示到「编号」就断掉。
+- 槽位里已有的图拖不动，只能整格替换成新上传的文件；想把第 1 张挪到第 3 格没有入口。
+- 删掉中间某一格后，后面的图整体前移，位置记忆丢失。
+
+**根因**：
+- `renderVidMultiList()` 用模板字符串拼 `innerHTML`，文案 `'编号 <Video 1..N>'` / `'<Audio 1..N>'` / `'<Picture 1..9>'` 未经转义，浏览器把 `<Video …>` 当真正的 `<video>` 元素解析——元素默认 300×150 衬底，撑出 156px 空白；`<Picture …>` 则被当未知标签吞掉文字。`applyLang` 对 `data-i18n` 走 `textContent`（安全），只有 `data-i18n-html` 走 `innerHTML`，所以只有模板注入这几条会中招。
+- `bindMultiDnD()` 只绑了外部文件 drop（落到哪格替换哪格），没有任何「已有图在槽位之间移动」的能力。
+- `normalizeMultiItems()` 每次 `forEach((x,i)=>{x.slot=i})` 紧凑重编号，删一格就把后面的重排——这是刻意的旧设计（保证槽位号 == 提示词里的 `<Picture n>`），但和「保住位置」的用法冲突。
+
+**改法**：
+- 三条提示语里 `<…>` 全部改 `&lt;` / `&gt;`（中英各一份），文案照旧。
+- `normalizeMultiItems()` 改成只按 kind 分组、按 slot 升序排序，**不动 slot**；新增 `multiSorted()` 给发送链路取序。
+- 新增 `swapMultiSlots(kind, from, to)`（同类型两格互换，目标为空即搬家）；`bindMultiDnD` 给已占槽位加 `draggable` 与 `dragstart/dragend`，drop 时先看 `window.__mrefDrag`，同 kind 走互换，否则仍按外部文件替换处理。
+- 新增 `mrefHoleNote()`：头部提示「· 空 N 格不发送，按实际顺序编号」。
+- 发送链路三处改用 `multiSorted()`：`collectVideoRefs()` 的 `bag.imgs` 与 `<Video n>`/`<Audio n>` 计数、音频路径收集（约 14387）、`ref_items`。
+- 版本 1.0.17：`app/settings.py`、`pyproject.toml`、`web/index.html` 五处 `?v=` 与 `appVerTag`。
+
+**验证**：
+- 内建浏览器实测（`http://127.0.0.1:17861/`，H3生视频 → 多参）：三个 `.mref-head` 高 **24 / 24 / 21px**（改前 161px），面板内 `video/audio/picture` 元素 **0 个**，提示语完整显示。
+- 用 canvas 造 3 张 64×64 PNG 模拟外部拖入，落槽 0/1/2 成功（`参考图 3 / 9`）；删槽 1 后剩 `0:IMG 1:- 2:IMG`，**未前移**，头部出现「空 1 格不发送，按实际顺序编号」。
+- 槽 0 ↔ 槽 2 派发 `dragstart`→`drop`：两张缩略图对调成功（`416_mtest0.png` ↔ `419_mtest2.png`）。
+- 测试图与面板临时项已清空，`input\1229_*mtest*.png` 三张已删除。
+- `pytest tests/unit/test_version.py` 7 项通过；`stop-tela.ps1` + `start-tela.ps1 -NoOpen` 重启后 `/healthz` 报 `1.0.17`，重载页面版本标签一致。
+- 未验证：真实多图 + 长提示词的一次完整发送（需占卡，本次未跑）。
+
+**回滚**：`web\index.html.bak_1016`（改前三处修复的原始文件，1,020,355 B）；版本号回退改 `app/settings.py`、`pyproject.toml`、`web/index.html` 五处。
+
 ## 新增（2026-12-28）· 长链走 latent 中转：段产物存 .safetensors，链尾一次 decode 成片（1.0.16）
 
 **现象**：17 拍逐句续接（`--extend 上一段.mp4:39:tail`）跑完，首尾对比肉眼可见——肤色转蜡黄偏橙、白衬衫起彩虹彩斑、木吸音板变油画状火焰纹、反差拉高且暗部丢失。硬指标：16 道接缝 y-PSNR 从 37.58 单调滑到 35.07（10→11 最低），每拍首帧 YAVG 71.1→60.6（-10.5 灰阶，约 1/6 档光），色度 V 从 130.79 涨到 134.12。链越长越差，不是某一拍的偶发。
