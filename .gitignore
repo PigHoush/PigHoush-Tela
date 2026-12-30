@@ -41,6 +41,7 @@ tests/smoke/.fixture/
 .pytest_cache/
 
 *.bak-*
+*.bak_*
 
 # 整理待删（确认后再手动清）
 _待删除/

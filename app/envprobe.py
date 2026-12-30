@@ -135,6 +135,127 @@ def _drives() -> list[dict[str, typing.Any]]:
     return out
 
 
+def _is_dir(p: pathlib.Path) -> bool:
+    """is_dir 自己也会炸：坏扇区/坏链目录抛 WinError 1392，别让一趟扫描因此断掉。"""
+    try:
+        return p.is_dir()
+    except Exception:
+        return False
+
+
+def _walk_limited(top: pathlib.Path, max_depth: int):
+    """受限深度遍历：单个坏目录只当没看见，不整趟停。"""
+    skip = {"windows", "$recycle.bin", "system volume information", "appdata", "node_modules",
+            "programdata", "program files", "program files (x86)"}
+    stack = [(top, 0)]
+    while stack:
+        cur, depth = stack.pop()
+        try:
+            entries = list(cur.iterdir())
+        except Exception:
+            continue
+        dirnames: list[str] = []
+        for e in entries:
+            try:
+                if _is_dir(e) and e.name.lower() not in skip and not e.name.startswith("."):
+                    dirnames.append(e.name)
+            except Exception:
+                continue
+        yield str(cur), dirnames
+        if depth + 1 < max_depth:
+            for name in dirnames:
+                stack.append((cur / name, depth + 1))
+
+
+def _slots_in(here: pathlib.Path) -> dict[str, typing.Any]:
+    """这个目录下各槽位的权重件数与体积；没有权重就返回空。"""
+    slots: dict[str, typing.Any] = {}
+    for sub, label in MODEL_SUBDIRS.items():
+        slot_dir = here / sub
+        if not _is_dir(slot_dir):
+            continue
+        count = 0
+        total = 0
+        try:
+            for f in slot_dir.iterdir():
+                try:
+                    if f.is_file() and f.suffix.lower() in WEIGHT_EXT:
+                        count += 1
+                        total += f.stat().st_size
+                except Exception:
+                    continue
+        except Exception:
+            continue
+        if count:
+            slots[sub] = {"label": label, "count": count, "gb": round(total / GB, 2)}
+    return slots
+
+
+def _row(here: pathlib.Path, registered_key: str) -> dict[str, typing.Any] | None:
+    slots = _slots_in(here)
+    if not slots:
+        return None
+    key = str(here).replace("\\", "/").rstrip("/").lower()
+    return {
+        "path": str(here).replace("\\", "/"),
+        "dir_name": here.name,
+        "drive": (here.drive or here.parts[0] or "").rstrip("\\/").upper(),
+        "registered": key == registered_key,
+        "slots": slots,
+        "count": sum(v["count"] for v in slots.values()),
+        "gb": round(sum(v["gb"] for v in slots.values()), 2),
+    }
+
+
+def scan_drive(letter: str, models_dir: str = "", max_depth: int = 4) -> dict[str, typing.Any]:
+    """只扫一块盘：盘根下浅层找带权重的目录，返回候选根与槽位明细。"""
+    letter = str(letter or "").strip().rstrip(":\\/").upper()[:1]
+    if not letter or letter not in string.ascii_uppercase:
+        return {"ok": False, "error": "盘符不合法"}
+    drive = pathlib.Path(f"{letter}:\\")
+    if not _is_dir(drive):
+        return {"ok": False, "error": f"{letter}: 盘不存在"}
+    registered = str(models_dir or "").replace("\\", "/").rstrip("/").lower()
+    found: list[dict[str, typing.Any]] = []
+    visited = 0
+    for dirpath, dirnames in _walk_limited(drive, max_depth):
+        visited += 1
+        if visited > 20000:
+            break
+        row = _row(pathlib.Path(dirpath), registered)
+        if not row:
+            continue
+        found.append(row)
+        dirnames.clear()
+    found.sort(key=lambda r: (-r["count"], r["path"].lower()))
+    return {"ok": True, "drive": f"{letter}:", "roots": found[:60], "count": len(found),
+            "total_gb": round(sum(r["gb"] for r in found), 2), "visited": visited}
+
+
+def scan_all(models_dir: str = "", max_depth: int = 4) -> dict[str, typing.Any]:
+    """一盘一趟扫完整机，结果按盘分组。"""
+    registered = str(models_dir or "").replace("\\", "/").rstrip("/").lower()
+    rows: list[dict[str, typing.Any]] = []
+    for c in _drive_letters():
+        drive = pathlib.Path(f"{c}:\\")
+        if not _is_dir(drive):
+            continue
+        visited = 0
+        for dirpath, dirnames in _walk_limited(drive, max_depth):
+            visited += 1
+            if visited > 20000:
+                break
+            row = _row(pathlib.Path(dirpath), registered)
+            if not row:
+                continue
+            rows.append(row)
+            dirnames.clear()
+    rows.sort(key=lambda r: (r["drive"], -r["count"], r["path"].lower()))
+    return {"ok": True, "roots": rows[:200], "count": len(rows),
+            "total_gb": round(sum(r["gb"] for r in rows), 2),
+            "groups": sorted({r["drive"] for r in rows})}
+
+
 def scan_models(models_dir: str) -> dict[str, typing.Any]:
     if not models_dir:
         return {"configured": False, "slots": {}, "names": []}

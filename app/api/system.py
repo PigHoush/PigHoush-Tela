@@ -62,6 +62,20 @@ def api_status() -> dict[str, typing.Any]:
     return report_body
 
 
+@router.get("/api/models/scan-drive")
+def api_models_scan_drive(d: str = "E", depth: int = 4) -> dict[str, typing.Any]:
+    """只扫一块盘（体检「整机硬盘」点盘卡走这条），返回带权重的候选目录与槽位明细。"""
+    s = current_settings()
+    return envprobe.scan_drive(d, s.models_dir, max_depth=max(2, min(depth, 5)))
+
+
+@router.get("/api/models/scan-all")
+def api_models_scan_all(depth: int = 4) -> dict[str, typing.Any]:
+    """一盘一趟扫完整机，结果按盘分组（体检「全盘扫」走这条）。"""
+    s = current_settings()
+    return envprobe.scan_all(s.models_dir, max_depth=max(2, min(depth, 5)))
+
+
 @router.get("/api/task")
 def api_task() -> dict[str, typing.Any]:
     return RUNTIME.snapshot()

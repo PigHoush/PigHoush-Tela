@@ -14,6 +14,24 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 增强（2026-12-30）· 体检「模型」页补「整机硬盘」：按盘扫 / 全盘扫（1.0.19）
+
+**现象**（用户原话：「Tela 这边没有电脑全部盘的那种吗？」「两项都做」）：体检 → 模型里只有一个目录框，「浏览」能挑一个目录、「关联并扫描」只扫这一个目录；要换一套 ComfyUI 就得自己记得路径手填。用户希望像在盘符列表里那样，把整机 7 块盘摊开，点哪块只看哪块里的 `models`，也能一次扫全机。
+
+**根因**：前端没有盘卡——`web/index.html` 里留着注释「目录框只认手填或『浏览』；不再扫一排『某某目录 · N 个主模型』的胶囊」，`pickDriveDir()` 成了没人调用的遗留函数（只把路径填进目录框）；后端 `app/envprobe.py` 的 `_drives()` 一直在、`/api/status` 的 `env.drives` 稳定返回 7 条（`drive / free_gb / total_gb / default_dir`），但没有「只扫一块盘 / 扫整机」的入口，也没有任何前端元素画它。
+
+**改法**：共四处。
+- `app/envprobe.py`（备份 `.bak_034`）：新增 `_slots_in / _row / scan_drive(letter, models_dir, max_depth=4) / scan_all(models_dir, max_depth=4)`，复用既有 `MODEL_SUBDIRS` 六槽位（底 / 文 / VAE / LoRA / 参考视觉 / 音频编码）与 `_drive_letters`；`models_dir` 只作「这是不是当前目录」的判据。所有 `is_dir()` 改走 `_is_dir()` 容错包装——本机 I 盘有坏链目录，裸调用会抛 `WinError 1392` 把整条路由打成 500；`_walk_limited` 的 skip 表补 `programdata / program files` 等。
+- `app/api/system.py`（备份 `.bak_034`）：新增 `GET /api/models/scan-drive?d=E&depth=4` 与 `GET /api/models/scan-all?depth=4`，当前目录一律读 `settings.models_dir`。
+- `web/index.html`（备份 `.bak_034`、`.bak_035b`）：在「权重目录 + 浏览 + 关联并扫描」下面插 `.mm3-drv` 一栏——盘卡横排（写 `已用% · 余 N GB`）、点一块只扫一块、右上角「全盘扫」、下面按行列「路径 / 槽位件数 / 件数与体积 / 操作」。`openCheck()` 里补 `loadDrives()`；新增 `loadDrives / mmDriveMark / scanDrive / scanAllDrives / mmRenderScanRows / useScanRoot`，单盘与全盘共用同一套渲染（`grouped` 时按盘插小标题行）；12 个 `check.drives*` i18n 键中英双语。
+- 行末按钮语义与衍生工具不同：本工具只认一个模型目录，所以按钮是「设为模型目录」——`useScanRoot(i)` 先把路径写进目录框，再复用既有 `applyComfyDir()`（`POST /api/setup-comfyui`）改 `models_dir` 并重扫，失败退 `/api/setup-newbie`；当前目录那条显示「当前目录」而不是按钮。
+
+**验证**：`/api/models/scan-drive?d=E` 实测 7 处 / 356.65 GB / 2.9–3.0 s；`/api/models/scan-all` 与衍生工具同口径（depth=4 才扫到盘根下第 3 层的 `models`，depth=3 得 0 处）。无头 Edge 截 `docs/_preview/tela-drv-01.png`（7 块盘卡 + 全盘扫，760×907 弹窗，无溢出）、`tela-drv-02.png`（E 盘 7 行、首行「当前目录」），`Runtime.exceptionThrown` 0 条。修掉的排版缺陷：操作列原 74px 装不下「设为模型目录」（六字按钮压到「件数 · 体积」列，第一版截图里 `8 · 36.56G` 被遮平），改为 `minmax(0,1fr) 158px 74px 100px`。目录标题「全盘扫 · 扫到 N 处…」补 `·` 间隔。
+
+**已知局限**：全盘扫耗时随盘数线性涨（本机 7 盘、3000+ GB 已用，17 s 上下），扫的过程中没有进度条，只有按钮置灰＋「正在扫这块盘」；盘数多时建议用单盘扫。
+
+**回滚**：`app/envprobe.py.bak_034`、`app/api/system.py.bak_034`、`web/index.html.bak_034`（盘卡改造前）/ `.bak_035b`（改操作列与标题间隔前）；版本号三处（`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 的 `appVerTag`）同改回 1.0.18。
+
 ## 增强（2026-12-29）· 多参编号：框位号与发送号解耦，空位不发送、编号按实际发送顺序自动改写（1.0.18）
 
 **现象**（用户原话：「引擎按发送顺序编号，就是现在按照这个框里面的 1~9 这个编号，没问题对吧。我让他在里面互换，就是因为下一主的提示词……图片一是场景，图片二是角色 A，图片三是角色 B，下一个剧本里面角色 A 不见了。然后角色 b 还是占用着图片 3，那我直接在图片 2 把它删掉就好了。什么都不会改变，它其实就是发送图片 2，就是一个空格进去」）：1.0.17 起删格不再自动补位（用户明确要求保留框位），但引擎按「实际收到的参考项顺序」编号。满格时框号与引擎号恒等，一旦中间留空，框上写 3 的那张到了引擎叫 `<Picture 2>`，提示词与画面对不上。

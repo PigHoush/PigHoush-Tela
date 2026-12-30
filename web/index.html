@@ -2671,6 +2671,47 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
   background: var(--ph-panel-soft); border: 1px solid var(--ph-hairline); border-radius: 2px;
   padding: 7px 9px; color: var(--ph-text);
 }
+/* 整机硬盘：盘卡横排，点一块扫一块；扫出来的目录按行列出并可直接设为模型目录 */
+.modal.mm-sheet .mm3-drv { padding: 10px 0 4px; border-bottom: 1px solid var(--ph-hairline); }
+.modal.mm-sheet .mm3-drv-hd { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.modal.mm-sheet .mm3-drv-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.modal.mm-sheet .mm3-drv-chip {
+  display: flex; flex-direction: column; gap: 2px; min-width: 92px; padding: 6px 9px;
+  background: var(--ph-panel-soft); border: 1px solid var(--ph-hairline-strong); border-radius: 2px;
+  cursor: pointer; text-align: left; transition: border-color .12s ease;
+}
+.modal.mm-sheet .mm3-drv-chip:hover { border-color: var(--ph-text-dim); }
+.modal.mm-sheet .mm3-drv-chip.on { border-color: var(--ph-accent); box-shadow: inset 0 0 0 1px var(--ph-accent); }
+.modal.mm-sheet .mm3-drv-chip:disabled { opacity: .5; cursor: progress; }
+.modal.mm-sheet .mm3-drv-chip b { font: 600 12px/1.2 ui-monospace, Consolas, monospace; color: var(--ph-text); }
+.modal.mm-sheet .mm3-drv-chip em {
+  font: 400 10.5px/1.2 ui-monospace, Consolas, monospace; font-style: normal;
+  color: var(--ph-text-dim); white-space: nowrap;
+}
+.modal.mm-sheet .mm3-dscan { margin-top: 9px; max-height: 186px; overflow-y: auto; padding-right: 2px; }
+.modal.mm-sheet .mm3-dscan-hd {
+  display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px;
+  font: 600 10.5px/1 ui-monospace, Consolas, monospace; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--ph-text-dim);
+}
+.modal.mm-sheet .mm3-dscan-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 158px 74px 100px; gap: 8px; align-items: center;
+  padding: 6px 2px; border-bottom: 1px dashed var(--ph-hairline);
+}
+.modal.mm-sheet .mm3-dscan-row .p {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 11.5px/1.4 ui-monospace, Consolas, monospace; color: var(--ph-text);
+}
+.modal.mm-sheet .mm3-dscan-row .s {
+  font: 10px/1.4 ui-monospace, Consolas, monospace; color: var(--ph-text-dim);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.modal.mm-sheet .mm3-dscan-row .g {
+  font: 11px/1.4 ui-monospace, Consolas, monospace; color: var(--ph-text-mid);
+  text-align: right; white-space: nowrap;
+}
+.modal.mm-sheet .mm3-dscan-row .r { display: flex; justify-content: flex-end; }
+.modal.mm-sheet .mm3-dscan-row .r .mm3-btn { padding: 3px 9px; font-size: 11px; }
 .modal.mm-sheet .mm3-btn {
   background: var(--ph-panel); border: 1px solid var(--ph-hairline-strong); border-radius: 2px;
   color: var(--ph-text-mid); font-size: 12px; padding: 7px 12px; cursor: pointer; white-space: nowrap;
@@ -2801,8 +2842,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.18" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.18" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.19" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.19" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3411,7 +3452,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.18</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.19</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -6188,6 +6229,17 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <button class="mm3-btn steel" data-i18n="check.link_scan" onclick="applyComfyDir()">关联并扫描</button>
       </div>
 
+      <!-- 整机硬盘：按盘扫，点哪块只扫哪块；扫到带权重的目录在这里直接设为模型目录 -->
+      <div class="mm3-drv">
+        <div class="mm3-drv-hd">
+          <span class="mm3-k" data-i18n="check.drives">整机硬盘</span>
+          <span class="mm3-n" data-i18n="check.drives_hint">点一块盘，只扫这块盘里的 models 目录</span>
+          <button class="mm3-btn" id="mm3DriveAllBtn" style="margin-left: auto;" onclick="scanAllDrives()" data-i18n="check.drives_all">全盘扫</button>
+        </div>
+        <div class="mm3-drv-row" id="mm3DriveRow"><span class="mm3-n">正在列盘…</span></div>
+        <div class="mm3-dscan hidden" id="mm3DriveResult"></div>
+      </div>
+
       <div class="mm3-risk hidden" id="mm3RiskBox"></div>
       <div class="mm3-incompat hidden" id="mdlIncompatBox"></div>
       <div class="mm3-warn hidden" id="mdlEnvWarnBox">
@@ -7446,6 +7498,18 @@ const I18N = {
     'check.select_all': '全选',
     'check.select_all_tt': '把所有功能包都勾上',
     'check.th_use': '用途 · 需要哪几件',
+    'check.drives': '整机硬盘',
+    'check.drives_hint': '点一块盘，只扫这块盘里的 models 目录',
+    'check.drives_all': '全盘扫',
+    'check.drives_all_running': '正在走整机七块盘，浅扫 4 层，慢一点',
+    'check.drives_none': '没列出盘',
+    'check.drive_scanning': '正在扫这块盘',
+    'check.drive_hit': '扫到',
+    'check.drive_places': '处带权重的目录',
+    'check.drive_none': '这块盘没扫到带权重的 models 目录',
+    'check.drive_use': '设为模型目录',
+    'check.drive_current': '当前目录',
+    'check.drive_fail': '这块盘扫不动',
     'check.th_state': '状态',
     'check.th_missing': '待下',
     'check.tool_quant': '本机压制',
@@ -8679,6 +8743,18 @@ const I18N = {
     'check.select_all': 'Select all',
     'check.select_all_tt': 'Tick every feature pack',
     'check.th_use': 'Purpose · what it needs',
+    'check.drives': 'Machine drives',
+    'check.drives_hint': 'Click one drive — only that drive gets scanned for models folders',
+    'check.drives_all': 'Scan all drives',
+    'check.drives_all_running': 'Walking all drives now, 4 levels deep — this takes a while',
+    'check.drives_none': 'No drives listed',
+    'check.drive_scanning': 'Scanning this drive',
+    'check.drive_hit': 'Found',
+    'check.drive_places': 'folders with weights',
+    'check.drive_none': 'No models folder with weights on this drive',
+    'check.drive_use': 'Use as models folder',
+    'check.drive_current': 'Current',
+    'check.drive_fail': 'Scan failed on this drive',
     'check.th_state': 'State',
     'check.th_missing': 'To fetch',
     'check.tool_quant': 'Local quantize',
@@ -17244,6 +17320,122 @@ async function applyComfyDir() {
   } catch (err) { appToast(err.message); }
 }
 
+/* ---------------------------------------------------------------- 整机硬盘 · 按盘扫描
+   体检页「整机硬盘」一栏：盘符与容量取 /api/status 的 env.drives（后端 _drives() 一直在算，
+   只是以前前端不画）。点哪块盘只扫哪块，扫到带权重的目录就按行列出，一行一个「设为模型目录」。
+   本工具只认一个模型目录，所以这里不做「多条登记」，点中即改 models_dir 并重扫。 */
+let mmDrivesPainted = false;
+function loadDrives(force) {
+  const row = document.getElementById('mm3DriveRow');
+  if (!row) return;
+  if (mmDrivesPainted && !force) return;
+  const drives = (appStatus && appStatus.env && appStatus.env.drives) || [];
+  if (!drives.length) { row.innerHTML = '<span class="mm3-n">' + T('check.drives_none', '没列出盘') + '</span>'; return; }
+  const cur = String((appStatus && appStatus.config && appStatus.config.models_dir) || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  row.innerHTML = drives.map(d => {
+    const total = Number(d.total_gb) || 0;
+    const free = Number(d.free_gb) || 0;
+    const pct = total ? Math.round(((total - free) / total) * 100) : 0;
+    return `<button type="button" class="mm3-drv-chip" data-letter="${esc(String(d.drive).replace(':', ''))}"`
+      + ` title="${esc(d.drive)} 已用 ${(total - free).toFixed(1)} / ${total} GB" onclick="scanDrive('${esc(String(d.drive).replace(':', ''))}')">`
+      + `<b>${esc(d.drive)}</b><em>${pct}% · 余 ${free} GB</em></button>`;
+  }).join('');
+  mmDrivesPainted = true;
+}
+function mmDriveMark(letter) {
+  [...document.querySelectorAll('#mm3DriveRow .mm3-drv-chip')].forEach(c => {
+    const on = c.getAttribute('data-letter') === String(letter);
+    c.classList.toggle('on', on);
+    c.disabled = on;
+  });
+}
+async function scanDrive(letter) {
+  const box = document.getElementById('mm3DriveResult');
+  if (!box) return;
+  mmDriveMark(letter);
+  box.classList.remove('hidden');
+  box.innerHTML = `<div class="mm3-dscan-hd"><span>${esc(letter)}:</span>`
+    + `<span>${T('check.drive_scanning', '正在扫这块盘')}</span></div>`
+    + '<div class="mm3-n" style="padding:4px 0;">' + T('check.scanning', '正在体检…') + '</div>';
+  const t0 = Date.now();
+  try {
+    const res = await apiJson('/api/models/scan-drive?d=' + encodeURIComponent(letter) + '&depth=4');
+    mmRenderScanRows(res, ((Date.now() - t0) / 1000).toFixed(1));
+  } catch (e) {
+    box.innerHTML = `<div class="mm3-dscan-hd"><span>${esc(letter)}:</span><span>`
+      + T('check.drive_fail', '这块盘扫不动') + '</span></div>'
+      + `<div class="mm3-n" style="padding:4px 0;">${esc(String((e && e.message) || e))}</div>`;
+  }
+}
+async function scanAllDrives() {
+  const box = document.getElementById('mm3DriveResult');
+  const btn = document.getElementById('mm3DriveAllBtn');
+  if (!box) return;
+  [...document.querySelectorAll('#mm3DriveRow .mm3-drv-chip')].forEach(c => { c.classList.remove('on'); c.disabled = false; });
+  box.classList.remove('hidden');
+  box.innerHTML = '<div class="mm3-dscan-hd"><span>' + T('check.drives_all', '全盘扫') + '</span>'
+    + '<span>' + T('check.drives_all_running', '正在走整机七块盘，浅扫 4 层，慢一点') + '</span></div>';
+  if (btn) { btn.disabled = true; btn.textContent = T('check.drive_scanning', '正在扫这块盘'); }
+  const t0 = Date.now();
+  try {
+    const res = await apiJson('/api/models/scan-all?depth=4');
+    mmRenderScanRows(res, ((Date.now() - t0) / 1000).toFixed(1), true);
+  } catch (e) {
+    box.innerHTML = `<div class="mm3-dscan-hd"><span>${T('check.drives_all', '全盘扫')}</span><span>`
+      + T('check.drive_fail', '这块盘扫不动') + '</span></div>'
+      + `<div class="mm3-n" style="padding:4px 0;">${esc(String((e && e.message) || e))}</div>`;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = T('check.drives_all', '全盘扫'); }
+  }
+}
+function mmRenderScanRows(res, secs, grouped) {
+  const box = document.getElementById('mm3DriveResult');
+  if (!box) return;
+  const rows = res.roots || [];
+  const head = `<div class="mm3-dscan-hd"><span>${esc(res.drive || (grouped ? T('check.drives_all', '全盘扫') : ''))}</span>`
+    + `<span>${grouped ? ' · ' : ''}${T('check.drive_hit', '扫到')} ${res.count || 0} ${T('check.drive_places', '处带权重的目录')}`
+    + ` · ${res.total_gb || 0} GB · ${secs}s</span></div>`;
+  if (!rows.length) {
+    box.innerHTML = head + '<div class="mm3-n" style="padding:4px 0;">'
+      + T('check.drive_none', '这块盘没扫到带权重的 models 目录') + '</div>';
+    return;
+  }
+  window.__mmDriveScan = rows;
+  const short = { diffusion_models: 'DiT', text_encoders: '文', vae: 'VAE', loras: 'LoRA',
+    clip_vision: '眼', audio_encoders: '音' };
+  let lastDrive = '';
+  box.innerHTML = head + rows.map((r, i) => {
+    const slots = Object.keys(r.slots || {}).map(k => (short[k] || k) + r.slots[k].count).join(' · ');
+    const slotsTitle = Object.keys(r.slots || {}).map(k => `${r.slots[k].label} ${r.slots[k].count}`).join(' · ');
+    const btn = r.registered
+      ? `<span class="mm3-n">${T('check.drive_current', '当前目录')}</span>`
+      : `<button type="button" class="mm3-btn steel" onclick="useScanRoot('${i}')">${T('check.drive_use', '设为模型目录')}</button>`;
+    let grp = '';
+    if (grouped && r.drive && r.drive !== lastDrive) {
+      lastDrive = r.drive;
+      const cnt = rows.filter(x => x.drive === r.drive).length;
+      const gb = rows.filter(x => x.drive === r.drive).reduce((a, x) => a + (Number(x.gb) || 0), 0);
+      grp = `<div class="mm3-dscan-hd" style="margin-top:6px;"><span>${esc(r.drive)}</span>`
+        + `<span>${cnt} ${T('check.drive_places', '处带权重的目录')} · ${gb.toFixed(2)} GB</span></div>`;
+    }
+    return grp + `<div class="mm3-dscan-row" data-i="${i}">`
+      + `<span class="p" title="${esc(r.path)}">${esc(r.path)}</span>`
+      + `<span class="s" title="${esc(slotsTitle)}">${esc(slots)}</span>`
+      + `<span class="g">${r.count} · ${r.gb}G</span>`
+      + `<span class="r">${btn}</span></div>`;
+  }).join('');
+}
+async function useScanRoot(idx) {
+  const rows = window.__mmDriveScan || [];
+  const r = rows[Number(idx)];
+  if (!r) return;
+  const input = document.getElementById('mdlDirInputInp');
+  if (input) input.value = r.path;
+  await applyComfyDir();
+  const line = document.querySelector(`#mm3DriveResult .mm3-dscan-row[data-i="${idx}"] .r`);
+  if (line) line.innerHTML = `<span class="mm3-n">${T('check.drive_current', '当前目录')}</span>`;
+}
+
 /* 备注：就存在册子里（不动磁盘文件），重扫会保留 */
 /* 本机实测防 OOM 评估：已装统计 + 两处真正会 OOM 的判断，数字全按本机实时取 */
 
@@ -17333,6 +17525,7 @@ function mmScope(s) {
 function openCheck(scope) {
   openModal('mdlModalBox');
   mmScope(scope || 'mdl');
+  loadDrives();
 }
 
 function openEnvCheck() {
@@ -18406,8 +18599,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.18"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.18" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.19"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.19" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.18 新增）
