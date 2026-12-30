@@ -1,4 +1,4 @@
-<# 打 Windows 便携包（full）：应用代码 + 嵌入式 Python + 预装依赖 + 使用说明。
+﻿<# 打 Windows 便携包（full）：应用代码 + 嵌入式 Python + 预装依赖 + 使用说明。
 
   口径（改之前先看 THIRD-PARTY.md）：
   - -WithEngine 时把 engine\ 的干净部分（tela.exe / dll / assets / presets / ffmpeg / cublasLt）

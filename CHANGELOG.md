@@ -529,6 +529,12 @@
 崩溃点固定在「底模卸载完成、超分还没开始采样」那一刻，与超分器名字解析方式、显式 VAE 指定都无关。`checked_rgb_bytes` 来自上游 PR #489（`fix(media,relayvsr): O(1)-RAM streaming video I/O + upfront host-RAM guard`，12-20 merged，merge_commit `8127f215`）的 host-RAM 前瞻保护；推测是 deload 之后帧尺寸/字节数被清零、guard 读到 0 尺寸 —— 仅推测，未在引擎源码层面证实，对外不做结论外推。
 
 **回滚**：`engine\backup-0.6.0-20261226\`（`tela.exe` 140902912 / `tela.dll` 139549184）。
+
+## v1.0.21 · 2026-12-31 · 停止/构建脚本补 UTF-8 BOM（PS 5.1 下不再 ParserError）
+- 现象：双击对应「停止」bat（或构建脚本）在 PowerShell 5.1 下报解析错误；本机未安装 pwsh，bat 兜底走系统自带的 `powershell`。
+- 根因：脚本存为 UTF-8 无 BOM，5.1 按 GBK 解码中文，字符串里的引号/括号被咬断，`Parser.ParseFile` 直接报错（修前实测有错）。
+- 处理：`tools\build-portable.ps1` 前置 UTF-8 BOM（正文一字未改，仅 +3 字节）；修前/修后均用 5.1 解析器实测，改后 0 错误。
+
 ## 1.0.7（2026-12-26）· 竞速任务横幅五条（#22）
 
 **现象**（issue #22，用户在 engine 档 `SeedVR2 7B` 超分上撞到的，逐条对应 issue 原文）：
