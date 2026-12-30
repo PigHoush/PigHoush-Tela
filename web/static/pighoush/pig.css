@@ -205,10 +205,54 @@ html[data-pighoush="light"] .pigh-mon { background: #ffffff; }
   font-size: 12px; font-weight: 600; color: var(--ink-2); margin-top: 5px;
 }
 .mref-head b { color: var(--blue); font-family: var(--mono); font-weight: 700; }
-.mref-hint { font-weight: 400; font-size: 11px; color: var(--ink-3); text-align: right; }
+.mref-hint { font-weight: 400; font-size: 11px; color: var(--ink-3); text-align: right;
+  flex: 0 1 auto; min-width: 0; max-width: 66%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .mref-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .mref-row  { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+/* v1.0.20 图片、视频槽统一 3:2 方框，横竖构图都能看出拍到的是什么；音频槽单独压成矮条（见文件下部 .mref-tile[data-kind="audio"]） */
+.mref-grid .mref-tile,
+.mref-row  .mref-tile { height: auto; aspect-ratio: 3 / 2; }
+/* 竖构图（含 2:3 人像 / 竖屏视频）不再被 cover 裁掉两侧：整张缩进框里，留边可见 */
+.mref-tile img.fit-contain { object-fit: contain; background: #0d0f13; }
+html[data-pighoush="light"] .mref-tile img.fit-contain { background: #eef1f5; }
+/* 视频/音频：媒体层铺满整格，竖屏视频同样 contain 留边 */
+.mref-media {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; background: #0d0f13;
+}
+html[data-pighoush="light"] .mref-media { background: #eef1f5; }
+/* 音频波形 */
+.mref-wave { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ink-3); z-index: 1; }
+html[data-pighoush="light"] .mref-wave { color: #A9B2C0; }
+/* 音频元素本身不露脸（没有控制器可画），只留波形 + 播放键；播放照旧走它 */
+.mref-tile audio.mref-media { display: none; }
+/* 格心的播放键 */
+.mref-play {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5;
+  width: 34px; height: 34px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid rgba(255, 255, 255, .72); border-radius: 999px;
+  background: rgba(12, 14, 18, .58); color: #fff;
+  font-size: 13px; line-height: 1; letter-spacing: -1px; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.mref-play:hover { background: var(--blue); border-color: var(--blue); transform: translate(-50%, -50%) scale(1.06); }
+html[data-pighoush="light"] .mref-play { background: rgba(255, 255, 255, .88); color: #1f2229; border-color: rgba(31, 34, 41, .28); box-shadow: 0 2px 8px rgba(31, 34, 41, .18); }
+html[data-pighoush="light"] .mref-play:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+/* 正在放的那一格描蓝边 */
+.mref-tile.playing { border-color: var(--blue) !important; }
+/* 有空格时的提醒：从标题行挪到该组槽位下面单独一行，标题行永远只放一行静态说明 */
+.mref-hole {
+  margin-top: 1px; padding: 3px 9px 3px 9px;
+  border-left: 2px solid var(--line-hover);
+  border-radius: 0 3px 3px 0;
+  background: var(--soft);
+  font-size: 11px; line-height: 1.55; color: var(--ink-3);
+}
 
 /* v1.0.14 多参槽位压扁：图 56px / 视频·音频 44px 高，纵向约省 2/3 */
 .mref-tile {
@@ -218,7 +262,6 @@ html[data-pighoush="light"] .pigh-mon { background: #ffffff; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   cursor: pointer; transition: border-color .15s, background .15s;
 }
-.mref-row .mref-tile { height: 44px; }
 .mref-tile:hover, .mref-tile.drag { border-color: var(--blue); background: var(--blue-s); }
 .mref-tile.filled { border-style: solid; border-color: var(--line); }
 .mref-tile.filled:hover { border-color: var(--blue); }
@@ -254,6 +297,43 @@ html[data-pighoush="light"] .pigh-mon { background: #ffffff; }
 .mref-kind.video { color: #7cc4f5; }
 .mref-kind.audio { color: #c4a5f7; }
 html[data-pighoush="light"] .mref-kind { background: #f9fafb; }
+
+/* v1.0.20 音频槽压成 56px 矮条：左播放键 + 右波形（对齐 PigHoush Voice Studio 参考波形），底下一行放编号与文件名 */
+.mref-tile[data-kind="audio"] {
+  height: 56px; aspect-ratio: auto; padding: 5px 7px 4px;
+  gap: 0; align-items: stretch; justify-content: flex-start;
+}
+.mref-tile[data-kind="audio"]:not(.filled) { align-items: center; justify-content: center; padding: 0; gap: 1px; }
+.mref-audio { display: flex; align-items: center; gap: 7px; height: 33px; min-width: 0; padding-right: 14px; }
+.mref-tile[data-kind="audio"] .mref-play {
+  position: static; transform: none; flex: 0 0 24px;
+  width: 24px; height: 24px; font-size: 10px; letter-spacing: 0;
+  border: 1.5px solid var(--line-hover); background: transparent;
+  color: var(--ink-2); box-shadow: none;
+}
+.mref-tile[data-kind="audio"] .mref-play:hover { background: var(--blue); border-color: var(--blue); color: #fff; transform: none; }
+.mref-tile[data-kind="audio"].playing .mref-play { background: var(--blue); border-color: var(--blue); color: #fff; }
+.mref-tile[data-kind="audio"] .mref-wave {
+  position: static; flex: 1 1 auto; min-width: 0; width: auto;
+  height: 33px; color: #4E9BE8;
+}
+html[data-pighoush="light"] .mref-tile[data-kind="audio"] .mref-wave { color: #3F86D6; }
+.mref-tile[data-kind="audio"] .mref-name {
+  position: static; flex: 0 0 auto; padding: 3px 0 0;
+  display: flex; align-items: center; gap: 5px;
+  background: none; color: var(--ink-2); font-size: 9.5px; line-height: 1.2;
+}
+.mref-tile[data-kind="audio"] .mref-badge {
+  position: static; flex: 0 0 auto; padding: 0;
+  background: none; color: var(--blue); font-size: 9.5px;
+}
+.mref-tile[data-kind="audio"] .mref-nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mref-tile[data-kind="audio"] .mref-del {
+  position: absolute; right: 3px; top: 3px; flex: 0 0 auto;
+  width: 16px; height: 16px; background: transparent;
+  color: var(--ink-3); font-size: 12px; opacity: .8;
+}
+.mref-tile[data-kind="audio"] .mref-del:hover { background: var(--red); color: #fff; opacity: 1; }
 
 @media (max-width: 760px) {
   .mref-grid { grid-template-columns: repeat(3, 1fr); }

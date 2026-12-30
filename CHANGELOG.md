@@ -14,6 +14,41 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## 整改（2026-12-31）· 参数区说明常显与注块排版、多参槽位可视化、参数/素材两列对调（1.0.20）
+
+**现象**（用户原话，本轮十条诉求）：「PigHoush Tela 里面的 ⓘ 说明因此部分，都统一显示出来，但是说明内容排版要优化好」「这里也要重新排版」（素材生效范围面板 595×410 截图）「图1这里改成 3：2 方框，这样放横竖构图都可以，就不会看不出图片是什么」「图2，说明排版统一一点」「视频音频都做成可以播放预览，视频也可以做图片方框那个比例……音频有波形图，中间加播放键」「音频框不用那么大，波形可以参考 PigHoush Voice Studio 里面的」「视频参数、采样参数、高清超分菜单与相关参数菜单互换位置」「其他两个tab同理」「窄屏单独处理」。原状：长说明被折成 ⓘ 按钮、默认收起；标签里拆出的括号说明被 `space-between` 甩到卡片右端（404px 宽卡上间距 303px）；「素材生效范围」四字段挤在 `.g3` 三列格里，第 4 个孤儿落行、每条说明压成 5–6 行窄条；多参槽位是 56px 扁条（`v1.0.14` 压扁方案，`object-fit:cover`），竖图/竖屏视频两侧被裁掉看不出拍的是什么；音视频槽只有静态占位，没有就地试看试听；三页签的「相关素材」卡夹在参数流中间，参数卡被放到右栏。
+
+**根因**：
+- 说明收起：折叠循环把 `.card [class*="hint"], .card .sub` 里长度 ≥30 的说明拎出来生成 ⓘ 按钮，默认 `pv-fold-on` 关着；`.pv-fold-body` 是 `display:none`。
+- 括号说明外飘：`.lbl` 用 `display:flex; justify-content:space-between`，`.sub` 带 `margin-left:auto; text-align:right`，标签与说明分居两端。
+- 素材生效范围：markup 里是 `class="g3 sv-mt7"` 三列网格，`.sv-f` 没有纵向结构，说明只能挤在列宽里折行。
+- 槽位扁条：`.mref-grid .mref-tile / .mref-row .mref-tile` 固定 `height:56px`（行内 44px），图片 `object-fit:cover`。
+- 试看试听缺失：`mrefTileHTML()` 对音视频只出静态块，没有 `<video>` / `<audio>` 与播放键；波形只有 CSS 占位。
+- 列序：`pane-*` 里是「模型参数 → 相关素材」，`p-*-tail` 里是「参数卡」——参数与素材被拆在左右两栏。
+
+**改法**（共 10 项，全部前端，`web/index.html` + `web/static/pighoush/pig.css`，未动后端接口与数据文件）：
+1. **说明常显**：折叠循环删掉了生成 ⓘ 的整段分支，改为给元素打 `pv-fold-body` 后直接 `pvFoldSet(el, true)`；CSS 里 `.pv-fold-body{display:block}`。
+2. **注块排版**：`.pv-fold-body.pv-fold-on` 变成「左 2px 竖线 + `rgba(255,255,255,.022)` 极浅底衬 + `padding:4px 9px 4px 10px` + 右上小圆角」；浅色皮肤单独给 `#F3F5F8` 底 / `#5B6675` 字（白底上白色蒙层完全不可见，实测后补的）；`white-space:pre-line` 只给纯文本叶子（`:not(:has(*))`），保住作者按行写的多行文案。
+3. **括号说明贴标签**：新增 `⑪b` 规则——`.lbl` 容器 `justify-content:flex-start; flex-wrap:wrap; row-gap:2px`，`.pv-lh:not([data-flag])` 改 `flex:0 1 auto; margin-left:6px; text-align:left; max-width:70%`；CLI 旗标（`[data-flag]`）保留贴标签的 `margin-right:auto`。实测 303px → 14px，三页签 49 行标签 `scrollWidth > clientWidth` 为 0 条。
+4. **素材生效范围行式**：markup `class="g3 sv-mt7"` → `class="sv-scope-grid sv-mt7"`，新增 `⑯` 规则 `.sv-scope-grid{display:block}`、`.sv-f` 用 `grid-template-columns: minmax(0,1fr) 190px`（≤1200 降 150px），标签在 col1、`input` 在 col2、`.sv-tip` `grid-column:1/-1`，行间一道 hairline。说明从 5–6 行降到 1–2 行（先试过 2×2 双列，四框高矮不齐更乱，弃）。
+5. **图片槽 3:2**：`.mref-grid/.mref-row .mref-tile{height:auto; aspect-ratio:3/2}`，`<img>` 加 `onload="mrefFitImg(this)"`；新增 `window.mrefFitImg` 按 `naturalHeight > naturalWidth*1.02` 打 `fit-contain`（整张缩进、留边，竖图不再被裁两侧）。实测 1600 下 164×109、1280 下 157×105、角色替换 4 列 122×81，比例均 1.50。
+6. **槽位说明统一**：折叠循环对 `.mref-hint` 提前 return；三类标题行说明统一成右端单行小字（`flex:0 1 auto; min-width:0; max-width:66%; nowrap + ellipsis`），文案缩到同量级；「空 N 格不发送，编号按实际发送顺序自动改写」从标题行挪出，新增 `mrefHoleLine()` 挂在各组槽位下方（`.mref-hole` 注块）。
+7. **音视频就地试看试听**：视频槽 `<video muted loop playsinline preload="metadata" #t=0.12>` + 中心播放键；音频槽 `<canvas.mref-wave>` + 隐藏 `<audio>` + 播放键；tile onclick 改 `mrefTileClick`（正在播的那格先停，避免误弹选文件）；`mrefPlayToggle` 做互斥（停其余 `.mref-media`），播放中格描蓝边、键切 `❚❚`。播放键踩坑：全站方角皮肤 `border-radius:3px !important` 会把它压方，已加进 `:is(.qc-ico, .qc-dot, .knob, .avatar, .spinner, .spin, .ph-spin, .pw-dot, .mref-play)` 的圆形例外表。
+8. **音频槽压成矮条 + 波形对齐 Voice Studio**：音频格改 56px 固定高（不再 3:2，164×109 → 164×56），左侧 24px 圆播放键、右侧波形、底下一行「蓝色编号 + 文件名（103px）+ 右上角半透明 ×」；波形口径照 `PigHoush Voice Studio\omni\static\app.js` 的 `loadRefWave`（细竖条、居中对称、蓝 `#4E9BE8`／浅色 `#3F86D6`），条宽 1.4 + 隙 1.4，静默留 1.5px 基线；解码仍走既有 400 点包络 + `__phWavePeaks` 缓存，按格宽重采样。
+9. **参数/素材整列对调**：三个页签的「相关素材」卡从 `pane-*` 移到 `p-*-tail` 顶部，参数卡（`vidCol3/4`、`swpCol3/4`、`imgCol3`）移到 `pane-*` 里「模型参数」之后；序号重排为 视频/角色替换「一 模型参数 / 二 视频参数 / 三 采样参数 / 四 相关素材」、图片「一 模型参数 / 二 图片参数 / 三 相关素材」。**搬的是 HTML 块不是 CSS order**，卡片 id 全保留（`#vidCol2 .sv-tools` 那处按容器取元素的写法仍成立），参数回填与超分套用不受影响。高清超分（`pup-1`）本就在尾部常驻，现跟在「相关素材」下面。
+10. **窄屏单独处理**：≤1560 两栏时 `.p-left{grid-column:1;grid-row:1}`、`.p-mid{grid-column:2;grid-row:1/span 2}`、`.p-tail{grid-column:1;grid-row:2}`——右栏接到参数栏正下方，中栏跨两行，不再整块掉到历史之后；≤960 单栏显式复位 `grid-column/row:auto`。
+
+**验证**（无头 Edge + CDP，`ai-voiceover-broll\scripts\cdp.py` 的 `Browser/Page`，真实鼠标点击用 `Input.dispatchMouseEvent`）：
+- 版式：1600 下图片/视频槽 164×109（比例 1.4995）、音频槽 164×56；1280 下 157×105 / 157×56；音频播放态实测 `paused=false`、`currentTime` 递增、按钮切 `❚❚`、`mref-tile playing` 类在，再点复位。
+- 三页签顺序与序号实测（实时 DOM）：视频/角色替换 `[vidCol1 一模型参数, vidCol3 二视频参数, vidCol4 三采样参数], tail=[vidCol2 四相关素材]`、图片 `[imgCol1 一, imgCol3 二图片参数], tail=[imgCol2 三]`；列宽 560 / 480。
+- 窄屏坐标实测 1440：左栏 `y=108 h=1898`、素材栏 `y=2022`（紧接）、中栏 `856×1762`；900 单栏 `左 108 → 中 2003 → 右 3781`。
+- 深浅两套均出图（`_preview\` 下 `final-*.png`、`slots-av-*.png`、`audio-strip-*.png`、`order-*-1800.png`、`order-narrow-*.png`），`Runtime.exceptionThrown` 0 条。
+- **未做后端回归**：本轮全是前端样式与 DOM 位置，未重跑 `pytest`；`/api/status` 版本号要到下次启动才读到 1.0.20（进程仍是 1.0.19，未按规矩重启——用户在跑）。
+
+**已知局限**：①说明全部常显后，单个参数卡纵向比原来长（折叠机制取消是用户明确要求，接受）；②「素材生效范围」在 ≤1200 时输入框列降为 150px，长数字会略挤；③窄屏两栏下素材栏与参数栏同列，宽度只有 460–520，多参 9 图格每格约 130px；④引用空格（删掉 `<Picture 2>` 后词里仍留着它）不告警，仍按 1.0.18 的已知局限。
+
+**回滚**：`web\index.html.bak-20261230-info`（本轮十项改动前，1034729 B）、`web\index.html.bak-20261231-audio`（音频矮条前）、`web\index.html.bak-20261231-order`（列对调前）、`web\static\pighoush\pig.css.bak-20261231-audio`、`app\settings.py.bak-20261231-ver`、`pyproject.toml.bak-20261231-ver`；版本号三处同改回 1.0.19。
+
 ## 增强（2026-12-30）· 体检「模型」页补「整机硬盘」：按盘扫 / 全盘扫（1.0.19）
 
 **现象**（用户原话：「Tela 这边没有电脑全部盘的那种吗？」「两项都做」）：体检 → 模型里只有一个目录框，「浏览」能挑一个目录、「关联并扫描」只扫这一个目录；要换一套 ComfyUI 就得自己记得路径手填。用户希望像在盘符列表里那样，把整机 7 块盘摊开，点哪块只看哪块里的 `models`，也能一次扫全机。

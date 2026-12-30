@@ -1317,7 +1317,10 @@
   }
   @media (max-width: 1560px) {
     .p-layout { grid-template-columns: 520px minmax(0, 1fr); }
-    .p-tail { grid-column: 1 / -1; }
+    /* 窄屏两栏：参数栏在上、素材栏紧贴参数栏下面（同为左列），中栏跨两行铺满右侧，不再把素材甩到历史之后 */
+    .p-left { grid-column: 1; grid-row: 1; }
+    .p-mid  { grid-column: 2; grid-row: 1 / span 2; }
+    .p-tail { grid-column: 1; grid-row: 2; }
   }
   @media (max-width: 1200px) {
     .p-layout { grid-template-columns: 460px minmax(0, 1fr); }
@@ -1325,6 +1328,7 @@
   }
   @media (max-width: 960px) {
     .p-layout { grid-template-columns: 1fr; }
+    .p-left, .p-mid, .p-tail { grid-column: auto; grid-row: auto; }
   }
   .stack {
     display: flex;
@@ -2842,7 +2846,7 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.19" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.20" />
 <link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.19" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
@@ -3032,6 +3036,21 @@ html.ph-ui .mv-lab > .sub{
   text-overflow: ellipsis;
   max-width: 58%;
 }
+/* ⑪b 括号说明不再甩到卡片最右端（用户点出「秒，直接填数字」离标签太远）：紧贴标签后面，左对齐、超宽才省略 */
+html.ph-ui .lbl:has(> span.pv-lh:not([data-flag])),
+html.ph-ui .mv-lab:has(> span.pv-lh:not([data-flag])){
+  justify-content: flex-start;
+  /* 窄格里放不下一行时让说明自己换到第二行，别挤成省略号 */
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+html.ph-ui .lbl > span.pv-lh:not([data-flag]),
+html.ph-ui .mv-lab > span.pv-lh:not([data-flag]){
+  flex: 0 1 auto;
+  margin-left: 6px !important;
+  text-align: left;
+  max-width: 70%;
+}
 /* 标题+一排小按钮（如「正向提示词 + || 结构模板」）：文字不折行，按钮跟不下了才换行 */
 html.ph-ui .sv-title-row{
   display: flex;
@@ -3144,19 +3163,74 @@ html.ph-ui .mv-lab > span.pv-lh{
   font-size: 11px !important;
 }
 html.ph-ui .pv-fold-body{
-  display: none;
+  display: block;
 }
+/* 说明一律常显，按「注」块排版：左侧一道淡竖线 + 微底衬，跟控件本体分得开又不抢视线 */
 html.ph-ui .pv-fold-body.pv-fold-on{
   display: block;
   margin-top: 6px;
-  padding-top: 5px;
-  border-top: 1px dashed rgba(255, 255, 255, .09);
+  padding: 4px 9px 4px 10px;
+  border-left: 2px solid var(--ph-hairline-strong, rgba(255, 255, 255, .18));
+  border-radius: 0 3px 3px 0;
+  background: rgba(255, 255, 255, .022);
+  text-align: left;
+}
+/* 浅色皮肤：白底上白罩看不见，改用灰底 + 深一档的字色 */
+html[data-pighoush="light"].ph-ui .pv-fold-body.pv-fold-on{
+  border-left-color: var(--ph-hairline-strong, #CBD5E1);
+  background: #F3F5F8;
+  color: #5B6675;
+}
+/* 作者本来按行写好的说明（多行文案）：保住原来的分行与缩进，不要压成一大坨 */
+html.ph-ui .pv-fold-body:not(:has(*)){
+  white-space: pre-line;
 }
 /* 展开时从字段格里拎出来整行显示：中文长句在半个卡片宽里会被折成三四行窄条 */
 html.ph-ui .pv-fold-span{
   grid-column: 1 / -1;
   width: 100%;
   min-width: 0;
+}
+/* ⑯ 「素材生效范围」四个细调字段：不再四列并排挤成窄条，改为一字段一行
+      行内左侧标签、右侧输入框，说明整行跨满；行间用一道极淡的分隔线 */
+html.ph-ui .sv-scope-grid{
+  display: block;
+  margin-top: 7px;
+}
+html.ph-ui .sv-scope-grid > .sv-f{
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  column-gap: 10px;
+  row-gap: 1px;
+  align-items: center;
+  padding: 7px 0 8px;
+  border-top: 1px solid var(--ph-hairline, rgba(255, 255, 255, .07));
+}
+html.ph-ui .sv-scope-grid > .sv-f:first-child{
+  border-top: 0;
+  padding-top: 3px;
+}
+html.ph-ui .sv-scope-grid > .sv-f:last-child{
+  padding-bottom: 2px;
+}
+html.ph-ui .sv-scope-grid > .sv-f > .lbl{
+  grid-column: 1;
+  margin: 0;
+}
+html.ph-ui .sv-scope-grid > .sv-f > input{
+  grid-column: 2;
+  width: 100%;
+}
+html.ph-ui .sv-scope-grid > .sv-f > .sv-tip{
+  grid-column: 1 / -1;
+  margin-top: 6px !important;
+  max-width: none;
+}
+/* 中栏收窄（≤1200 整页变两列）时，输入框让出宽度，别把标签挤断 */
+@media (max-width: 1200px){
+  html.ph-ui .sv-scope-grid > .sv-f{
+    grid-template-columns: minmax(0, 1fr) 150px;
+  }
 }
 html.ph-ui .pv-fold-span.pv-fold-on{
   margin-top: 8px;
@@ -3257,7 +3331,7 @@ html.ph-ui { --ph-radius: 3px; }
 html.ph-ui *:not(html):not(body),
 html.ph-ui *::before,
 html.ph-ui *::after { border-radius: 3px !important; }
-html.ph-ui :is(.qc-ico, .qc-dot, .knob, .avatar, .spinner, .spin, .ph-spin, .pw-dot) {
+html.ph-ui :is(.qc-ico, .qc-dot, .knob, .avatar, .spinner, .spin, .ph-spin, .pw-dot, .mref-play) {
   border-radius: 50% !important;
 }
 /* 窗头：所有遮罩层的窗口都加一道 2px 钢蓝顶线，与模型体检、设置窗同一套 */
@@ -3452,7 +3526,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.19</span></span>
+    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.20</span></span>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
@@ -3784,768 +3858,9 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         </div>
       </section>
 
-<!-- 02 素材：先选子模式（文生 / 多参 / 首尾帧 / 局部重绘 / 故事板），每种模式只放自己的投放区 -->
-      <section class="card" id="vidCol2">
-        <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step2">二</span><span data-i18n="sec.related">相关素材</span></div>
-          <div class="sv-tools">
-            <button
-    class="btn btn-sm"
-    onclick="openSplitter()"
-    title="整段剧情 → 按窗口自动拆成 N 段并插 ||" data-i18n-tt="tip.splitter_open" data-i18n="fld.tokenizer">拆词器</button>
-            <button
-              class="btn btn-sm"
-              onclick="openGroups()"
-              title="分段接力：每组独立 9 图 / 3 视频 / 3 音频、独立词与秒数；组间勾选则取上组末帧引导，不勾硬切" data-i18n-tt="tip.groups_open"
-            ><span data-i18n="sec.mat_seg_relay">素材组 · 分段接力</span><span id="grpBadge" class="sv-badge"></span></button>
-            <button class="btn btn-sm btn-blue" onclick="aiVideoPrompt(this)" data-i18n="btn.ai_polish">AI 润色</button>
-          </div>
-        </div>
-
-        <div class="stack" style="gap:10px;">
-          <div class="seg" id="vidSubSeg">
-            <button
-    class="seg-item active"
-    data-val="standard"
-    onclick="setVidSubmode('standard')"
-    title="纯文生，或者挂一张参考图（不挂就是纯文生）" data-i18n-tt="tip.submode_standard" data-i18n="opt.t2v_ref">文生 / 参考图</button>
-            <button
-    class="seg-item"
-    data-val="multiref"
-    onclick="setVidSubmode('multiref')"
-    title="多参模式：最多 9 图 + 3 视频 + 3 音频（多视频自动合并；多音频按 1→3 顺序成为 &lt;Audio 1..3&gt;）" data-i18n-tt="sec.multi_tt" data-i18n="sec.multi">多参 (≤9图+3视+3音)</button>
-            <button
-    class="seg-item"
-    data-val="fl2va"
-    onclick="setVidSubmode('fl2va')" data-i18n="sec.fl2va">首尾帧 · FL2VA</button>
-            <button
-    class="seg-item"
-    data-val="inpaint"
-    onclick="setVidSubmode('inpaint')"
-    title="局部重绘：底片（视频 / 帧序列 latent）+ 遮罩，只重绘遮罩里的区域" data-i18n-tt="tip.submode_inpaint" data-i18n="fld.inpaint">局部重绘</button>
-            <button
-    class="seg-item"
-    data-val="shots"
-    onclick="setVidSubmode('shots')"
-    title="故事板连拍：每镜独立提示词 / 时长 / 种子，可链式接下一镜" data-i18n-tt="tip.submode_shots" data-i18n="sec.storyboard">故事板</button>
-          </div>
-
-          <!-- 文生 / 参考图：一个投放口就够 -->
-          <div id="vid-std-box">
-            <div
-    class="drop"
-    id="vidRefDropBox"
-    onclick="pickFile('vidSingle')">
-              <div class="sv-drop-t" data-i18n="st.vp_first_ref">+ 首帧 / 单图参考（可选，未上传则纯文生）</div>
-            </div>
-          </div>
-
-          <!-- 多参：九个图槽 + 一段可选的生效范围细调 -->
-          <div id="vid-multi-box" class="hidden">
-            <div class="mref-panel" id="pVidMultiSlots"></div>
-            <div class="ast-inline">
-              <button type="button" class="btn btn-sm" onclick="phPickTo('vidRef')" data-i18n="btn.pick_from_lib">从资产库选图</button>
-              <button type="button" class="btn btn-sm" onclick="phPickTo('vidAud')" data-i18n="btn.pick_voice">选音色</button>
-              <span class="ast-inline-tip" data-i18n="st.vp_asset_link">引用资产：资产换图后，已排好的镜头下次跑片自动跟上</span>
-            </div>
-            <details id="vidAssetScopeBox" class="sv-scope">
-              <summary class="sub sv-scope-sum" data-i18n="st.vp_scope">素材生效范围（可选）：某几张图只用于某几窗、音频只取一段</summary>
-              <div class="g3 sv-mt7">
-                <div class="sv-f">
-                  <div class="lbl">参考图用在第几窗 (--ref :w)</div>
-                  <input
-    type="text"
-    class="mono"
-    id="vidRefWinInp"
-    placeholder="例如 1=0-3; 3=5"
-    oninput="updateCli()"/ data-i18n-ph="ph.plan_example">
-                  <div class="sub sv-tip" data-i18n-html="hint.slot_map">按槽位号写，<code class="mono">1=0-3</code> 表示 Picture 1 只在第 0–3 窗生效；多个用分号隔开；留空即全段生效。窗号从 0 数起。</div>
-                </div>
-                <div class="sv-f">
-                  <div class="lbl">音频只取这一段 (--audio :起-止)</div>
-                  <input
-    type="text"
-    class="mono"
-    id="vidAudioSpanInp"
-    placeholder="例如 12.5-18"
-    oninput="updateCli()"/ data-i18n-ph="ph.seg_len_example">
-                  <div class="sub sv-tip" data-i18n="st.vp_audio_slice">单位秒，只切音频、不改画面时长；留空即整条。需音频轨模式选「自定义音频」才生效。</div>
-                </div>
-                <div class="sv-f">
-                  <div class="lbl">参考图像素档 (--ref :size)</div>
-                  <input
-    type="text"
-    class="mono"
-    id="vidRefSizeInp"
-    placeholder="例如 0.92mp 或 768x1344"
-    oninput="updateCli()"/ data-i18n-ph="ph.size_example">
-                  <div class="sub sv-tip" data-i18n="st.vp_ref_size">参考图先缩到这个像素档再送进模型：多图参考吃显存就往下调，画面要细就往上抬；留空即引擎默认。</div>
-                </div>
-                <div class="sv-f">
-                  <div class="lbl">只进提示词编码器 (--ref :prompt)</div>
-                  <input
-    type="text"
-    class="mono"
-    id="vidRefPromptInp"
-    placeholder="例如 2 或 1,3"
-    oninput="updateCli()"/ data-i18n-ph="ph.segs_example">
-                  <div class="sub sv-tip" data-i18n="st.vp_ref_prompt">写槽位号：这几张只喂提示词编码器、不落 VAE latent，省显存，也不会把参考内容画进画面；留空即全部照常进画面。</div>
-                </div>
-              </div>
-            </details>
-          </div>
-
-          <!-- 首尾帧：两个投放口并排 -->
-          <div id="vid-fl-box" class="g2 hidden">
-            <div
-    class="drop"
-    id="vidFirstDropBox"
-    onclick="pickFile('vidFirst')">
-              <div class="sv-drop-strong" data-i18n="fld.first_frame">起始首帧图</div>
-              <div class="sub">--first-frame</div>
-            </div>
-            <div
-    class="drop"
-    id="vidLastDropBox"
-    onclick="pickFile('vidLast')">
-              <div class="sv-drop-strong" data-i18n="fld.last_frame">结束尾帧图</div>
-              <div class="sub">--last-frame</div>
-            </div>
-          </div>
-
-          <!-- 局部重绘：底片 + 遮罩，下面两排是遮罩的细调 -->
-          <div id="vid-inp-box" class="hidden">
-            <div class="g2">
-              <div
-    class="drop"
-    id="vidCanvasDropBox"
-    onclick="pickFile('vidCanvas')">
-                <div class="sv-drop-strong" data-i18n="st.vp_canvas">+ 底片 (--canvas)</div>
-                <div class="sub" id="pVidCanvasHint">视频 / 帧序列 latent.safetensors 最稳；单张图片引擎按 1 帧算</div>
-              </div>
-              <div
-    class="drop"
-    id="vidMaskDropBox"
-    onclick="pickFile('vidMask')">
-                <div class="sv-drop-strong" data-i18n="st.vp_mask">+ 遮罩 (--mask)</div>
-                <div class="sub" id="pVidMaskHint" data-i18n="st.vp_mask_hint">白色 = 要重绘的区域（PNG）</div>
-              </div>
-            </div>
-            <div class="g3 sv-mt9">
-              <div class="sv-f">
-                <div class="lbl">重绘强度 (--denoise)</div>
-                <input
-    type="number"
-    class="mono"
-    id="vidDenoiseInp"
-    value="0.55"
-    min="0"
-    max="1"
-    step="0.01"
-    oninput="updateCli()"/>
-              </div>
-              <div class="sv-f">
-                <div class="lbl">差异扩散 (--diff-diffusion)</div>
-                <select id="vidDiffDiffSel" onchange="updateCli()">
-                  <option value="auto" selected data-i18n="opt.auto">自动</option>
-                  <option value="on">on</option>
-                  <option value="off">off</option>
-                </select>
-              </div>
-              <div class="sv-f">
-                <div class="lbl">面部修复 (--facefix)</div>
-                <select id="vidFacefixSel" onchange="updateCli()">
-                  <option value="off" selected data-i18n="optv.off_zh">关</option>
-                  <option value="on" data-i18n="optv.on_zh">开</option>
-                </select>
-              </div>
-            </div>
-            <div class="g3 sv-mt9">
-              <div class="sv-baseline">
-                <label class="sv-chk"><input type="checkbox" id="vidMaskInvInp" onchange="updateCli()" /> <span data-i18n="st.inv_mask">反转遮罩 (:invert)</span></label>
-              </div>
-              <div class="sv-f">
-                <div class="lbl">外扩 px (:grow)</div>
-                <input
-    type="number"
-    class="mono"
-    id="vidMaskGrowInp"
-    value="0"
-    min="0"
-    max="256"
-    step="1"
-    oninput="updateCli()"/>
-              </div>
-              <div class="sv-f">
-                <div class="lbl">羽化 px (:feather)</div>
-                <input
-    type="number"
-    class="mono"
-    id="vidMaskFeatherInp"
-    value=""
-    min="0"
-    max="256"
-    step="1"
-    placeholder="留空不加"
-    oninput="updateCli()"/ data-i18n-ph="ph.blank_none">
-              </div>
-            </div>
-            <div class="hint sv-mt6" data-i18n-html="hint.mask_name">上面三项会按顺序拼到 <span class="mono">--mask</span> 后面，文件名不用改。</div>
-          </div>
-
-          <!-- 故事板：分镜列表由脚本渲染，这里只留工具栏与外壳 -->
-          <div id="vid-shots-box" class="hidden">
-            <div class="sv-shots-bar">
-              <button
-    class="btn btn-sm btn-blue"
-    type="button"
-    onclick="addShot()" data-i18n="btn.add_shot">＋ 添加分镜</button>
-              <label class="sv-chk" title="第 1 镜的 CFG 会成为后续各镜的 CFG" data-i18n-tt="st.shots_follow_tt">
-                <input
-    type="checkbox"
-    id="vidShotsFollowInp"
-    checked
-    onchange="state.video.shotsFollowFirst=this.checked;updateCli()"/> <span data-i18n="st.shots_follow">后续镜沿用第 1 镜 CFG</span>
-              </label>
-              <span class="sub" id="vidShotsCountTxt">0 镜</span>
-            </div>
-            <div
-    id="vidShotsListBox"
-    class="stack"
-    style="gap:8px;"></div>
-            <div class="hint sv-mt6" data-i18n="st.vp_shot_note">每镜各有自己的提示词；秒数与帧数二选一（填了帧数就按帧数算，自动对齐到 17k+5）。整段按镜序渲染、自动接上一镜末帧，总帧数是各镜之和。若同时用了首尾帧，两套接续方式由引擎自行取舍。</div>
-          </div>
-
-          <!-- 正向提示词 -->
-          <div>
-            <div class="lbl">
-              <span class="sv-title-row"><span data-i18n="fld.prompt">正向提示词</span><button class="btn btn-sm" type="button" onmousedown="event.preventDefault()" onclick="insertCutSymbol()" title="在光标处插入 || 分窗符：只在需要分段接力时用；不加 || 默认整段一次生成" data-i18n-tt="tip.insert_cut">+ ||</button><button class="btn btn-sm" type="button" onclick="fillVidTemplate()" title="填入官方三段式骨架，按镜头替换内容" data-i18n-tt="tip.fill_template" data-i18n="fld.structure_tpl">结构模板</button><button class="btn btn-sm" type="button" onclick="splitPromptByWindows(this)" title="按当前时长和单窗帧数算出要拆几窗，把一段总提示词拆成 窗1 || 窗2 || …（配了大模型就让模型逐窗改写，没配就原样按窗复制）" data-i18n-tt="tip.split_prompt" data-i18n="fld.per_window_tokenize">按窗拆词</button></span>
-              <label class="sv-chk"><input type="checkbox" id="vidKeepRawInp" checked /> <span data-i18n="st.keep_script">保持原剧本（不自动拼接英文前置词）</span></label>
-            </div>
-            <textarea
-    id="vidPromptInp"
-    data-atref="video"
-    rows="16"
-    placeholder="支持中文精排分镜脚本、|| 切镜符，或 H3 英文三段 / 六段式...（输入 @ 可插入 &lt;Picture n&gt; / &lt;Video n&gt; / &lt;Audio n&gt;）" data-i18n-ph="ph.vid_prompt"
-    oninput="syncVidField('prompt', this.value)"></textarea>
-          </div>
-
-          <!-- 负向提示词：CFG ≤ 1 时由脚本整块隐藏 -->
-          <div id="vidNegWrapBox" class="hidden">
-            <div class="lbl">负向提示词 (--prompt-neg，仅 CFG &gt; 1.0 生效)</div>
-            <input
-    type="text"
-    id="vidNegInp"
-    placeholder="负面词可以这么写：blurry, distorted face, low quality"
-    oninput="syncGuideHints();updateCli()"/ data-i18n-ph="ph.negative_hint">
-          </div>
-
-          <!-- 音频：生成 / 继承原声 / 外部音轨 / 静音，选外部音轨才出上传按钮 -->
-          <div class="g2">
-            <div>
-              <div class="lbl" data-i18n="fld.audio_mode">音频轨模式</div>
-              <select onchange="syncVidField('audio', this.value)" id="vidAudioSel">
-                <option value="generate" selected data-i18n="optv.audio_gen">AI 生成 · 32kHz 立体声</option>
-                <option value="forced" data-i18n="optv.audio_from_ref">沿用参考视频原声</option>
-                <option value="custom_file" data-i18n="optv.audio_external_drive">用使用外部音轨作为驱动</option>
-                <option value="none" data-i18n="optv.mute_output">静音输出</option>
-              </select>
-              <div class="sub" data-i18n="st.vp_audio_slot">挂了参考音频槽（1→3 条）时这一项固定按 generate 发；要整段外部原声就走右边那个上传槽</div>
-            </div>
-            <div class="hidden" id="vidAudioFileWrapBox">
-              <div class="lbl">外部音轨 (.wav/.mp3/.m4a)</div>
-              <button
-    id="vidAudioBtn"
-    class="btn sv-wide"
-    onclick="pickFile('vidAudio')" data-i18n="btn.pick_audio">选择外部音频</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 后端即时编译出来的那条命令，等于真正会被执行的东西 -->
-      <div id="vidCliCardBox" class="card cli-card">
-        <details class="fold cli-fold">
-          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n-tt="tip.cli_prev" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
-          <div class="cli-row">
-            <div id="vidOutBox" class="mono cli-out cli-text"></div>
-            <button
-    type="button"
-    class="btn btn-sm cli-copy"
-    title="复制这条命令" data-i18n-tt="tip.copy_cmd"
-    onclick="copyCli('vidOutBox')" data-i18n="btn.copy">复制</button>
-          </div>
-        </details>
-      </div>
-
-    </div>
-
-    <div id="pane-assets" class="stack hidden">
-      <div class="ast-wrap">
-        <div class="ast-card">
-          <h4 data-i18n="sec.asset_lib_global">资产库</h4>
-          <p class="ast-lib-note" data-i18n="ast.lib_note">一次登记，四个页签都能引用</p>
-          <div class="ast-side">
-            <input id="astQ" class="ast-input" placeholder="搜名字 / 标签 / id" oninput="phAssetsFilter()" data-i18n-ph="ph.search_assets">
-            <div class="ast-seg" id="astKindSeg">
-              <button type="button" class="on" data-k="" onclick="phAssetsKind('')" data-i18n="opt.all">全部</button>
-              <button type="button" data-k="char" onclick="phAssetsKind('char')" data-i18n="sec.person">人物</button>
-              <button type="button" data-k="voice" onclick="phAssetsKind('voice')" data-i18n="sec.voice">音色</button>
-              <button type="button" data-k="avatar" onclick="phAssetsKind('avatar')" data-i18n="fld.likeness_preset">形象档</button>
-            </div>
-            <div class="ast-new-row">
-              <button type="button" class="ast-btn primary" onclick="phAssetNew('char')" data-i18n="btn.new_person">+ 新建人物</button>
-              <button type="button" class="ast-btn" onclick="phAssetNew('voice')" data-i18n="btn.new_voice">+ 新建音色</button>
-            </div>
-            <div>
-              <div class="ast-stat"><span id="astStatLine">清单 0 条</span><span id="astNewHint" class="ast-new-hint hidden" data-i18n="ast.new_hint">新建中</span></div>
-            </div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px">
-            <span style="font-size:12px;opacity:.66" data-i18n="sec.asset_list">资产清单</span>
-            <button type="button" class="ast-btn" style="height:26px;font-size:11.5px" onclick="phAssetsLoad(true)" data-i18n="btn.refresh">刷新</button>
-          </div>
-          <div id="astGrid" class="ast-grid"></div>
-        </div>
-
-        <!-- 中间大窗：选一条资产，图就放到这一整块（双击进全屏） -->
-        <div class="ast-card ast-stage-card">
-          <div class="ast-stage" id="astStage">
-            <div class="ph"><span data-i18n="hint.pick_asset">从左边挑一条资产</span><br><span data-i18n="hint.zoom_block">选中的图就放大到这一整块</span></div>
-          </div>
-          <div class="ast-strip" id="astStrip"></div>
-          <div class="ast-stage-note" id="astStageNote" data-i18n="ast.note.ref">资产是引用，不是拷贝：删资产不动 input/ 里的文件。这里登记一次，四个页签都能引用。</div>
-        </div>
-
-        <!-- 右栏：详情吃满高度自己滚；RefMod 折成一条，点开才占地方 -->
-        <div class="ast-card ast-right">
-          <div id="astDetail">
-            <div class="ast-empty"><div class="t" data-i18n="status.no_asset">还没选资产</div><div class="s" data-i18n="ast.no_asset.s">选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走左侧两个按钮。</div></div>
-          </div>
-          <div id="astRefmod">
-            <div class="ast-rm-head" onclick="astRmToggle()">
-              <span data-i18n="fld.refmod">RefMod 潜空间模块</span>
-              <span class="mono" id="astRmCount" style="font-size:11.5px;font-weight:400;opacity:.6">0 个</span>
-              <span style="flex:1"></span>
-              <button type="button" class="ast-btn" style="height:24px;font-size:11px;padding:0 8px" onclick="event.stopPropagation();astRmLoad(true)" data-i18n="btn.refresh">刷新</button>
-              <span class="chev">▾</span>
-            </div>
-            <p class="sw-pick-note" style="margin:8px 0 0" data-i18n="st.refmod_note">把参考素材预编译成 .safetensors，用时装 --refmod。展开后可编译、看列表、删；编译完在视频页/角色替换页/生图页的 RefMod 挂载里勾选使用。</p>
-            <div class="ast-rm-body">
-              <div class="ast-rm-form">
-                <input id="astRmName" class="ast-input" placeholder="模块名，例如 hero_v1" data-i18n-ph="ph.module_name">
-                <div class="ast-rm-pair">
-                  <select id="astRmConcept" class="ast-input">
-                    <option value="character" selected data-i18n="optv.mode_character">character 角色</option>
-                    <option value="object" data-i18n="optv.mode_object">object 物体</option>
-                    <option value="scene" data-i18n="optv.mode_scene">scene 场景</option>
-                    <option value="motion" data-i18n="optv.mode_motion">motion 动作</option>
-                    <option value="audio" data-i18n="optv.mode_audio">audio 音频</option>
-                  </select>
-                  <select id="astRmDtype" class="ast-input">
-                    <option value="bf16" selected>bf16</option>
-                    <option value="f16">f16</option>
-                    <option value="f32">f32</option>
-                  </select>
-                </div>
-                <input id="astRmDesc" class="ast-input" placeholder="描述，例如 红披风女将，短发" data-i18n-ph="ph.person_desc">
-                <div class="ast-rm-acts">
-                  <button type="button" class="ast-btn" onclick="pickFile('refmodItems')" data-i18n="sec.pick_material">挑选素材</button>
-                  <button type="button" class="ast-btn" onclick="window.__refmodItems=[];renderRefModItems()" data-i18n="btn.clear_material">清空素材</button>
-                </div>
-                <span class="mono" id="astRmItems" style="font-size:12px;color:var(--ph-text-dim)" data-i18n="status.none_selected">未选择</span>
-                <div class="ast-rm-acts">
-                  <button type="button" class="ast-btn primary" onclick="astRmBuild()" data-i18n="btn.compile_refmod">编译 RefMod</button>
-                  <span class="mono" id="astRmStatus" style="font-size:12px"></span>
-                </div>
-              </div>
-              <div>
-                <div class="ast-row" style="gap:10px;margin:0 0 8px">
-                  <span style="font-size:12px;opacity:.66" data-i18n="fld.compiled_mod">已编译模块</span>
-                </div>
-                <div id="astRmList" class="ast-rm-list"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <input type="file" id="astFilePick" class="hidden" multiple onchange="phAssetAddFiles(this)">
-      <div id="astLb" class="ast-lb" onclick="phAssetLbClose()">
-        <img id="astLbImg" src="" alt="">
-        <div class="cap" id="astLbCap"></div>
-      </div>
-    </div>
-
-    <div id="pane-swap" class="stack">
-<section class="card" id="swpCol1">
-        <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step1">一</span><span data-i18n="sec.model_params">模型参数</span></div>
-          <button class="btn btn-sm" onclick="openModal('mdlModalBox')" data-i18n="btn.model_check">模型体检</button>
-        </div>
-        <div class="sw-body">
-          <div class="sw-field">
-            <div class="lbl" data-i18n="sec.swap_engine">角色替换引擎</div>
-            <select id="swpEngineSel" onchange="onSwapEngineChange()">
-              <option value="ref2va" data-i18n="optv.swap_slice">参考切片 · 角色图对齐原片（可挂 LoRA）</option>
-              <option value="viggle_swap" data-i18n="optv.remake_swap">重制换人 · 6 步固定档（Remake swap 底座 11.78G）</option>
-              <option value="viggle_edit" data-i18n="optv.remake_edit">重制改戏 · 6 步固定档（Remake edit 底座 11.78G）</option>
-            </select>
-            <div class="field-hint" id="swpEngineHintBox" data-i18n="st.sw_base_ref">参考系底座：角色图与原片都走参考通道，可挂角色 LoRA；步数自填（快速档 4–6 步），分窗与参考缓存可调。</div>
-          </div>
-          <div class="sw-stack">
-            <div class="sw-field">
-              <div class="lbl" id="swpCkptLabelBox" data-i18n="fld.ref_main_model">参考系主模型</div>
-              <select id="swpCkptSel" onchange="onSwapCkptChange()"></select>
-            </div>
-            <div class="sw-field">
-              <div class="lbl" data-i18n="st.sw_lora">加速 / 风格 LoRA 与强度</div>
-              <div class="sw-lora">
-                <select
-    id="swpLoraSel"
-    class="sw-lora-sel"
-    onchange="syncSwapField('lora', this.value)"></select>
-                <input
-    type="number"
-    id="swpLoraStrInp"
-    class="mono sw-lora-num"
-    value="1.00"
-    step="0.01"
-    min="0"
-    max="2.0"
-    oninput="syncSwapField('loraStr', this.value)"
-    onchange="this.value=fmtLoraStr(this.value, 1.0)"/>
-              </div>
-            </div>
-            <div class="sw-pick-note mono" id="swpPickerNoteBox">本次会用：待解析</div>
-          </div>
-          <div class="sw-pair">
-            <div class="sw-field">
-              <div class="lbl">引擎预设 (--preset)</div>
-              <select id="swpPresetSel" onchange="onPresetChange('swp')"></select>
-              <div class="field-hint" data-i18n="st.preset_note">选了预设就用预设里的底座与 LoRA，本页底座的设置本次不生效</div>
-            </div>
-            <div></div>
-          </div>
-          <div class="sw-trio">
-            <div class="sw-field">
-              <div class="lbl" data-i18n="fld.dit_precision">DiT 精度</div>
-              <!-- 量化档位：auto 跟随底座判定，其余为强制项 -->
-              <select id="swpDitQuantSel"
-                      onchange="schedulePreview()">
-                <option value="auto" data-i18n="optv.follow_base">跟随底座判定</option>
-                <option value="nvfp4" data-i18n="optv.nvfp4">nvfp4 · 50 系</option>
-                <option value="nvfp4a8" data-i18n="optv.nvfp4a8">nvfp4a8 · 8 位激活</option>
-                <option value="w4a8">w4a8 · INT4</option>
-                <option value="int8">int8</option>
-              </select>
-            </div>
-            <div class="sw-field">
-              <div class="lbl" data-i18n="fld.text_encoder">文本编码器</div>
-              <select id="swpTextEncSel" onchange="schedulePreview()"></select>
-            </div>
-            <div class="sw-field">
-              <div class="lbl" data-i18n="fld.ref_token_trim">参考 Token 裁剪</div>
-              <!-- 参考图 token 裁剪：codec 提速、pcrg 动态，改动要重跑防呆 -->
-              <select id="swpRefTokensSel"
-                      onchange="enforceManualFoolproofing();schedulePreview()">
-                <option value="full" data-i18n="optv.ref_full">full · 完整参考</option>
-                <option value="codec" data-i18n="optv.codec_speed">codec · 提速 1.8×</option>
-                <option value="pcrg" data-i18n="optv.pcrg">pcrg · 动态裁剪</option>
-              </select>
-              <div class="field-hint hidden" id="swpRefTokHintBox"></div>
-            </div>
-          </div>
-          <div class="sw-refcache">
-            <div class="lbl">参考缓存 DnA (--ref-cache)</div>
-            <select
-    id="swpRefCacheSel"
-    onchange="schedulePreview()"
-    title="角色替换时角色图/原视频固定可缓存其编码结果；tela 0.4.9+ 的 DnA 档约 1.45× 加速" data-i18n-tt="tip.swp_ref_cache">
-              <option value="off" selected data-i18n="optv.off_ascii">off (关闭)</option>
-              <option value="dna" data-i18n="optv.dna_cache">dna (DnA 缓存)</option>
-              <option value="dna:4">dna:4 (4 步)</option>
-              <option value="dna:8">dna:8 (8 步)</option>
-              <option value="dna:16">dna:16 (16 步)</option>
-            </select>
-            <div class="field-hint" data-i18n="st.sw_cachedna">同一角色图 + 同一原视频连续试片的省钱档；Viggle Remake 的动态关键帧释放（--pins）与它互斥，二选一。</div>
-          </div>
-        </div>
-      </section>
-
-<section class="card" id="swpCol2">
-        <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step2">二</span><span data-i18n="sec.related">相关素材</span></div>
-          <button class="btn btn-sm btn-blue" onclick="aiPolishSwap(this)" data-i18n="btn.ai_expand_swap">AI 扩写角色替换指令</button>
-        </div>
-        <div class="sw-body">
-          <div class="sw-pair">
-            <div
-    class="drop"
-    id="swpRoleDropBox"
-    onclick="pickFile('swapRole')">
-              <div class="swatch sw-badge-role" data-i18n="sec.character">角色</div>
-              <div class="sw-drop-title" data-i18n="st.sw_ref1">角色参考图 &lt;Picture 1&gt;</div>
-            </div>
-            <div
-    class="drop"
-    id="swpVidDropBox"
-    onclick="pickFile('swapVid')">
-              <div class="swatch sw-badge-vid" data-i18n="sec.video">视频</div>
-              <div class="sw-drop-title" data-i18n="st.sw_src1">原动作视频 &lt;Video 1&gt;</div>
-            </div>
-          </div>
-          <div class="ast-inline">
-            <button type="button" class="btn btn-sm" onclick="phPickTo('swapRole')" data-i18n="btn.use_lib_identity">用资产库角色图</button>
-            <span class="ast-inline-tip" data-i18n="st.sw_use_asset">直接把资产里的人物图设为 Picture 1</span>
-          </div>
-          <div class="sw-field">
-            <div class="lbl">追加服装 / 道具 / 场景参考图（可选 &lt;Picture 2..9&gt;，点格上传或拖入）</div>
-            <div class="mref-panel" id="pSwapExtraSlots"></div>
-            <div class="ast-inline">
-              <button type="button" class="btn btn-sm" onclick="phPickTo('swapExtra')" data-i18n="btn.add_asset_img">追加资产图</button>
-            </div>
-          </div>
-          <div id="swpPinsWrapBox" class="sw-pair hidden">
-            <div class="sw-field">
-              <div class="lbl">关键帧锚定 (--pins，可选，逗号分隔)</div>
-              <input
-    type="text"
-    id="pSwapPins"
-    placeholder="如 12,184 或 none,0（项数必须=参考图张数）"
-    oninput="schedulePreview()"/ data-i18n-ph="ph.ref_trim_spec">
-              <div class="field-hint" data-i18n="st.sw_pins_hint">每张参考图一个 0-based 帧号，none = 该图不锚定；留空 = 三视图自由角色替换。</div>
-            </div>
-            <div class="sw-field">
-              <div class="lbl">关键帧释放点 (--keyframe-until)</div>
-              <input
-    type="number"
-    id="pSwapKeyframeUntil"
-    class="mono"
-    value="0.9"
-    step="0.01"
-    min="0"
-    max="1"
-    oninput="schedulePreview()"/>
-              <div class="field-hint" data-i18n="st.sw_kf_hint">0..1，默认 0.9；pins 生效期间引擎会跳过 DnA 参考缓存。</div>
-            </div>
-          </div>
-          <div class="sw-pair">
-            <div class="sw-field">
-              <div class="lbl"><span data-i18n="sec.swap_target">原视频替换对象 </span><button class="btn btn-sm btn-blue sw-lbl-btn" onclick="aiAnalyzeSwap('video', this)" data-i18n="btn.ai_detect">AI 识别</button></div>
-              <input
-    type="text"
-    id="swpTargetInp"
-    placeholder="单人镜头不用填"
-    oninput="syncSwapField('target', this.value)"/ data-i18n-ph="ph.camera_note">
-            </div>
-            <div class="sw-field">
-              <div class="lbl"><span data-i18n="fld.new_identity">新角色特征 </span><button class="btn btn-sm btn-blue sw-lbl-btn" onclick="aiAnalyzeSwap('role', this)" data-i18n="btn.ai_detect">AI 识别</button></div>
-              <input
-    type="text"
-    id="swpRoleDescInp"
-    placeholder="写外观，或点 AI 识别"
-    oninput="syncSwapField('role', this.value)"/ data-i18n-ph="ph.swap_prompt">
-            </div>
-          </div>
-          <div class="sw-pair">
-            <div class="sw-field">
-              <div class="lbl" data-i18n="fld.character_type">角色类型</div>
-              <select id="swpCharTypeSel" onchange="setSwapCharType(this.value)">
-                <option value="realistic" data-i18n="optv.style_real">真人写实</option>
-                <option value="cartoon_3d">3D 卡通 / Q 版（精细度自动提高）</option>
-                <option value="anime" data-i18n="optv.style_anime">二次元动漫</option>
-              </select>
-            </div>
-            <div class="sw-field">
-              <div class="lbl" data-i18n="fld.instr_structure">指令结构</div>
-              <select id="swpStyleSel" onchange="updateSwapCustomPreview()">
-                <option value="concise" data-i18n="optv.short_sentence">简洁单句（推荐）</option>
-                <option value="h3_6section" data-i18n="optv.h3_six">H3 六段式（强锁结构）</option>
-              </select>
-            </div>
-          </div>
-          <div class="sw-field">
-            <div class="lbl"><span data-i18n="st.sw_prompt">角色替换终版提示词（支持自定义微调）</span><button class="btn btn-sm" onclick="resetSwapCustomPrompt()" data-i18n="btn.restore_autostitch">恢复自动拼接</button></div>
-            <textarea
-    id="swpCustomPromptInp"
-    rows="12"
-    placeholder="留空则按上方表单自动生成标准角色替换指令..." data-i18n-ph="ph.swap_prompt_note"
-    oninput="state.swap.customPrompt=this.value;updateCli()"></textarea>
-          </div>
-        </div>
-      </section>
-
-            <!-- Tela CLI 命令（后端即时编译，所见即所得） -->
-      <div id="swpCliCardBox" class="card cli-card">
-        <details class="fold cli-fold">
-          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n-tt="tip.cli_prev" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
-          <div class="cli-row">
-            <div id="sCliOut" class="mono cli-out cli-text"></div>
-            <button
-    type="button"
-    class="btn btn-sm cli-copy"
-    title="复制这条命令" data-i18n-tt="tip.copy_cmd"
-    onclick="copyCli('sCliOut')" data-i18n="btn.copy">复制</button>
-          </div>
-        </details>
-      </div>
-
-    </div>
-
-    <!-- 生图片页签 -->
-    <div id="pane-image" class="stack hidden">
-<section class="card" id="imgCol1">
-        <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step1">一</span><span data-i18n="sec.model_params">模型参数</span></div>
-          <span class="badge b-green" id="imgEngineBadgeTxt">检测出图底座...</span>
-        </div>
-        <div class="sub im-note" id="imgEngineNoteBox">出图默认调用原生 H3-Image（6 步 PDD，4–16MP）；本机未安装时自动降级至视频底座出单帧。</div>
-        <div class="sw-body">
-          <div class="sw-pair">
-            <div class="sw-field">
-              <div class="lbl" data-i18n="fld.img_main_model">生图主模型</div>
-              <select id="imgCkptSel" onchange="updateImgEngineBadge();refreshCompatibilitySelects();schedulePreview()"></select>
-            </div>
-            <div class="sw-field">
-              <div class="lbl">2D 出图 VAE（--image-vae）</div>
-              <select id="imgImgVaeSel" onchange="updateCli()"></select>
-            </div>
-          </div>
-          <div class="sw-pair">
-            <div class="sw-field">
-              <div class="lbl">引擎预设 (--preset)</div>
-              <select id="imgPresetSel" onchange="onPresetChange('img')"></select>
-              <div class="field-hint" data-i18n="st.preset_note2">选了预设就用预设里的底座与 LoRA，本页底座设置本次不生效</div>
-            </div>
-            <div></div>
-          </div>
-          <div class="sw-pair">
-            <div class="sw-field">
-              <div class="lbl" data-i18n="fld.text_encoder">文本编码器</div>
-              <select id="imgTextEncSel" onchange="updateCli()"></select>
-            </div>
-            <div class="sw-field">
-              <div class="lbl" data-i18n="fld.lora_style">风格 LoRA 与强度</div>
-              <div class="sw-lora">
-                <select
-    id="imgLoraSel"
-    class="sw-lora-sel"
-    onchange="syncImgField('lora', this.value)"></select>
-                <input
-    type="number"
-    id="imgLoraStrInp"
-    class="mono sw-lora-num"
-    value="0.80"
-    step="0.01"
-    min="0"
-    max="2.0"
-    oninput="syncImgField('loraStr', this.value)"
-    onchange="this.value=fmtLoraStr(this.value, 0.8)"/>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-<section class="card" id="imgCol2">
-        <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step2">二</span><span data-i18n="sec.related">相关素材</span></div>
-          <div class="im-actions">
-            <button class="btn btn-sm btn-blue" onclick="aiImagePrompt(this)" data-i18n="btn.ai_polish">AI 润色</button>
-          </div>
-        </div>
-        <div class="sw-body">
-          <div class="mref-panel" id="pImgRefSlots"></div>
-          <div class="ast-inline">
-            <button type="button" class="btn btn-sm" onclick="phPickTo('imgRef')" data-i18n="btn.pick_from_lib">从资产库选图</button>
-          </div>
-          <div class="lbl im-lbl-tight" data-i18n="img.desc_lbl">画面描述 / 提示词（可用 &lt;Picture 1..9&gt; 指代上面各格）</div>
-          <textarea
-    id="imgPromptInp"
-    data-atref="image"
-    rows="10"
-    data-i18n-ph="ph.img_prompt" placeholder="中近景人像、光学质感或商业海报描述；中英文均可，可用 <Picture 1..9>...（输入 @ 插入）"
-    oninput="syncImgField('prompt', this.value)"></textarea>
-          <label class="im-check">
-            <input type="checkbox" id="imgKeepRawInp" /> <span data-i18n="st.keep_prompt">保持原提示词（挂参考图时亦不补前缀）</span>
-          </label>
-        </div>
-      </section>
-
-      <!-- Tela CLI 命令（后端即时编译，所见即所得） -->
-      <div id="imgCliCardBox" class="card cli-card">
-        <details class="fold cli-fold">
-          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n-tt="tip.cli_prev" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
-          <div class="cli-row">
-            <div id="iCliOut" class="mono cli-out cli-text"></div>
-            <button
-    type="button"
-    class="btn btn-sm cli-copy"
-    title="复制这条命令" data-i18n-tt="tip.copy_cmd"
-    onclick="copyCli('iCliOut')" data-i18n="btn.copy">复制</button>
-          </div>
-        </details>
-      </div>
-
-    </div>
-
-    <!-- 参数冲突改由「生成入口上方的提示带 + 开跑前核对弹窗」两处呈现，左下角不再重复一块 -->
-
-    <!-- 显存/内存防爆条（按本机硬件实时算） -->
-    <div class="oom-bar" id="vidBar">
-      <span id="vidTxt">正在读取显卡与内存状态...</span>
-      <button
-    class="btn btn-sm hidden"
-    id="vidFixBtn"
-    onclick="autoFixOom()" data-i18n="btn.oom_guard">一键防 OOM</button>
-    </div>
-
-  </div>
-  </div>
-
-  <div class="p-mid">
-    <div id="vidStageHost"></div>
-
-    <!-- Execute Bar（三个页签共用，紧贴生成结果下方） -->
-    <div class="card p-exec" style="padding:12px 15px;display:flex;flex-direction:column;gap:9px;">
-      <button
-    class="btn-primary"
-    id="vidRootBtn"
-    onclick="submitGeneration()" data-i18n="btn.start_generate">开始生成</button>
-      <div id="pCtaHint" style="font-size:11.5px;color:var(--ink-3);line-height:1.55" data-i18n="st.gen_dont_close">生成中别关窗口：关掉窗口会中断正在跑的任务，关了再开也接不回来（真要关会先弹确认。要断就跑完或点取消）。</div>
-    </div>
-
-    <!-- 生成历史（跟在生成按钮下方，三个页签共用） -->
-    <aside class="p-side" id="proSide">
-      <div class="lbl" style="margin-bottom:2px;">
-        <span data-i18n="sec.history">生成历史</span>
-        <span class="in-row">
-          <button
-    class="btn btn-sm"
-    style="padding:2px 8px;"
-    onclick="openPackLib()" data-i18n="sec.package">素材包</button>
-          <button
-    class="btn btn-sm"
-    style="padding:2px 8px;"
-    onclick="openOutputFolder()" data-i18n="fld.out_dir">输出目录</button>
-        </span>
-      </div>
-      <div class="gal-row" id="appGalRow">
-        <div class="sub" style="grid-column:1/-1;text-align:center;padding:14px;">暂无作品，生成后自动显示在此</div>
-      </div>
-      <div
-    class="sub mono"
-    id="galFoot"
-    style="padding:4px 2px 0;font-size:11px;"></div>
-    </aside>
-  </div>
-
-  <div class="p-tail" id="proTail">
-    <div id="p-video-tail" class="stack hidden">
 <section class="card" id="vidCol3">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step3">三</span><span data-i18n="sec.video_params">视频参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step2">二</span><span data-i18n="sec.video_params">视频参数</span></div>
           <span class="sub mono" id="vidGeoInfoTxt">1312×736 · 0.98MP · 124f</span>
         </div>
         <div class="vp-body">
@@ -4899,7 +4214,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 
 <section class="card" id="vidCol4">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step4">四</span><span data-i18n="sec.sampling">采样参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step3">三</span><span data-i18n="sec.sampling">采样参数</span></div>
           <label
     class="expert-pill"
     id="vidExpertPillRow"
@@ -5143,11 +4458,223 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </div>
         </div>
       </section>
+
+<!-- 02 素材：先选子模式（文生 / 多参 / 首尾帧 / 局部重绘 / 故事板），每种模式只放自己的投放区 -->
+      
+
+      <!-- 后端即时编译出来的那条命令，等于真正会被执行的东西 -->
+      <div id="vidCliCardBox" class="card cli-card">
+        <details class="fold cli-fold">
+          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n-tt="tip.cli_prev" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
+          <div class="cli-row">
+            <div id="vidOutBox" class="mono cli-out cli-text"></div>
+            <button
+    type="button"
+    class="btn btn-sm cli-copy"
+    title="复制这条命令" data-i18n-tt="tip.copy_cmd"
+    onclick="copyCli('vidOutBox')" data-i18n="btn.copy">复制</button>
+          </div>
+        </details>
+      </div>
+
     </div>
-    <div id="p-swap-tail" class="stack hidden">
+
+    <div id="pane-assets" class="stack hidden">
+      <div class="ast-wrap">
+        <div class="ast-card">
+          <h4 data-i18n="sec.asset_lib_global">资产库</h4>
+          <p class="ast-lib-note" data-i18n="ast.lib_note">一次登记，四个页签都能引用</p>
+          <div class="ast-side">
+            <input id="astQ" class="ast-input" placeholder="搜名字 / 标签 / id" oninput="phAssetsFilter()" data-i18n-ph="ph.search_assets">
+            <div class="ast-seg" id="astKindSeg">
+              <button type="button" class="on" data-k="" onclick="phAssetsKind('')" data-i18n="opt.all">全部</button>
+              <button type="button" data-k="char" onclick="phAssetsKind('char')" data-i18n="sec.person">人物</button>
+              <button type="button" data-k="voice" onclick="phAssetsKind('voice')" data-i18n="sec.voice">音色</button>
+              <button type="button" data-k="avatar" onclick="phAssetsKind('avatar')" data-i18n="fld.likeness_preset">形象档</button>
+            </div>
+            <div class="ast-new-row">
+              <button type="button" class="ast-btn primary" onclick="phAssetNew('char')" data-i18n="btn.new_person">+ 新建人物</button>
+              <button type="button" class="ast-btn" onclick="phAssetNew('voice')" data-i18n="btn.new_voice">+ 新建音色</button>
+            </div>
+            <div>
+              <div class="ast-stat"><span id="astStatLine">清单 0 条</span><span id="astNewHint" class="ast-new-hint hidden" data-i18n="ast.new_hint">新建中</span></div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px">
+            <span style="font-size:12px;opacity:.66" data-i18n="sec.asset_list">资产清单</span>
+            <button type="button" class="ast-btn" style="height:26px;font-size:11.5px" onclick="phAssetsLoad(true)" data-i18n="btn.refresh">刷新</button>
+          </div>
+          <div id="astGrid" class="ast-grid"></div>
+        </div>
+
+        <!-- 中间大窗：选一条资产，图就放到这一整块（双击进全屏） -->
+        <div class="ast-card ast-stage-card">
+          <div class="ast-stage" id="astStage">
+            <div class="ph"><span data-i18n="hint.pick_asset">从左边挑一条资产</span><br><span data-i18n="hint.zoom_block">选中的图就放大到这一整块</span></div>
+          </div>
+          <div class="ast-strip" id="astStrip"></div>
+          <div class="ast-stage-note" id="astStageNote" data-i18n="ast.note.ref">资产是引用，不是拷贝：删资产不动 input/ 里的文件。这里登记一次，四个页签都能引用。</div>
+        </div>
+
+        <!-- 右栏：详情吃满高度自己滚；RefMod 折成一条，点开才占地方 -->
+        <div class="ast-card ast-right">
+          <div id="astDetail">
+            <div class="ast-empty"><div class="t" data-i18n="status.no_asset">还没选资产</div><div class="s" data-i18n="ast.no_asset.s">选中后能在这里改名字、提示词片段、参考图与视图标签；形象档还能设主静帧、换参考音。新建走左侧两个按钮。</div></div>
+          </div>
+          <div id="astRefmod">
+            <div class="ast-rm-head" onclick="astRmToggle()">
+              <span data-i18n="fld.refmod">RefMod 潜空间模块</span>
+              <span class="mono" id="astRmCount" style="font-size:11.5px;font-weight:400;opacity:.6">0 个</span>
+              <span style="flex:1"></span>
+              <button type="button" class="ast-btn" style="height:24px;font-size:11px;padding:0 8px" onclick="event.stopPropagation();astRmLoad(true)" data-i18n="btn.refresh">刷新</button>
+              <span class="chev">▾</span>
+            </div>
+            <p class="sw-pick-note" style="margin:8px 0 0" data-i18n="st.refmod_note">把参考素材预编译成 .safetensors，用时装 --refmod。展开后可编译、看列表、删；编译完在视频页/角色替换页/生图页的 RefMod 挂载里勾选使用。</p>
+            <div class="ast-rm-body">
+              <div class="ast-rm-form">
+                <input id="astRmName" class="ast-input" placeholder="模块名，例如 hero_v1" data-i18n-ph="ph.module_name">
+                <div class="ast-rm-pair">
+                  <select id="astRmConcept" class="ast-input">
+                    <option value="character" selected data-i18n="optv.mode_character">character 角色</option>
+                    <option value="object" data-i18n="optv.mode_object">object 物体</option>
+                    <option value="scene" data-i18n="optv.mode_scene">scene 场景</option>
+                    <option value="motion" data-i18n="optv.mode_motion">motion 动作</option>
+                    <option value="audio" data-i18n="optv.mode_audio">audio 音频</option>
+                  </select>
+                  <select id="astRmDtype" class="ast-input">
+                    <option value="bf16" selected>bf16</option>
+                    <option value="f16">f16</option>
+                    <option value="f32">f32</option>
+                  </select>
+                </div>
+                <input id="astRmDesc" class="ast-input" placeholder="描述，例如 红披风女将，短发" data-i18n-ph="ph.person_desc">
+                <div class="ast-rm-acts">
+                  <button type="button" class="ast-btn" onclick="pickFile('refmodItems')" data-i18n="sec.pick_material">挑选素材</button>
+                  <button type="button" class="ast-btn" onclick="window.__refmodItems=[];renderRefModItems()" data-i18n="btn.clear_material">清空素材</button>
+                </div>
+                <span class="mono" id="astRmItems" style="font-size:12px;color:var(--ph-text-dim)" data-i18n="status.none_selected">未选择</span>
+                <div class="ast-rm-acts">
+                  <button type="button" class="ast-btn primary" onclick="astRmBuild()" data-i18n="btn.compile_refmod">编译 RefMod</button>
+                  <span class="mono" id="astRmStatus" style="font-size:12px"></span>
+                </div>
+              </div>
+              <div>
+                <div class="ast-row" style="gap:10px;margin:0 0 8px">
+                  <span style="font-size:12px;opacity:.66" data-i18n="fld.compiled_mod">已编译模块</span>
+                </div>
+                <div id="astRmList" class="ast-rm-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <input type="file" id="astFilePick" class="hidden" multiple onchange="phAssetAddFiles(this)">
+      <div id="astLb" class="ast-lb" onclick="phAssetLbClose()">
+        <img id="astLbImg" src="" alt="">
+        <div class="cap" id="astLbCap"></div>
+      </div>
+    </div>
+
+    <div id="pane-swap" class="stack">
+<section class="card" id="swpCol1">
+        <div class="pipe-hd">
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step1">一</span><span data-i18n="sec.model_params">模型参数</span></div>
+          <button class="btn btn-sm" onclick="openModal('mdlModalBox')" data-i18n="btn.model_check">模型体检</button>
+        </div>
+        <div class="sw-body">
+          <div class="sw-field">
+            <div class="lbl" data-i18n="sec.swap_engine">角色替换引擎</div>
+            <select id="swpEngineSel" onchange="onSwapEngineChange()">
+              <option value="ref2va" data-i18n="optv.swap_slice">参考切片 · 角色图对齐原片（可挂 LoRA）</option>
+              <option value="viggle_swap" data-i18n="optv.remake_swap">重制换人 · 6 步固定档（Remake swap 底座 11.78G）</option>
+              <option value="viggle_edit" data-i18n="optv.remake_edit">重制改戏 · 6 步固定档（Remake edit 底座 11.78G）</option>
+            </select>
+            <div class="field-hint" id="swpEngineHintBox" data-i18n="st.sw_base_ref">参考系底座：角色图与原片都走参考通道，可挂角色 LoRA；步数自填（快速档 4–6 步），分窗与参考缓存可调。</div>
+          </div>
+          <div class="sw-stack">
+            <div class="sw-field">
+              <div class="lbl" id="swpCkptLabelBox" data-i18n="fld.ref_main_model">参考系主模型</div>
+              <select id="swpCkptSel" onchange="onSwapCkptChange()"></select>
+            </div>
+            <div class="sw-field">
+              <div class="lbl" data-i18n="st.sw_lora">加速 / 风格 LoRA 与强度</div>
+              <div class="sw-lora">
+                <select
+    id="swpLoraSel"
+    class="sw-lora-sel"
+    onchange="syncSwapField('lora', this.value)"></select>
+                <input
+    type="number"
+    id="swpLoraStrInp"
+    class="mono sw-lora-num"
+    value="1.00"
+    step="0.01"
+    min="0"
+    max="2.0"
+    oninput="syncSwapField('loraStr', this.value)"
+    onchange="this.value=fmtLoraStr(this.value, 1.0)"/>
+              </div>
+            </div>
+            <div class="sw-pick-note mono" id="swpPickerNoteBox">本次会用：待解析</div>
+          </div>
+          <div class="sw-pair">
+            <div class="sw-field">
+              <div class="lbl">引擎预设 (--preset)</div>
+              <select id="swpPresetSel" onchange="onPresetChange('swp')"></select>
+              <div class="field-hint" data-i18n="st.preset_note">选了预设就用预设里的底座与 LoRA，本页底座的设置本次不生效</div>
+            </div>
+            <div></div>
+          </div>
+          <div class="sw-trio">
+            <div class="sw-field">
+              <div class="lbl" data-i18n="fld.dit_precision">DiT 精度</div>
+              <!-- 量化档位：auto 跟随底座判定，其余为强制项 -->
+              <select id="swpDitQuantSel"
+                      onchange="schedulePreview()">
+                <option value="auto" data-i18n="optv.follow_base">跟随底座判定</option>
+                <option value="nvfp4" data-i18n="optv.nvfp4">nvfp4 · 50 系</option>
+                <option value="nvfp4a8" data-i18n="optv.nvfp4a8">nvfp4a8 · 8 位激活</option>
+                <option value="w4a8">w4a8 · INT4</option>
+                <option value="int8">int8</option>
+              </select>
+            </div>
+            <div class="sw-field">
+              <div class="lbl" data-i18n="fld.text_encoder">文本编码器</div>
+              <select id="swpTextEncSel" onchange="schedulePreview()"></select>
+            </div>
+            <div class="sw-field">
+              <div class="lbl" data-i18n="fld.ref_token_trim">参考 Token 裁剪</div>
+              <!-- 参考图 token 裁剪：codec 提速、pcrg 动态，改动要重跑防呆 -->
+              <select id="swpRefTokensSel"
+                      onchange="enforceManualFoolproofing();schedulePreview()">
+                <option value="full" data-i18n="optv.ref_full">full · 完整参考</option>
+                <option value="codec" data-i18n="optv.codec_speed">codec · 提速 1.8×</option>
+                <option value="pcrg" data-i18n="optv.pcrg">pcrg · 动态裁剪</option>
+              </select>
+              <div class="field-hint hidden" id="swpRefTokHintBox"></div>
+            </div>
+          </div>
+          <div class="sw-refcache">
+            <div class="lbl">参考缓存 DnA (--ref-cache)</div>
+            <select
+    id="swpRefCacheSel"
+    onchange="schedulePreview()"
+    title="角色替换时角色图/原视频固定可缓存其编码结果；tela 0.4.9+ 的 DnA 档约 1.45× 加速" data-i18n-tt="tip.swp_ref_cache">
+              <option value="off" selected data-i18n="optv.off_ascii">off (关闭)</option>
+              <option value="dna" data-i18n="optv.dna_cache">dna (DnA 缓存)</option>
+              <option value="dna:4">dna:4 (4 步)</option>
+              <option value="dna:8">dna:8 (8 步)</option>
+              <option value="dna:16">dna:16 (16 步)</option>
+            </select>
+            <div class="field-hint" data-i18n="st.sw_cachedna">同一角色图 + 同一原视频连续试片的省钱档；Viggle Remake 的动态关键帧释放（--pins）与它互斥，二选一。</div>
+          </div>
+        </div>
+      </section>
+
 <section class="card" id="swpCol3">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step3">三</span><span data-i18n="sec.video_params">视频参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step2">二</span><span data-i18n="sec.video_params">视频参数</span></div>
           <span class="sub mono" id="swpSizePillTxt">自动匹配 · 0.98MP</span>
         </div>
         <div class="sw-body">
@@ -5419,9 +4946,10 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </details>
         </div>
       </section>
-      <section class="card" id="swpCol4">
+
+<section class="card" id="swpCol4">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step4">四</span><span data-i18n="sec.sampling">采样参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step3">三</span><span data-i18n="sec.sampling">采样参数</span></div>
           <span class="sub mono">步数 / 种子 / 连跑 / Spark</span>
         </div>
         <div class="sw-body">
@@ -5496,11 +5024,84 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </div>
         </div>
       </section>
+
+
+
+            <!-- Tela CLI 命令（后端即时编译，所见即所得） -->
+      <div id="swpCliCardBox" class="card cli-card">
+        <details class="fold cli-fold">
+          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n-tt="tip.cli_prev" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
+          <div class="cli-row">
+            <div id="sCliOut" class="mono cli-out cli-text"></div>
+            <button
+    type="button"
+    class="btn btn-sm cli-copy"
+    title="复制这条命令" data-i18n-tt="tip.copy_cmd"
+    onclick="copyCli('sCliOut')" data-i18n="btn.copy">复制</button>
+          </div>
+        </details>
+      </div>
+
     </div>
-    <div id="p-image-tail" class="stack hidden">
+
+    <!-- 生图片页签 -->
+    <div id="pane-image" class="stack hidden">
+<section class="card" id="imgCol1">
+        <div class="pipe-hd">
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step1">一</span><span data-i18n="sec.model_params">模型参数</span></div>
+          <span class="badge b-green" id="imgEngineBadgeTxt">检测出图底座...</span>
+        </div>
+        <div class="sub im-note" id="imgEngineNoteBox">出图默认调用原生 H3-Image（6 步 PDD，4–16MP）；本机未安装时自动降级至视频底座出单帧。</div>
+        <div class="sw-body">
+          <div class="sw-pair">
+            <div class="sw-field">
+              <div class="lbl" data-i18n="fld.img_main_model">生图主模型</div>
+              <select id="imgCkptSel" onchange="updateImgEngineBadge();refreshCompatibilitySelects();schedulePreview()"></select>
+            </div>
+            <div class="sw-field">
+              <div class="lbl">2D 出图 VAE（--image-vae）</div>
+              <select id="imgImgVaeSel" onchange="updateCli()"></select>
+            </div>
+          </div>
+          <div class="sw-pair">
+            <div class="sw-field">
+              <div class="lbl">引擎预设 (--preset)</div>
+              <select id="imgPresetSel" onchange="onPresetChange('img')"></select>
+              <div class="field-hint" data-i18n="st.preset_note2">选了预设就用预设里的底座与 LoRA，本页底座设置本次不生效</div>
+            </div>
+            <div></div>
+          </div>
+          <div class="sw-pair">
+            <div class="sw-field">
+              <div class="lbl" data-i18n="fld.text_encoder">文本编码器</div>
+              <select id="imgTextEncSel" onchange="updateCli()"></select>
+            </div>
+            <div class="sw-field">
+              <div class="lbl" data-i18n="fld.lora_style">风格 LoRA 与强度</div>
+              <div class="sw-lora">
+                <select
+    id="imgLoraSel"
+    class="sw-lora-sel"
+    onchange="syncImgField('lora', this.value)"></select>
+                <input
+    type="number"
+    id="imgLoraStrInp"
+    class="mono sw-lora-num"
+    value="0.80"
+    step="0.01"
+    min="0"
+    max="2.0"
+    oninput="syncImgField('loraStr', this.value)"
+    onchange="this.value=fmtLoraStr(this.value, 0.8)"/>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
 <section class="card" id="imgCol3">
         <div class="pipe-hd">
-          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step3">三</span><span data-i18n="sec.img_params">图片参数</span></div>
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step2">二</span><span data-i18n="sec.img_params">图片参数</span></div>
           <span class="sub mono" id="imgSizePillTxt">1536×2720</span>
         </div>
 
@@ -5682,6 +5283,495 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </details>
         </div>
       </section>
+
+
+
+      <!-- Tela CLI 命令（后端即时编译，所见即所得） -->
+      <div id="imgCliCardBox" class="card cli-card">
+        <details class="fold cli-fold">
+          <summary title="后端即时编译的参数段；提示词走临时文件，不会出现在命令行里" data-i18n-tt="tip.cli_prev" data-i18n="st.cli_prev">Tela CLI 命令（参数预览）</summary>
+          <div class="cli-row">
+            <div id="iCliOut" class="mono cli-out cli-text"></div>
+            <button
+    type="button"
+    class="btn btn-sm cli-copy"
+    title="复制这条命令" data-i18n-tt="tip.copy_cmd"
+    onclick="copyCli('iCliOut')" data-i18n="btn.copy">复制</button>
+          </div>
+        </details>
+      </div>
+
+    </div>
+
+    <!-- 参数冲突改由「生成入口上方的提示带 + 开跑前核对弹窗」两处呈现，左下角不再重复一块 -->
+
+    <!-- 显存/内存防爆条（按本机硬件实时算） -->
+    <div class="oom-bar" id="vidBar">
+      <span id="vidTxt">正在读取显卡与内存状态...</span>
+      <button
+    class="btn btn-sm hidden"
+    id="vidFixBtn"
+    onclick="autoFixOom()" data-i18n="btn.oom_guard">一键防 OOM</button>
+    </div>
+
+  </div>
+  </div>
+
+  <div class="p-mid">
+    <div id="vidStageHost"></div>
+
+    <!-- Execute Bar（三个页签共用，紧贴生成结果下方） -->
+    <div class="card p-exec" style="padding:12px 15px;display:flex;flex-direction:column;gap:9px;">
+      <button
+    class="btn-primary"
+    id="vidRootBtn"
+    onclick="submitGeneration()" data-i18n="btn.start_generate">开始生成</button>
+      <div id="pCtaHint" style="font-size:11.5px;color:var(--ink-3);line-height:1.55" data-i18n="st.gen_dont_close">生成中别关窗口：关掉窗口会中断正在跑的任务，关了再开也接不回来（真要关会先弹确认。要断就跑完或点取消）。</div>
+    </div>
+
+    <!-- 生成历史（跟在生成按钮下方，三个页签共用） -->
+    <aside class="p-side" id="proSide">
+      <div class="lbl" style="margin-bottom:2px;">
+        <span data-i18n="sec.history">生成历史</span>
+        <span class="in-row">
+          <button
+    class="btn btn-sm"
+    style="padding:2px 8px;"
+    onclick="openPackLib()" data-i18n="sec.package">素材包</button>
+          <button
+    class="btn btn-sm"
+    style="padding:2px 8px;"
+    onclick="openOutputFolder()" data-i18n="fld.out_dir">输出目录</button>
+        </span>
+      </div>
+      <div class="gal-row" id="appGalRow">
+        <div class="sub" style="grid-column:1/-1;text-align:center;padding:14px;">暂无作品，生成后自动显示在此</div>
+      </div>
+      <div
+    class="sub mono"
+    id="galFoot"
+    style="padding:4px 2px 0;font-size:11px;"></div>
+    </aside>
+  </div>
+
+  <div class="p-tail" id="proTail">
+    <div id="p-video-tail" class="stack hidden">
+
+<section class="card" id="vidCol2">
+        <div class="pipe-hd">
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step4">四</span><span data-i18n="sec.related">相关素材</span></div>
+          <div class="sv-tools">
+            <button
+    class="btn btn-sm"
+    onclick="openSplitter()"
+    title="整段剧情 → 按窗口自动拆成 N 段并插 ||" data-i18n-tt="tip.splitter_open" data-i18n="fld.tokenizer">拆词器</button>
+            <button
+              class="btn btn-sm"
+              onclick="openGroups()"
+              title="分段接力：每组独立 9 图 / 3 视频 / 3 音频、独立词与秒数；组间勾选则取上组末帧引导，不勾硬切" data-i18n-tt="tip.groups_open"
+            ><span data-i18n="sec.mat_seg_relay">素材组 · 分段接力</span><span id="grpBadge" class="sv-badge"></span></button>
+            <button class="btn btn-sm btn-blue" onclick="aiVideoPrompt(this)" data-i18n="btn.ai_polish">AI 润色</button>
+          </div>
+        </div>
+
+        <div class="stack" style="gap:10px;">
+          <div class="seg" id="vidSubSeg">
+            <button
+    class="seg-item active"
+    data-val="standard"
+    onclick="setVidSubmode('standard')"
+    title="纯文生，或者挂一张参考图（不挂就是纯文生）" data-i18n-tt="tip.submode_standard" data-i18n="opt.t2v_ref">文生 / 参考图</button>
+            <button
+    class="seg-item"
+    data-val="multiref"
+    onclick="setVidSubmode('multiref')"
+    title="多参模式：最多 9 图 + 3 视频 + 3 音频（多视频自动合并；多音频按 1→3 顺序成为 &lt;Audio 1..3&gt;）" data-i18n-tt="sec.multi_tt" data-i18n="sec.multi">多参 (≤9图+3视+3音)</button>
+            <button
+    class="seg-item"
+    data-val="fl2va"
+    onclick="setVidSubmode('fl2va')" data-i18n="sec.fl2va">首尾帧 · FL2VA</button>
+            <button
+    class="seg-item"
+    data-val="inpaint"
+    onclick="setVidSubmode('inpaint')"
+    title="局部重绘：底片（视频 / 帧序列 latent）+ 遮罩，只重绘遮罩里的区域" data-i18n-tt="tip.submode_inpaint" data-i18n="fld.inpaint">局部重绘</button>
+            <button
+    class="seg-item"
+    data-val="shots"
+    onclick="setVidSubmode('shots')"
+    title="故事板连拍：每镜独立提示词 / 时长 / 种子，可链式接下一镜" data-i18n-tt="tip.submode_shots" data-i18n="sec.storyboard">故事板</button>
+          </div>
+
+          <!-- 文生 / 参考图：一个投放口就够 -->
+          <div id="vid-std-box">
+            <div
+    class="drop"
+    id="vidRefDropBox"
+    onclick="pickFile('vidSingle')">
+              <div class="sv-drop-t" data-i18n="st.vp_first_ref">+ 首帧 / 单图参考（可选，未上传则纯文生）</div>
+            </div>
+          </div>
+
+          <!-- 多参：九个图槽 + 一段可选的生效范围细调 -->
+          <div id="vid-multi-box" class="hidden">
+            <div class="mref-panel" id="pVidMultiSlots"></div>
+            <div class="ast-inline">
+              <button type="button" class="btn btn-sm" onclick="phPickTo('vidRef')" data-i18n="btn.pick_from_lib">从资产库选图</button>
+              <button type="button" class="btn btn-sm" onclick="phPickTo('vidAud')" data-i18n="btn.pick_voice">选音色</button>
+              <span class="ast-inline-tip" data-i18n="st.vp_asset_link">引用资产：资产换图后，已排好的镜头下次跑片自动跟上</span>
+            </div>
+            <details id="vidAssetScopeBox" class="sv-scope">
+              <summary class="sub sv-scope-sum" data-i18n="st.vp_scope">素材生效范围（可选）：某几张图只用于某几窗、音频只取一段</summary>
+              <div class="sv-scope-grid sv-mt7">
+                <div class="sv-f">
+                  <div class="lbl">参考图用在第几窗 (--ref :w)</div>
+                  <input
+    type="text"
+    class="mono"
+    id="vidRefWinInp"
+    placeholder="例如 1=0-3; 3=5"
+    oninput="updateCli()"/ data-i18n-ph="ph.plan_example">
+                  <div class="sub sv-tip" data-i18n-html="hint.slot_map">按槽位号写，<code class="mono">1=0-3</code> 表示 Picture 1 只在第 0–3 窗生效；多个用分号隔开；留空即全段生效。窗号从 0 数起。</div>
+                </div>
+                <div class="sv-f">
+                  <div class="lbl">音频只取这一段 (--audio :起-止)</div>
+                  <input
+    type="text"
+    class="mono"
+    id="vidAudioSpanInp"
+    placeholder="例如 12.5-18"
+    oninput="updateCli()"/ data-i18n-ph="ph.seg_len_example">
+                  <div class="sub sv-tip" data-i18n="st.vp_audio_slice">单位秒，只切音频、不改画面时长；留空即整条。需音频轨模式选「自定义音频」才生效。</div>
+                </div>
+                <div class="sv-f">
+                  <div class="lbl">参考图像素档 (--ref :size)</div>
+                  <input
+    type="text"
+    class="mono"
+    id="vidRefSizeInp"
+    placeholder="例如 0.92mp 或 768x1344"
+    oninput="updateCli()"/ data-i18n-ph="ph.size_example">
+                  <div class="sub sv-tip" data-i18n="st.vp_ref_size">参考图先缩到这个像素档再送进模型：多图参考吃显存就往下调，画面要细就往上抬；留空即引擎默认。</div>
+                </div>
+                <div class="sv-f">
+                  <div class="lbl">只进提示词编码器 (--ref :prompt)</div>
+                  <input
+    type="text"
+    class="mono"
+    id="vidRefPromptInp"
+    placeholder="例如 2 或 1,3"
+    oninput="updateCli()"/ data-i18n-ph="ph.segs_example">
+                  <div class="sub sv-tip" data-i18n="st.vp_ref_prompt">写槽位号：这几张只喂提示词编码器、不落 VAE latent，省显存，也不会把参考内容画进画面；留空即全部照常进画面。</div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- 首尾帧：两个投放口并排 -->
+          <div id="vid-fl-box" class="g2 hidden">
+            <div
+    class="drop"
+    id="vidFirstDropBox"
+    onclick="pickFile('vidFirst')">
+              <div class="sv-drop-strong" data-i18n="fld.first_frame">起始首帧图</div>
+              <div class="sub">--first-frame</div>
+            </div>
+            <div
+    class="drop"
+    id="vidLastDropBox"
+    onclick="pickFile('vidLast')">
+              <div class="sv-drop-strong" data-i18n="fld.last_frame">结束尾帧图</div>
+              <div class="sub">--last-frame</div>
+            </div>
+          </div>
+
+          <!-- 局部重绘：底片 + 遮罩，下面两排是遮罩的细调 -->
+          <div id="vid-inp-box" class="hidden">
+            <div class="g2">
+              <div
+    class="drop"
+    id="vidCanvasDropBox"
+    onclick="pickFile('vidCanvas')">
+                <div class="sv-drop-strong" data-i18n="st.vp_canvas">+ 底片 (--canvas)</div>
+                <div class="sub" id="pVidCanvasHint">视频 / 帧序列 latent.safetensors 最稳；单张图片引擎按 1 帧算</div>
+              </div>
+              <div
+    class="drop"
+    id="vidMaskDropBox"
+    onclick="pickFile('vidMask')">
+                <div class="sv-drop-strong" data-i18n="st.vp_mask">+ 遮罩 (--mask)</div>
+                <div class="sub" id="pVidMaskHint" data-i18n="st.vp_mask_hint">白色 = 要重绘的区域（PNG）</div>
+              </div>
+            </div>
+            <div class="g3 sv-mt9">
+              <div class="sv-f">
+                <div class="lbl">重绘强度 (--denoise)</div>
+                <input
+    type="number"
+    class="mono"
+    id="vidDenoiseInp"
+    value="0.55"
+    min="0"
+    max="1"
+    step="0.01"
+    oninput="updateCli()"/>
+              </div>
+              <div class="sv-f">
+                <div class="lbl">差异扩散 (--diff-diffusion)</div>
+                <select id="vidDiffDiffSel" onchange="updateCli()">
+                  <option value="auto" selected data-i18n="opt.auto">自动</option>
+                  <option value="on">on</option>
+                  <option value="off">off</option>
+                </select>
+              </div>
+              <div class="sv-f">
+                <div class="lbl">面部修复 (--facefix)</div>
+                <select id="vidFacefixSel" onchange="updateCli()">
+                  <option value="off" selected data-i18n="optv.off_zh">关</option>
+                  <option value="on" data-i18n="optv.on_zh">开</option>
+                </select>
+              </div>
+            </div>
+            <div class="g3 sv-mt9">
+              <div class="sv-baseline">
+                <label class="sv-chk"><input type="checkbox" id="vidMaskInvInp" onchange="updateCli()" /> <span data-i18n="st.inv_mask">反转遮罩 (:invert)</span></label>
+              </div>
+              <div class="sv-f">
+                <div class="lbl">外扩 px (:grow)</div>
+                <input
+    type="number"
+    class="mono"
+    id="vidMaskGrowInp"
+    value="0"
+    min="0"
+    max="256"
+    step="1"
+    oninput="updateCli()"/>
+              </div>
+              <div class="sv-f">
+                <div class="lbl">羽化 px (:feather)</div>
+                <input
+    type="number"
+    class="mono"
+    id="vidMaskFeatherInp"
+    value=""
+    min="0"
+    max="256"
+    step="1"
+    placeholder="留空不加"
+    oninput="updateCli()"/ data-i18n-ph="ph.blank_none">
+              </div>
+            </div>
+            <div class="hint sv-mt6" data-i18n-html="hint.mask_name">上面三项会按顺序拼到 <span class="mono">--mask</span> 后面，文件名不用改。</div>
+          </div>
+
+          <!-- 故事板：分镜列表由脚本渲染，这里只留工具栏与外壳 -->
+          <div id="vid-shots-box" class="hidden">
+            <div class="sv-shots-bar">
+              <button
+    class="btn btn-sm btn-blue"
+    type="button"
+    onclick="addShot()" data-i18n="btn.add_shot">＋ 添加分镜</button>
+              <label class="sv-chk" title="第 1 镜的 CFG 会成为后续各镜的 CFG" data-i18n-tt="st.shots_follow_tt">
+                <input
+    type="checkbox"
+    id="vidShotsFollowInp"
+    checked
+    onchange="state.video.shotsFollowFirst=this.checked;updateCli()"/> <span data-i18n="st.shots_follow">后续镜沿用第 1 镜 CFG</span>
+              </label>
+              <span class="sub" id="vidShotsCountTxt">0 镜</span>
+            </div>
+            <div
+    id="vidShotsListBox"
+    class="stack"
+    style="gap:8px;"></div>
+            <div class="hint sv-mt6" data-i18n="st.vp_shot_note">每镜各有自己的提示词；秒数与帧数二选一（填了帧数就按帧数算，自动对齐到 17k+5）。整段按镜序渲染、自动接上一镜末帧，总帧数是各镜之和。若同时用了首尾帧，两套接续方式由引擎自行取舍。</div>
+          </div>
+
+          <!-- 正向提示词 -->
+          <div>
+            <div class="lbl">
+              <span class="sv-title-row"><span data-i18n="fld.prompt">正向提示词</span><button class="btn btn-sm" type="button" onmousedown="event.preventDefault()" onclick="insertCutSymbol()" title="在光标处插入 || 分窗符：只在需要分段接力时用；不加 || 默认整段一次生成" data-i18n-tt="tip.insert_cut">+ ||</button><button class="btn btn-sm" type="button" onclick="fillVidTemplate()" title="填入官方三段式骨架，按镜头替换内容" data-i18n-tt="tip.fill_template" data-i18n="fld.structure_tpl">结构模板</button><button class="btn btn-sm" type="button" onclick="splitPromptByWindows(this)" title="按当前时长和单窗帧数算出要拆几窗，把一段总提示词拆成 窗1 || 窗2 || …（配了大模型就让模型逐窗改写，没配就原样按窗复制）" data-i18n-tt="tip.split_prompt" data-i18n="fld.per_window_tokenize">按窗拆词</button></span>
+              <label class="sv-chk"><input type="checkbox" id="vidKeepRawInp" checked /> <span data-i18n="st.keep_script">保持原剧本（不自动拼接英文前置词）</span></label>
+            </div>
+            <textarea
+    id="vidPromptInp"
+    data-atref="video"
+    rows="16"
+    placeholder="支持中文精排分镜脚本、|| 切镜符，或 H3 英文三段 / 六段式...（输入 @ 可插入 &lt;Picture n&gt; / &lt;Video n&gt; / &lt;Audio n&gt;）" data-i18n-ph="ph.vid_prompt"
+    oninput="syncVidField('prompt', this.value)"></textarea>
+          </div>
+
+          <!-- 负向提示词：CFG ≤ 1 时由脚本整块隐藏 -->
+          <div id="vidNegWrapBox" class="hidden">
+            <div class="lbl">负向提示词 (--prompt-neg，仅 CFG &gt; 1.0 生效)</div>
+            <input
+    type="text"
+    id="vidNegInp"
+    placeholder="负面词可以这么写：blurry, distorted face, low quality"
+    oninput="syncGuideHints();updateCli()"/ data-i18n-ph="ph.negative_hint">
+          </div>
+
+          <!-- 音频：生成 / 继承原声 / 外部音轨 / 静音，选外部音轨才出上传按钮 -->
+          <div class="g2">
+            <div>
+              <div class="lbl" data-i18n="fld.audio_mode">音频轨模式</div>
+              <select onchange="syncVidField('audio', this.value)" id="vidAudioSel">
+                <option value="generate" selected data-i18n="optv.audio_gen">AI 生成 · 32kHz 立体声</option>
+                <option value="forced" data-i18n="optv.audio_from_ref">沿用参考视频原声</option>
+                <option value="custom_file" data-i18n="optv.audio_external_drive">用使用外部音轨作为驱动</option>
+                <option value="none" data-i18n="optv.mute_output">静音输出</option>
+              </select>
+              <div class="sub" data-i18n="st.vp_audio_slot">挂了参考音频槽（1→3 条）时这一项固定按 generate 发；要整段外部原声就走右边那个上传槽</div>
+            </div>
+            <div class="hidden" id="vidAudioFileWrapBox">
+              <div class="lbl">外部音轨 (.wav/.mp3/.m4a)</div>
+              <button
+    id="vidAudioBtn"
+    class="btn sv-wide"
+    onclick="pickFile('vidAudio')" data-i18n="btn.pick_audio">选择外部音频</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+
+    </div>
+    <div id="p-swap-tail" class="stack hidden">
+
+<section class="card" id="swpCol2">
+        <div class="pipe-hd">
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step4">四</span><span data-i18n="sec.related">相关素材</span></div>
+          <button class="btn btn-sm btn-blue" onclick="aiPolishSwap(this)" data-i18n="btn.ai_expand_swap">AI 扩写角色替换指令</button>
+        </div>
+        <div class="sw-body">
+          <div class="sw-pair">
+            <div
+    class="drop"
+    id="swpRoleDropBox"
+    onclick="pickFile('swapRole')">
+              <div class="swatch sw-badge-role" data-i18n="sec.character">角色</div>
+              <div class="sw-drop-title" data-i18n="st.sw_ref1">角色参考图 &lt;Picture 1&gt;</div>
+            </div>
+            <div
+    class="drop"
+    id="swpVidDropBox"
+    onclick="pickFile('swapVid')">
+              <div class="swatch sw-badge-vid" data-i18n="sec.video">视频</div>
+              <div class="sw-drop-title" data-i18n="st.sw_src1">原动作视频 &lt;Video 1&gt;</div>
+            </div>
+          </div>
+          <div class="ast-inline">
+            <button type="button" class="btn btn-sm" onclick="phPickTo('swapRole')" data-i18n="btn.use_lib_identity">用资产库角色图</button>
+            <span class="ast-inline-tip" data-i18n="st.sw_use_asset">直接把资产里的人物图设为 Picture 1</span>
+          </div>
+          <div class="sw-field">
+            <div class="lbl">追加服装 / 道具 / 场景参考图（可选 &lt;Picture 2..9&gt;，点格上传或拖入）</div>
+            <div class="mref-panel" id="pSwapExtraSlots"></div>
+            <div class="ast-inline">
+              <button type="button" class="btn btn-sm" onclick="phPickTo('swapExtra')" data-i18n="btn.add_asset_img">追加资产图</button>
+            </div>
+          </div>
+          <div id="swpPinsWrapBox" class="sw-pair hidden">
+            <div class="sw-field">
+              <div class="lbl">关键帧锚定 (--pins，可选，逗号分隔)</div>
+              <input
+    type="text"
+    id="pSwapPins"
+    placeholder="如 12,184 或 none,0（项数必须=参考图张数）"
+    oninput="schedulePreview()"/ data-i18n-ph="ph.ref_trim_spec">
+              <div class="field-hint" data-i18n="st.sw_pins_hint">每张参考图一个 0-based 帧号，none = 该图不锚定；留空 = 三视图自由角色替换。</div>
+            </div>
+            <div class="sw-field">
+              <div class="lbl">关键帧释放点 (--keyframe-until)</div>
+              <input
+    type="number"
+    id="pSwapKeyframeUntil"
+    class="mono"
+    value="0.9"
+    step="0.01"
+    min="0"
+    max="1"
+    oninput="schedulePreview()"/>
+              <div class="field-hint" data-i18n="st.sw_kf_hint">0..1，默认 0.9；pins 生效期间引擎会跳过 DnA 参考缓存。</div>
+            </div>
+          </div>
+          <div class="sw-pair">
+            <div class="sw-field">
+              <div class="lbl"><span data-i18n="sec.swap_target">原视频替换对象 </span><button class="btn btn-sm btn-blue sw-lbl-btn" onclick="aiAnalyzeSwap('video', this)" data-i18n="btn.ai_detect">AI 识别</button></div>
+              <input
+    type="text"
+    id="swpTargetInp"
+    placeholder="单人镜头不用填"
+    oninput="syncSwapField('target', this.value)"/ data-i18n-ph="ph.camera_note">
+            </div>
+            <div class="sw-field">
+              <div class="lbl"><span data-i18n="fld.new_identity">新角色特征 </span><button class="btn btn-sm btn-blue sw-lbl-btn" onclick="aiAnalyzeSwap('role', this)" data-i18n="btn.ai_detect">AI 识别</button></div>
+              <input
+    type="text"
+    id="swpRoleDescInp"
+    placeholder="写外观，或点 AI 识别"
+    oninput="syncSwapField('role', this.value)"/ data-i18n-ph="ph.swap_prompt">
+            </div>
+          </div>
+          <div class="sw-pair">
+            <div class="sw-field">
+              <div class="lbl" data-i18n="fld.character_type">角色类型</div>
+              <select id="swpCharTypeSel" onchange="setSwapCharType(this.value)">
+                <option value="realistic" data-i18n="optv.style_real">真人写实</option>
+                <option value="cartoon_3d">3D 卡通 / Q 版（精细度自动提高）</option>
+                <option value="anime" data-i18n="optv.style_anime">二次元动漫</option>
+              </select>
+            </div>
+            <div class="sw-field">
+              <div class="lbl" data-i18n="fld.instr_structure">指令结构</div>
+              <select id="swpStyleSel" onchange="updateSwapCustomPreview()">
+                <option value="concise" data-i18n="optv.short_sentence">简洁单句（推荐）</option>
+                <option value="h3_6section" data-i18n="optv.h3_six">H3 六段式（强锁结构）</option>
+              </select>
+            </div>
+          </div>
+          <div class="sw-field">
+            <div class="lbl"><span data-i18n="st.sw_prompt">角色替换终版提示词（支持自定义微调）</span><button class="btn btn-sm" onclick="resetSwapCustomPrompt()" data-i18n="btn.restore_autostitch">恢复自动拼接</button></div>
+            <textarea
+    id="swpCustomPromptInp"
+    rows="12"
+    placeholder="留空则按上方表单自动生成标准角色替换指令..." data-i18n-ph="ph.swap_prompt_note"
+    oninput="state.swap.customPrompt=this.value;updateCli()"></textarea>
+          </div>
+        </div>
+      </section>
+
+      
+    </div>
+    <div id="p-image-tail" class="stack hidden">
+
+<section class="card" id="imgCol2">
+        <div class="pipe-hd">
+          <div class="step-t"><span class="pipe-tag mono" data-i18n="st.step3">三</span><span data-i18n="sec.related">相关素材</span></div>
+          <div class="im-actions">
+            <button class="btn btn-sm btn-blue" onclick="aiImagePrompt(this)" data-i18n="btn.ai_polish">AI 润色</button>
+          </div>
+        </div>
+        <div class="sw-body">
+          <div class="mref-panel" id="pImgRefSlots"></div>
+          <div class="ast-inline">
+            <button type="button" class="btn btn-sm" onclick="phPickTo('imgRef')" data-i18n="btn.pick_from_lib">从资产库选图</button>
+          </div>
+          <div class="lbl im-lbl-tight" data-i18n="img.desc_lbl">画面描述 / 提示词（可用 &lt;Picture 1..9&gt; 指代上面各格）</div>
+          <textarea
+    id="imgPromptInp"
+    data-atref="image"
+    rows="10"
+    data-i18n-ph="ph.img_prompt" placeholder="中近景人像、光学质感或商业海报描述；中英文均可，可用 <Picture 1..9>...（输入 @ 插入）"
+    oninput="syncImgField('prompt', this.value)"></textarea>
+          <label class="im-check">
+            <input type="checkbox" id="imgKeepRawInp" /> <span data-i18n="st.keep_prompt">保持原提示词（挂参考图时亦不补前缀）</span>
+          </label>
+        </div>
+      </section>
+
     </div>
 
       <!-- 高清超分（独立入口：只放大，不重新生成） -->
@@ -7421,9 +7511,9 @@ const I18N = {
     'mref.img': '参考图',
     'mref.vid': '参考视频',
     'mref.aud': '参考音频',
-    'mref.hint.img': '点选或拖入，按槽位编号 &lt;Picture 1..9&gt;',
-    'mref.hint.vid': '按 1→3 依次作为参考，编号 &lt;Video 1..N&gt;',
-    'mref.hint.aud': '按 1→3 依次编号 &lt;Audio 1..N&gt;；音轨模式固定 generate',
+    'mref.hint.img': '点选或拖入，编号 &lt;Picture 1..9&gt;',
+    'mref.hint.vid': '按 1→3 编号 &lt;Video 1..N&gt;',
+    'mref.hint.aud': '按 1→3 编号 &lt;Audio 1..N&gt;；音轨固定 generate',
     'mref.hint.swap': 'Picture 1 是角色图，这里从 Picture 2 起',
     'img.desc_lbl': '画面描述 / 提示词（可用 <Picture 1..9> 指代上面各格）',
     'ph.img_prompt': '中近景人像、光学质感或商业海报描述；中英文均可，可用 <Picture 1..9>…（输入 @ 插入）',
@@ -8151,6 +8241,7 @@ const I18N = {
     'tip.open_out': '实在要外部查看再用这个',
     'tip.drop_image': '点选上传，或直接把图片拖进来',
     'tip.remove': '移除',
+    'tip.preview_play': '播放 / 暂停',
     'tip.drop_file': '点选上传，或直接把文件拖进来',
     'tip.move_up': '上移（更早融合）',
     'tip.move_down': '下移',
@@ -8666,9 +8757,9 @@ const I18N = {
     'mref.img': 'Reference images',
     'mref.vid': 'Reference videos',
     'mref.aud': 'Reference audio',
-    'mref.hint.img': 'Click or drop; slots are numbered &lt;Picture 1..9&gt;',
-    'mref.hint.vid': 'Used as references in the order 1→3, numbered &lt;Video 1..N&gt;',
-    'mref.hint.aud': 'Numbered 1→3 as &lt;Audio 1..N&gt;; audio-track mode always uses generate',
+    'mref.hint.img': 'Click or drop; numbered &lt;Picture 1..9&gt;',
+    'mref.hint.vid': 'Numbered 1→3 as &lt;Video 1..N&gt;',
+    'mref.hint.aud': 'Numbered 1→3 as &lt;Audio 1..N&gt;; audio track stays generate',
     'mref.hint.swap': 'Picture 1 is the character image; this grid starts at Picture 2',
     'img.desc_lbl': 'Image description / prompt (use <Picture 1..9> to refer to the slots above)',
     'ph.img_prompt': 'Describe a medium portrait, a glassy studio look or a commercial poster; Chinese or English, and <Picture 1..9> … (@ inserts)',
@@ -9396,6 +9487,7 @@ const I18N = {
     'tip.open_out': 'Use this only when you really need to look at the file outside the app',
     'tip.drop_image': 'Click to upload, or drop an image straight in',
     'tip.remove': 'Remove',
+    'tip.preview_play': 'Play / pause',
     'tip.drop_file': 'Click to upload, or drop a file straight in',
     'tip.move_up': 'Move up (blend earlier)',
     'tip.move_down': 'Move down',
@@ -13591,11 +13683,30 @@ function mrefTileHTML(kind, slot) {
       <span class="mref-plus">+</span><span class="mref-idx">${label}</span>
     </div>`;
   }
-  const thumb = kind === 'image'
-    ? `<img src="${esc(it.url)}" alt="">`
-    : `<div class="mref-kind ${kind}">${kind === 'video' ? '视频' : '音频'}</div>`;
-  return `<div class="mref-tile filled" data-kind="${kind}" data-slot="${slot}" onclick="pickMulti('${kind}',${slot})" title="${esc(it.name)}">
-    ${thumb}
+  /* 图：静帧；视频：静音首帧 + 中心播放键；音频：矮条（左播放键 + 右波形，对齐 Voice Studio 参考波形） */
+  let thumb;
+  if (kind === 'image') {
+    thumb = `<img src="${esc(it.url)}" alt="" onload="mrefFitImg(this)">`;
+  } else if (kind === 'video') {
+    thumb = `<video class="mref-media" src="${esc(it.url)}#t=0.12" muted loop playsinline preload="metadata"
+      onended="mrefPlayEnd(this)"></video>`;
+  }
+  const play = kind === 'image' ? ''
+    : `<button class="mref-play" title="播放 / 暂停" data-i18n-tt="tip.preview_play"
+        onclick="event.stopPropagation();mrefPlayToggle(this)">▶</button>`;
+  if (kind === 'audio') {
+    return `<div class="mref-tile filled" data-kind="audio" data-slot="${slot}" data-src="${esc(it.url)}"
+        onclick="mrefTileClick(event,this,'audio',${slot})" title="${esc(it.name)}">
+      <div class="mref-audio">${play}<canvas class="mref-wave" data-src="${esc(it.url)}"></canvas></div>
+      <audio class="mref-media" src="${esc(it.url)}" preload="metadata" onended="mrefPlayEnd(this)"></audio>
+      <div class="mref-name"><span class="mref-badge">${label}</span><span class="mref-nm">${esc(it.name)}</span>
+        <button class="mref-del" title="移除" data-i18n-tt="tip.remove" onclick="event.stopPropagation();removeMultiItem('audio',${slot})">×</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="mref-tile filled" data-kind="${kind}" data-slot="${slot}" data-src="${esc(it.url)}"
+      onclick="mrefTileClick(event,this,'${kind}',${slot})" title="${esc(it.name)}">
+    ${thumb}${play}
     <span class="mref-badge">${label}</span>
     <button class="mref-del" title="移除" data-i18n-tt="tip.remove" onclick="event.stopPropagation();removeMultiItem('${kind}',${slot})">×</button>
     <div class="mref-name">${esc(it.name)}</div>
@@ -13653,9 +13764,138 @@ function mrefHoleNote(kind, list) {
   const holes = max + 1 - list.length;
   if (holes <= 0) return '';
   return uiLang === 'en'
-    ? ' · ' + holes + ' empty slot(s) skipped; ref numbers rewritten to send order'
-    : ' · 空 ' + holes + ' 格不发送，编号按实际发送顺序自动改写';
+    ? holes + ' empty slot(s) skipped; ref numbers rewritten to send order'
+    : '空 ' + holes + ' 格不发送，编号按实际发送顺序自动改写';
 }
+
+/* 有空格时单独占一行（挂在对应槽位下方），标题行永远只放一行静态说明 */
+function mrefHoleLine(kind, list) {
+  const t = mrefHoleNote(kind, list);
+  return t ? `<div class="mref-hole">${t}</div>` : '';
+}
+
+/* 图片槽是 3:2 方框：竖构图整张缩进去（contain），横构图铺满（cover），都不裁掉主体 */
+window.mrefFitImg = function (im) {
+  if (!im || !im.naturalWidth) return;
+  if (im.naturalHeight > im.naturalWidth * 1.02) im.classList.add('fit-contain');
+  else im.classList.remove('fit-contain');
+};
+
+/* 槽位试听 / 试看：同一时间只放一个，再点一次暂停并回到起始帧 */
+/* 点格子：正在放的那格点一下先停住（别顺手又把选文件弹出来），其余照旧换素材 */
+window.mrefTileClick = function (ev, tile, kind, slot) {
+  if (tile && tile.classList.contains('playing')) {
+    const b = tile.querySelector('.mref-play');
+    if (b) mrefPlayToggle(b);
+    return;
+  }
+  pickMulti(kind, slot);
+};
+window.mrefPlayToggle = function (btn) {
+  const tile = btn && btn.closest('.mref-tile');
+  const media = tile && tile.querySelector('video, audio');
+  if (!media) return;
+  Array.prototype.forEach.call(document.querySelectorAll('.mref-media'), function (m) {
+    if (m === media || m.paused) return;
+    m.pause();
+    const t = m.closest('.mref-tile');
+    const b = t && t.querySelector('.mref-play');
+    if (b) b.textContent = '▶';
+    if (t) t.classList.remove('playing');
+    if (m.tagName === 'VIDEO') { try { m.currentTime = 0.12; } catch (e) {} }
+  });
+  if (media.paused) {
+    const pr = media.play();
+    tile.classList.add('playing');
+    if (pr && pr.then) pr.then(function () { btn.textContent = '❚❚'; }).catch(function () { btn.textContent = '▶'; tile.classList.remove('playing'); });
+    else btn.textContent = '❚❚';
+  } else {
+    media.pause();
+    btn.textContent = '▶';
+    tile.classList.remove('playing');
+    if (media.tagName === 'VIDEO') { try { media.currentTime = 0.12; } catch (e) {} }
+  }
+};
+window.mrefPlayEnd = function (media) {
+  const t = media && media.closest('.mref-tile');
+  const b = t && t.querySelector('.mref-play');
+  if (b) b.textContent = '▶';
+  if (t) t.classList.remove('playing');
+  if (media.tagName === 'VIDEO') { try { media.currentTime = 0.12; } catch (e) {} }
+};
+
+/* 音频槽画真实波形：拿文件解码后取包络，失败就画一条平线（不挡试听） */
+(function () {
+  const cache = window.__phWavePeaks || (window.__phWavePeaks = {});
+  const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+
+  function peaksOf(url, want) {
+    if (cache[url]) return Promise.resolve(cache[url]);
+    return fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+      const ctx = new AC(1, 1, 44100);
+      return ctx.decodeAudioData(buf.slice(0)).then(function (ab) {
+        const ch = ab.getChannelData(0);
+        const n = 400;
+        const step = Math.max(1, Math.floor(ch.length / n));
+        const out = new Array(n).fill(0);
+        let peak = 0;
+        for (let i = 0; i < n; i++) {
+          let m = 0;
+          const s = i * step, e = Math.min(ch.length, s + step);
+          for (let j = s; j < e; j += 4) { const v = ch[j] < 0 ? -ch[j] : ch[j]; if (v > m) m = v; }
+          out[i] = m;
+          if (m > peak) peak = m;
+        }
+        if (peak > 0) for (let i = 0; i < n; i++) out[i] /= peak;
+        cache[url] = out;
+        return out;
+      });
+    });
+  }
+
+  /* 波形画法对齐 PigHoush Voice Studio 参考波形：按像素宽排细竖条、居中对称、静默处留一条细基线 */
+  function paint(cv, peaks) {
+    const rect = cv.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(rect.width * dpr);
+    cv.height = Math.round(rect.height * dpr);
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = rect.width, h = rect.height;
+    const color = getComputedStyle(cv).color || '#4E9BE8';
+    const bw = 1.4, step = bw + 1.4;
+    const bars = Math.max(6, Math.floor(w / step));
+    const mid = h / 2 + 0.5;
+    const amp = h / 2 - 2;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = color;
+    for (let i = 0; i < bars; i++) {
+      let v = 0.1;
+      if (peaks && peaks.length) {
+        const a = Math.floor(i * peaks.length / bars);
+        const b = Math.max(a + 1, Math.floor((i + 1) * peaks.length / bars));
+        for (let k = a; k < b && k < peaks.length; k++) if (peaks[k] > v) v = peaks[k];
+      }
+      const bh = Math.max(1.5, v * amp * 2);
+      ctx.fillRect(i * step, mid - bh / 2, bw, bh);
+    }
+  }
+
+  window.mrefPaintWaves = function (root) {
+    const scope = root || document;
+    Array.prototype.forEach.call(scope.querySelectorAll('.mref-wave'), function (cv) {
+      const url = cv.dataset.src;
+      if (!url || cv.dataset.painted === url) return;
+      cv.dataset.painted = url;
+      paint(cv, null);                       // 先摆一条静线，解码完再重画
+      peaksOf(url, 400).then(function (peaks) {
+        if (document.body.contains(cv)) paint(cv, peaks);
+      }).catch(function () {});
+    });
+  };
+})();
 
 function renderVidMultiList() {
   const imgs = multiBucket('image'), vids = multiBucket('video'), auds = multiBucket('audio');
@@ -13663,14 +13903,15 @@ function renderVidMultiList() {
   const vrow = Array.from({ length: 3 }, (_, i) => mrefTileHTML('video', i)).join('');
   const arow = Array.from({ length: 3 }, (_, i) => mrefTileHTML('audio', i)).join('');
   const html = `
-    <div class="mref-head"><span>${T('mref.img', '参考图')} <b>${imgs.length}</b> / 9</span><span class="mref-hint">${T('mref.hint.img', '点选或拖入')}${mrefHoleNote('image', imgs)}</span></div>
-    <div class="mref-grid">${grid}</div>
-    <div class="mref-head"><span>${T('mref.vid', '参考视频')} <b>${vids.length}</b> / 3</span><span class="mref-hint">${T('mref.hint.vid', '按 1→3')}${mrefHoleNote('video', vids)}</span></div>
-    <div class="mref-row">${vrow}</div>
-    <div class="mref-head"><span>${T('mref.aud', '参考音频')} <b>${auds.length}</b> / 3</span><span class="mref-hint">${T('mref.hint.aud', '按 1→3')}${mrefHoleNote('audio', auds)}</span></div>
-    <div class="mref-row">${arow}</div>`;
+    <div class="mref-head"><span>${T('mref.img', '参考图')} <b>${imgs.length}</b> / 9</span><span class="mref-hint">${T('mref.hint.img', '点选或拖入')}</span></div>
+    <div class="mref-grid">${grid}</div>${mrefHoleLine('image', imgs)}
+    <div class="mref-head"><span>${T('mref.vid', '参考视频')} <b>${vids.length}</b> / 3</span><span class="mref-hint">${T('mref.hint.vid', '按 1→3 编号 &lt;Video 1..N&gt;')}</span></div>
+    <div class="mref-row">${vrow}</div>${mrefHoleLine('video', vids)}
+    <div class="mref-head"><span>${T('mref.aud', '参考音频')} <b>${auds.length}</b> / 3</span><span class="mref-hint">${T('mref.hint.aud', '按 1→3 编号 &lt;Audio 1..N&gt;；音轨固定 generate')}</span></div>
+    <div class="mref-row">${arow}</div>${mrefHoleLine('audio', auds)}`;
   ['pVidMultiSlots'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
   bindMultiDnD();
+  if (typeof window.mrefPaintWaves === 'function') setTimeout(function () { window.mrefPaintWaves(document.getElementById('pVidMultiSlots')); }, 60);
 }
 
 /* 生图参考图九宫格（槽位 = <Picture n>，1–9 张） */
@@ -18599,7 +18840,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.19"></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.20"></script>
 <script src="/ui/static/pighoush/next-ui.js?v=1.0.19" defer></script>
 
 <!-- ============================================================
@@ -20395,7 +20636,7 @@ qcRefresh();
       if (t.charAt(0) === '-' && !s.dataset.flag) s.dataset.flag = '1';
     });
 
-    /* 控件下方的长提示：静态文案折成 ⓘ（点开才展开）；脚本会重写的提示只两行封顶 */
+    /* 控件下方的长提示：一律常显（不再折成 ⓘ），统一按「注」块排版；脚本会重写的提示只两行封顶 */
     document.querySelectorAll('.card [class*="hint"], .card .sub, .pipe [class*="hint"], .pipe .sub').forEach(function(el){
       if (el.dataset.pvFold || el.closest('.pv-fold-body')) return;
       var t = (el.textContent || '').trim();
@@ -20403,6 +20644,12 @@ qcRefresh();
       /* 这几处是脚本实时写的一行读数（几何信息 / 帧数时长 / 摘要 / 种子 / 续接帧数核算 / 引导是否生效 / 读回说明）：
          本来就是一行，挂 ⓘ 属于多此一举，直接原样显示 */
       var rid = el.id || '';
+      /* 素材头右侧那一行静态说明（点选或拖入 / 按 1→3 编号 …）：三类槽位一律留在标题行右端同一样式，
+         谁长谁短都不折成注块，否则「参考图」是右端小字、「参考音频」是一整块，看着不像同一套 */
+      if (el.classList.contains('mref-hint')) {
+        el.dataset.pvFold = '1';
+        return;
+      }
       if (/GeoInfo$|SecGrid$|SecInfo$|SizePill$/.test(rid) ||
           ['vidWinSummaryTxt', 'swpWinSummaryTxt', 'vidSeedInp', 'vidExtendCalc',
            'vidGuidanceHint', 'vidSlgHint', 'vidFromHint', 'vidControlHint', 'vidDialNote',
@@ -20419,29 +20666,13 @@ qcRefresh();
       el.dataset.pvFoldText = t;
       if (!el.title) el.title = t;
       el.className += ' pv-fold-body';
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'pv-fold-btn';
-      btn.textContent = 'ⓘ ' + T('btn.info', '说明');
-      btn.addEventListener('click', function(){ pvFoldSet(el, !el.classList.contains('pv-fold-on')); });
-      /* 紧跟在「这条片子 + 三个档位」那一行后面的长说明：ⓘ 就塞进那一行末尾，跟分拍叙事同一行 */
-      var prev = el.previousElementSibling;
-      if (prev && prev.classList.contains('vp-preset-row')) {
-        btn.classList.add('pv-fold-inline');
-        prev.appendChild(btn);
-      } else if (prev && prev.classList.contains('pipe-hd')) {
-        /* 卡头标题下面的整段说明：ⓘ 挪进卡头，跟徽标同一行 */
-        btn.classList.add('pv-fold-inline');
-        prev.appendChild(btn);
-      } else if (el.parentNode && el.parentNode.classList.contains('sw-field')) {
-        /* 字段下面的说明：ⓘ 挂到该字段标签后面 */
-        var lbl = el.parentNode.querySelector('.lbl');
-        if (lbl) { btn.classList.add('pv-fold-inline', 'pv-fold-lab'); lbl.appendChild(btn); }
-        else { el.parentNode.insertBefore(btn, el); }
-      } else {
-        el.parentNode.insertBefore(btn, el);
+      /* 常显：立刻按「整行」摆开（字段格里挤半栏，中文会被折成三四行窄条） */
+      el.classList.add('pv-fold-on');
+      if (typeof pvFoldSet === 'function') pvFoldSet(el, true);
+      else {
+        var host = (typeof pvFoldHost === 'function') ? pvFoldHost(el) : null;
+        if (host) { host.parent.insertBefore(el, host.node.nextElementSibling); el.classList.add('pv-fold-span'); }
       }
-      el.__pvBtn = btn;
     });
 
     /* 文字被脚本改写过（如检测到的底座名）：跟着换成新文案继续折着，不要弹回大段文字 */
