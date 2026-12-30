@@ -10,13 +10,13 @@
 [![Engine](https://img.shields.io/badge/engine-tela%20·%20BUSL--1.1-orange.svg)](THIRD-PARTY.md)
 [![No build step](https://img.shields.io/badge/frontend-原生%20ES%20模块%20·%20无构建-555.svg)](#目录)
 
-**当前源码版本 `v1.0.5`（引擎 0.5.26）** · [下载发布包](https://github.com/PigHoush/PigHoush-Tela/releases/latest) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
+**当前源码版本 `v1.0.19`（引擎 0.6.1）** · [下载发布包](https://github.com/PigHoush/PigHoush-Tela/releases/latest) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
 
-> **`v1.0.3` / `v1.0.4` 没有重新打包**（`v1.0.3` 修运行中展开日志空白，`v1.0.4` 是 #21 第二部分：结构化进度 + 横幅细条 + 刷新能接上），这两版在发布页上只有 update 包。**`v1.0.5`（资产区整改：素材目录直挑 / 草稿可取消 / 空态引导 / 音色试听 / 标签可点）已补整包**——`PigHoush-Tela-Win-1.0.5-full.zip`，658.6 MB，内含引擎 0.5.26，发布页上最新的整包就是 `v1.0.5`。要 `v1.0.3` / `v1.0.4` 的改动，从源码跑或自行 `python -m app` 起即可。
+> **`v1.0.3` / `v1.0.4` 没有重新打包**（`v1.0.3` 修运行中展开日志空白，`v1.0.4` 是 #21 第二部分：结构化进度 + 横幅细条 + 刷新能接上），这两版在发布页上只有 update 包。**`v1.0.5` / `v1.0.6` / `v1.0.7` 都出过整包**（658.6–658.9 MB，内含引擎 0.5.26）。**`v1.0.8`–`v1.0.18` 发布页上没有挂附件**，要那几版的改动只能从源码跑或应用内更新；**`v1.0.19` 起恢复发版**——整包、轻包、update 三种一起出，并附 `SHA256.txt`。
 
-> **发布包有两种形态，先看自己下的是哪种：** 轻包只含程序与运行时，引擎、ffmpeg 自备（`tools\build-portable.ps1` 不带开关时打的就是这一种）；**单包**（`PigHoush-Tela-Win-<版本>-full.zip`，自 `v1.0.2` 起才真正把引擎打进去）已经把引擎、ffmpeg、cublasLt 放进 `engine\`，解压双击即可开界面，只剩权重需要下载。
+> **发布包有三种形态，先看自己下的是哪种：** ① **单包** `PigHoush-Tela-Win-<版本>-full.zip`：引擎、ffmpeg、cublasLt 已在 `engine\`（`tools\build-portable.ps1 -WithEngine` 打的就是这一种），解压双击即可开界面，只剩权重需要下载；② **轻包** `PigHoush-Tela-v<版本>-win64-light.zip`：只含程序与运行时，引擎、ffmpeg 自备（脚本不带 `-WithEngine`）；③ **update 包** `PigHoush-Tela-<版本>-update.zip`：只含 `app / web / tools / docs / tests` 与根级文档，给已经装好的人升版本用，设置页「版本与更新 → 从本地包安装」可以直接吃。
 >
-> **单包约 660 MB（`v1.0.2` 667 MB、`v1.0.5` 658.6 MB），单连接下载。** 发行页只放整包，没有分卷；国内网络往往只有几十 KB/s，建议挂代理或换网络好的时段下。下载后先跟同页的 `SHA256.txt` 对一遍，确认没传坏。**v1.0.1 及更早的 `-full.zip` 只有 29 MB，那是不含引擎的轻包**，靠它升级的人需要自己把引擎放进 `engine\`。
+> **`v1.0.19` 的实际体积：单包 671 MB（引擎 0.6.1）、轻包 145.5 MB、update 包 21 MB，都是单连接下载。** 发行页没有分卷（`v0.15.1` 时代用过 `.001`–`.008` 八卷 + `merge-and-unzip.bat`，现在用不上了）；国内网络往往只有几十 KB/s，建议挂代理或换网络好的时段下。下载后先跟同页的 `SHA256.txt` 对一遍，确认没传坏。**`v1.0.1` 及更早的 `-full.zip` 只有 29 MB，那是不含引擎的轻包**，靠它升级的人需要自己把引擎放进 `engine\`。
 >
 > **权重永远不在包里。** 模型约 90 GB，在「模型体检」里按清单下载（多源、断点续传、sha256 校验），或直接把模型目录指到已有的 ComfyUI `models`。
 >
@@ -124,7 +124,8 @@ python -m venv .venv
 ## 范围
 
 - 包含：Studio 层的后端、前端、脚本、文档，全部在本仓维护
-- 不包含：`tela` 引擎、模型权重、ffmpeg 的**分发**（按各自条款单独获取）；本机把引擎与 ffmpeg 放在项目的 `engine/` 目录，模型目录通过配置指向，都留在项目外
+- 不包含：模型权重的分发（约 90 GB，按各自条款在「模型体检」里下载或指向已有目录）；本机把引擎与 ffmpeg 放在项目的 `engine/` 目录，模型目录通过配置指向，都留在项目外
+- 引擎与 ffmpeg 的**再分发只在单包里**，按各自许可随包分发（`tela` 引擎 BUSL-1.1，随包保留 `engine\LICENSE-tela.txt`；`ffmpeg` 为 gyan.dev 构建）；轻包不含引擎，由使用者自取
 
 ## 代码归属与许可
 
