@@ -39,14 +39,46 @@ def _checks(text: str, expect_sections: int) -> list[dict[str, typing.Any]]:
     return findings
 
 
-def _llm_body(s: settings.Settings, prompt: str, index: int, total: int) -> str | None:
+def _image_contents(paths, limit: int = 4, max_bytes: int = 6 * 1024 * 1024) -> list[dict[str, typing.Any]]:
+    """把本地图片路径转成多模态 content 片段：读不到、超大的直接跳过，绝不阻断写词。
+
+    页面 collectVideoRefs() 交上来的是本地绝对路径数组；模型侧要的是 base64 data URL。
+    单张限 6 MB，是防 base64 膨胀后把请求体撑到被反向代理拒掉。
+    """
+    import base64 as _b64
+    import pathlib as _path
+
+    out: list[dict[str, typing.Any]] = []
+    for one in (paths if isinstance(paths, list) else [])[:limit]:
+        raw = str(one or "").strip()
+        if not raw:
+            continue
+        p = _path.Path(raw).expanduser()
+        try:
+            if not p.is_file() or p.stat().st_size > max_bytes:
+                continue
+            data = _b64.b64encode(p.read_bytes()).decode()
+            suffix = p.suffix.lower().lstrip(".") or "png"
+            out.append({"type": "image_url",
+                        "image_url": {"url": f"data:image/{suffix};base64,{data}"}})
+        except Exception:                       # 读坏一张不该让整次写词失败
+            continue
+    return out
+
+
+def _llm_body(s: settings.Settings, prompt: str, index: int, total: int,
+              images: list[dict[str, typing.Any]] | None = None) -> str | None:
     if not (s.llm.endpoint and s.llm.api_key):
         return str() or None
+    system = ("你是分镜写词助手。只输出这一段画面描述正文，"
+              "不要输出分隔符、不要编号、不要解释。")
+    if images:
+        system += "参考图已给出：人物外形、服装、场景与画风一律以图为准，不要另编。"
+    said = f"总时长镜头共 {total} 段，这是第 {index + 1} 段。原始意图：{prompt}"
+    content: typing.Any = said if not images else [{"type": "text", "text": said}] + list(images)
     turns = [
-        {"role": "system", "content": "你是分镜写词助手。只输出这一段画面描述正文，"
-                                      "不要输出分隔符、不要编号、不要解释。"},
-        {"role": "user", "content": f"总时长镜头共 {total} 段，这是第 {index + 1} 段。"
-                                    f"原始意图：{prompt}"},
+        {"role": "system", "content": system},
+        {"role": "user", "content": content},
     ]
     body = {"model": s.llm.model or "default", "messages": turns, "temperature": 0.7}
     req = webget.Request(
@@ -63,15 +95,49 @@ def _llm_body(s: settings.Settings, prompt: str, index: int, total: int) -> str 
         return str() or None
 
 
+def _word_count(text: str) -> int:
+    """台词预算按「中文字 + 英文词」算，标点与空白不计。"""
+    if not text:
+        return 0
+    return len(re.findall(r"[\u4e00-\u9fff]", text)) + len(re.findall(r"[A-Za-z]+", text))
+
+
 def split_prompt(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
+    """按窗重写正文，并把每窗的独占区、词数、是否超预算一并算出来。
+
+    入参有两套，必须都认：
+      · 页面 splitter.html 的 aiSplit：raw_text / frames / window_frames / overlap / fps / words_per_beat
+      · 老调用点与冒烟用例：prompt / seconds / windows / sections
+    早前只读 prompt + seconds，而页面发的是 raw_text + frames —— 于是原文恒为空、窗数恒为 1，
+    逐窗卡片区整块是空的。这里两边都收，窗数公式与页面 plan() 保持一致（stride = 窗 - 重叠）。
+    """
     s = settings.load()
-    prompt = str(payload.get("prompt", "") or "").strip()
-    seconds = float(payload.get("seconds", 0) or 0)
-    window_frames = int(payload.get("window_frames", 0) or 0)
+    prompt = str(payload.get("raw_text") or payload.get("prompt") or "").strip()
+    fps = float(payload.get("fps") or 0) or float(FPS)
+    frames = int(payload.get("frames") or 0)
+    if not frames:
+        seconds = float(payload.get("seconds") or 0)
+        frames = snap_frames(seconds) if seconds > 0 else 0
+    wf = int(payload.get("window_frames") or 0)
+    wo = int(payload.get("overlap") or 0)
+    if wo < 0:
+        wo = 0
+    if wf > 0 and wo >= wf:                    # 重叠不能吞掉整窗，否则 stride <= 0、窗数算不出来
+        wo = 0
+    stride = (wf - wo) if wf > 0 else 0
+    if frames > 0 and stride > 0:
+        total = 1 + math.ceil((frames - wf) / stride)
+    else:
+        total = max(1, int(payload.get("windows", 1) or 1))
+    total = max(1, total)
+    cover = (wf + (total - 1) * stride) if stride > 0 else frames
+    tail = max(0, cover - frames)
     sections_expected = int(payload.get("sections", 0) or 0)
 
-    f_count = snap_frames(seconds) if seconds > 0 else 0
-    total = windows_for(f_count, window_frames) if window_frames else max(1, int(payload.get("windows", 1) or 1))
+    # 每窗预算词数：页面自己算好会传上来；没传就按 26 字/秒估（与页面 el.wps 默认一致）
+    wb = int(payload.get("words_per_beat") or 0)
+    if wb <= 0 and wf > 0:
+        wb = int(round(26 * (wf / fps)))
 
     bodies: list[str] = []
     degraded = False
@@ -84,17 +150,46 @@ def split_prompt(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
             degraded = True
 
     text = ("\n" + SECTION_SPLIT + "\n").join(bodies)
-    payload: dict[str, typing.Any] = {
+
+    beats: list[dict[str, typing.Any]] = []
+    for i, body in enumerate(bodies):
+        s0 = i * stride
+        e = s0 + wf
+        words = _word_count(body)
+        flat = " ".join(body.split())
+        beats.append({
+            "i": i + 1,
+            "start": round(s0 / fps, 3),
+            "end": round(e / fps, 3),
+            # 独占区：跳过与前一窗重叠的 wo 帧，第 1 窗从 0 起（与页面 ownStartS 同口径）
+            "safe_start": round((0 if i == 0 else s0 + wo) / fps, 3),
+            "safe_end": round(e / fps, 3),
+            "words": words,
+            "over_budget": bool(wb > 0 and words > wb),
+            "under_budget": bool(wb > 0 and words < wb * 0.75),
+            "summary": (flat[:40] + "…") if len(flat) > 40 else flat,
+        })
+
+    return {
         'ok': True,
-        "frames": f_count,
-        "seconds": round(f_count / FPS, 2),
+        "frames": frames,
+        "seconds": round(frames / fps, 2),
         "windows": total,
         "degraded": degraded,
         "degraded_reason": "" if not degraded else ("没配 LLM，正文回退原文；窗数/帧数/分隔符仍由本地算" if not (s.llm.endpoint and s.llm.api_key) else "LLM 调用失败，回退原文"),
         "text": str(text),
         "checks": _checks(text, sections_expected),
+        "beats": beats,
+        "words_per_beat": wb,
+        "grid": {
+            "count": total,
+            "cover": cover,
+            "tail": tail,
+            "window_frames": wf,
+            "overlap": wo,
+        },
+        "model": s.llm.model or "default",
     }
-    return payload
 
 
 def analyze_media(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
@@ -208,6 +303,8 @@ def simple_ai(payload: dict[str, typing.Any], mode: str) -> dict[str, typing.Any
 
     页面发的是 raw_text / user_text（三个按钮各用各的字段名），回包统一给 prompt，
     顺手留一份 text 给老调用点。
+    「看图写词」走 /api/ai-write-prompt 时还会带 images（本地图片路径数组）与 other_refs；
+    早前这里只读文本，参考图一张都没送到模型手上 —— 现在把图作为多模态一起送。
     """
     s = settings.load()
     text = str(payload.get("prompt") or payload.get("raw_text") or payload.get("user_text") or "").strip()
@@ -216,7 +313,14 @@ def simple_ai(payload: dict[str, typing.Any], mode: str) -> dict[str, typing.Any
     if not (s.llm.endpoint and s.llm.api_key):
         return {'ok': True, "degraded": True, "text": text, "prompt": text,
                 "degraded_reason": "没配 LLM，原文返回"}
-    got = _llm_body(s, text, 0, 1)
+    pics = _image_contents(payload.get("images"))
+    # other_refs 只是 "<Video 1>" / "<Audio 1>" 占位符、不是路径：拼进提问让模型知道还有视频/音频在参考。
+    # 拼在 ask 上而不是 text 上，降级返回给页面的仍是干净原文。
+    ask = text
+    others = [str(x) for x in (payload.get("other_refs") or []) if str(x or "").strip()]
+    if others:
+        ask = text + "\n\n（同批参考：" + "、".join(others) + "）"
+    got = _llm_body(s, ask, 0, 1, images=pics)
     if not got:
         return {'ok': True, "degraded": True, "text": text, "prompt": text,
                 "degraded_reason": "LLM 调用失败，原文返回"}

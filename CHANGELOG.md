@@ -14,6 +14,34 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## v1.0.23 · 2026-12-31 · 接通 AI 拆词与看图写词：窗数对齐页面、补 beats/grid、参考图真正送进模型
+
+**现象**：拆词页点「AI 拆词」，结果永远是 **1 个窗**、正文回的还是原文；下方逐窗卡片区一片空白，`planNote` 里「窗 / 覆盖 / 尾裁」全显示 `undefined`。写词页选好参考图再点「AI 写词」，产出的提示词与不选图时一模一样，图完全不起作用。
+
+**根因**（四处，全在契约层）：
+1. 页面 `splitter.html` 的 `aiSplit()` 发的是 `raw_text` + `frames` + `window_frames` + `overlap` + `fps` + `words_per_beat`；而 `split_prompt()` 只读 `prompt` + `seconds`。字段名全错位 → 原文恒空、`f_count` 恒 0 → `windows_for(0, wf)` 恒返回 1。
+2. `windows_for()` 只按 `frames / window_frames` 算，**完全不看 overlap**；页面 `plan()` 用的是 `stride = wf - wo`。只要重叠不为 0，两边算出的窗数就不一致（页面预览 3 窗、后端只给 2 窗）。
+3. 返回体只有 `ok/frames/seconds/windows/degraded/text/checks`，而 `renderAi()` 要读 `beats`（每窗 `i/start/end/safe_start/safe_end/words/over_budget/under_budget/summary`）、`words_per_beat`、`grid`（`count/cover/tail/window_frames/overlap`）、`model`——这些后端一个都没算过。
+4. `/api/ai-write-prompt` 的 `simple_ai()` 只读 `prompt/raw_text/user_text` 文本，`images` 与 `other_refs` 收了不用；`_llm_body()` 也只发纯文本 messages。
+
+**改法**：
+- `split_prompt()` 改成两套入参都认（`raw_text` 优先、回退 `prompt`；`frames` 优先，没给才用 `seconds` 换算）；窗数改用页面同款公式 `total = 1 + ceil((frames - wf) / (wf - wo))`，`wo >= wf` 时把重叠归零防除零；补算 `cover / tail`。
+- 新增 `_word_count()`：中文字按字、英文按词、标点不计。每窗预算取页面传来的 `words_per_beat`，没传则按 26 字/秒估（与页面 `el.wps` 默认一致）；`over_budget = words > 预算`、`under_budget = words < 预算 × 0.75`（对应页面那句「偏薄，建议补 40–60 词」）。
+- `beats` 的 `safe_start` 跳过与前一窗重叠的 `wo` 帧、第 1 窗从 0 起，与页面 `ownStartS` 同口径。
+- 新增 `_image_contents()`：把页面交上来的本地图片路径转 base64 data URL，最多 4 张、单张限 6 MB，读不到或超大直接跳过（一张坏图不该让整次写词失败）。
+- `_llm_body()` 增加可选 `images` 参数：有图时 `user.content` 变成 `[{type:text},{type:image_url}…]` 多模态数组，并在 system 里补一句「人物外形、服装、场景与画风一律以图为准」；无图时仍是纯字符串，老调用点一字不改。
+- `simple_ai()` 把 `images` 送进 `_llm_body`；`other_refs` 只是 `<Video 1>`/`<Audio 1>` 占位符（不是路径），拼进**提问**而不拼进返回的 `text`，保证降级时页面拿到的仍是干净原文。
+
+**验证**：
+- 单元·拆词 4 组全过：老入参 2 窗、`frames=243` 满足 17k+5；前端入参 3 窗，窗2 起于 `4.667s`、独占区起于 `5.292s`，`grid.cover=351 / tail=111`；`overlap=wf` 自动归零；空入参不炸。
+- 单元·看图写词 4 组全过：拦截请求确认 `content` 是 list 且真含 `data:image/png;base64,`、坏图被跳过、无图时仍是 str、system 不误加看图口径。
+- 真实 HTTP（服务 `1.0.23` 实跑，全程 `use_llm=false` 绕开真实模型计费）：前端入参 3 窗 + grid 正确；老入参 2 窗；`/api/ai-write-prompt` 与 `/api/polish-prompt` 空 body 均返回 400「提示词为空」；`splitter.html` / `groups.html` 静态页 200。
+- `pytest tests` 全绿。
+- 另验上一轮：真实 HTTP 往返 `PUT→GET /api/groups`，`mode=extend`、四字段、`seed_mode=increment`、`steps=6` 共 7 项全 PASS（含 `exNoAudio=False` 这个假值），验完已恢复原数据。
+- **未验证**：没在页面上真点一次「AI 拆词」（会真实调用 `deepseek-chat` 计费），所以「预算 60 词下模型改写后的实际字数分布」未实测；也没真点「AI 写词」看模型对图的反应。
+
+**回滚**：`app/wording.py` 与 `1.0.22` 同批备份在 `pighoush-family-dev` 外部备份根；本次改动见 git 提交。
+
 ## v1.0.22 · 2026-12-31 · 素材组保存丢配置：extend 衔接 / ex* 四字段 / 种子策略，静态缓存戳对齐
 
 **现象**（来源：DeepSeek Harness 只读审查报 6 条，主 Agent 逐条对原文核验后 5 条成立、1 条误报）：
@@ -46,10 +74,10 @@
 
 ## 遗留（同轮发现，未修）
 
-- `splitter.html:516` 读 `j.words_per_beat`、`:517` 读 `j.beats`，但 `app/wording.py` 的 `split_prompt()` 返回体只有 `ok/frames/seconds/windows/degraded/text/checks`，`words_per_beat` 与 `beats` 都不存在（全库 `words_per_beat` 零命中）→ 拆词页的逐窗卡片区实际渲染为空。方向待定：补后端按窗返回，还是删前端这段渲染，要先定产品意图。
-- `index.html` 向 `/api/ai-write-prompt` 提交 `images`/`other_refs`，而 `wording.simple_ai()` 只读 `prompt`/`raw_text`/`user_text`，参考图从不参与写词。同上待定。
 - `store.py` 的 `steps` 用 `or 4`、`groups.html` 的 `applyDoc` 用 `Number(d.steps) || 4`，两边一致地把 `0` 当 `4`；若将来要支持「0 = 自动步数」，前后端需同时改。
-- `CHANGELOG` 自身顺序有乱：1.0.21 条目（第 533 行「停止/构建脚本补 UTF-8 BOM」）被追加在 1.0.20 大块之后，而不是最前面，导致「首条版本」判断会误以为 1.0.21 没记录。
+- `CHANGELOG` 自身顺序有乱：`1.0.21` 条目被追加在 `1.0.20` 大块之后而不是最前面，导致按「首条」判断版本会误以为 1.0.21 没记录（`push-tagged.ps1` 读版本走 `^## vX.Y.Z ·` 全量匹配，不受此影响；人工翻文档时会误判）。
+
+> 前一版留在这里的两条——拆词页 `beats` 缺失、写词参考图不参与——已在 `1.0.23` 修掉，见上。
 
 ## 整改（2026-12-31）· 参数区说明常显与注块排版、多参槽位可视化、参数/素材两列对调（1.0.20）
 
