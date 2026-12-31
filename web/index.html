@@ -2878,8 +2878,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.24" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.24" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.26" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.26" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3559,7 +3559,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="top-l">
     <div class="logo">T</div>
     <div class="brand-stack">
-      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.25</span></span>
+      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.26</span></span>
       <span class="brand-tagline">本地 AI 影像工作台</span>
     </div>
     <button class="gpu-chip" onclick="openCheck('mdl')">
@@ -4366,6 +4366,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
                 <option value="reuse+tea" data-i18n="optv.reuse_tea">reuse+tea · 复用 + TEA</option>
                 <option value="reuse+taylor">reuse+taylor</option>
               </select>
+              <!-- 跳步保护：引擎 0.6.3 的 H3 跳步会把外推结果也推进采样器历史，跳过一次后
+                   hist.d1/d2 整体错位一位（0.6.1 没这问题，删掉那行的是 main 的 #679，未发版）。 -->
+              <label class="sv-chk" style="margin-top:6px"
+                     title="引擎 0.6.3 的跳步会打乱采样器历史，跳过的结果不可信；勾着就自动按「关闭」跑，引擎到 0.6.4 修好后自动放行。取消勾选可强制按原设置跑。">
+                <input type="checkbox" id="vidStepCacheGuard" checked onchange="vidGuardChanged()">
+                <span>跳步保护（引擎未修时自动按关闭跑）</span>
+              </label>
             </div>
           </div>
 
@@ -11995,6 +12002,22 @@ function onStepCacheChange() {
   schedulePreview();
 }
 
+/* 跳步保护开关：勾着时后端在引擎 < 0.6.4 的情况下把 tea / taylor 系降级成 off
+   （见 app/jobkit/plan.py 的 W_STEP_CACHE_GUARD），免得跳步把采样器历史顶错位。
+   取消勾选 = 强制按原设置跑；引擎自己修好后后端自动放行，这个勾不再起作用。 */
+function vidGuardValue() {
+  const el = document.getElementById('vidStepCacheGuard');
+  return el && el.checked === false ? 'off' : 'on';
+}
+function vidGuardSet(raw) {
+  const el = document.getElementById('vidStepCacheGuard');
+  if (el) el.checked = String(raw || 'on').toLowerCase() !== 'off';
+}
+function vidGuardChanged() {
+  markProCustom();
+  schedulePreview();
+}
+
 /* NVENC 预设跟编码器联动：只有明确选 h264_nvenc 才可点，libx264 / auto 下置灰并说明原因。
    auto 档引擎可能回落到 libx264，而 p1–p7 是 NVENC 专用档，下发了也是非法预设。 */
 function syncVideoPresetEnabled() {
@@ -14468,6 +14491,7 @@ function pvSamplerPayload() {
     spark_warmup: pvVal('vidWarmInp') ? Number(pvVal('vidWarmInp')) : null,
     spark_min_rows: pvVal('vidMinRowsInp') ? Number(pvVal('vidMinRowsInp')) : null,
     step_cache: pvVal('vidStepCacheSel'),
+    step_cache_guard: vidGuardValue(),
     spark_reblock: pvOpt('vidSparkReblockSel', 'auto') || 'auto',
     preset: pvOpt('vidPresetSel', ''),
     window_mode: pvVal('vidWinModeSel'),
@@ -14670,6 +14694,7 @@ function applyRecipe(id, opts = {}) {
   put('vidWarmInp', cfg.spark_warmup ?? '');
   put('vidMinRowsInp', cfg.spark_min_rows ?? '');
   put('vidStepCacheSel', cfg.step_cache || 'off');
+  vidGuardSet(cfg.step_cache_guard);
   const winMode = cfg.window_mode || 'auto';
   put('vidWinModeSel', winMode);
   document.getElementById('vidWinManualRow').classList.toggle('hidden', winMode !== 'manual');
@@ -14919,6 +14944,7 @@ function videoPayload() {
     spark_warmup: el('vidWarmInp').value ? Number(el('vidWarmInp').value) : null,
     spark_min_rows: el('vidMinRowsInp').value ? Number(el('vidMinRowsInp').value) : null,
     step_cache: el('vidStepCacheSel').value,
+    step_cache_guard: vidGuardValue(),
     spark_reblock: el('vidSparkReblockSel')?.value || 'auto',
     preset: el('vidPresetSel')?.value || '',
     window_mode: el('vidWinModeSel').value,
@@ -15221,6 +15247,7 @@ function applyVideoFixPatch(p) {
     document.getElementById('vidNegWrapBox').classList.toggle('hidden', Number(p.cfg) <= 1);
   }
   if (p.step_cache != null) setVal('vidStepCacheSel', p.step_cache);
+  if (p.step_cache_guard != null) vidGuardSet(p.step_cache_guard);
   if (p.denoise != null && document.getElementById('vidDenoiseInp')) {
     setVal('vidDenoiseInp', p.denoise);
     state.video.denoise = Number(p.denoise) || 0.55;
@@ -15502,6 +15529,7 @@ const DIAG_EN_TPL = {
   'E_EXTEND_FRAMES': 'Extend pins {anchors} frames but the clip is only {total} frames ({total_sec}s), which leaves nothing to generate, so the engine will refuse. It needs {need_sec}s ({need_frames} frames)',
   'W_EXTEND_TIGHT': 'Extend pins {anchors} frames, leaving {new_frames} new frames: less than a beat, so the seam barely moves',
   'W_STEP_CACHE_WINDOW': 'With windows the engine turns the step cache off automatically, so this setting does not apply this time',
+  'W_STEP_CACHE_GUARD': 'On this engine build skipping scrambles the sampler history, so {requested} is running with off (auto-restores from 0.6.4; turn the step guard off to force it)',
 };
 const FIX_EN = {
   'E_SECONDS': 'Set to 5 s',
@@ -16800,6 +16828,7 @@ function applyVideoSamplerFields(p) {
   put('vidWarmInp', p.spark_warmup ?? '');
   put('vidMinRowsInp', p.spark_min_rows ?? '');
   put('vidStepCacheSel', p.step_cache || 'off');
+  vidGuardSet(p.step_cache_guard);
   const wm = p.window_mode || 'auto';
   put('vidWinModeSel', wm);
   document.getElementById('vidWinManualRow').classList.toggle('hidden', wm !== 'manual');
@@ -18875,8 +18904,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.24"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.24" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.26"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.26" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.18 新增）

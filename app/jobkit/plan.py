@@ -1,6 +1,6 @@
 """参数归一化 + 合法性诊断：预览与提交共用同一条路径，保证“预览即实际”。"""
 
-import math, pathlib, typing
+import math, pathlib, re, time, typing
 
 from ..atomicio import write_json
 from .. import modelcat
@@ -62,6 +62,8 @@ SAMPLER_ALIAS = {
 AUDIO_MODES = {"generate", "forced", "custom_file", "none"}
 WINDOW_MODES = {"auto", "off", "manual"}
 STEP_CACHES = {"off", "reuse", "tea", "taylor", "reuse+tea", "reuse+taylor", "liteca"}   # 引擎 --step-cache 的取值
+# 受「引擎 0.6.3 跳步打乱采样器历史」影响的那几档（reuse 只复用块、不跳步，不受影响）
+STEP_CACHE_SKIP_FAMILY = {"tea", "taylor", "reuse+tea", "reuse+taylor"}
 LITECA_SAMPLERS = {"euler", "piflow", "dpmpp_2m", "res_multistep"}   # liteca 只跟确定性 ODE 采样配合
 SHOT_SECONDS_MAX = 30.0      # 单镜上限，和单段上限一致
 
@@ -420,6 +422,45 @@ def _safe_crop_mode(raw: typing.Any) -> str:
     """底部后处理方式：crop（裁掉）/ bar（遮黑）；非法值退回 crop。"""
     m = str(raw or "").strip().lower()
     return m if m in ("crop", "bar") else "crop"
+
+_ENGINE_VER: dict[str, typing.Any] = {"at": 0.0, "ver": ""}
+
+
+def _engine_ver() -> str:
+    """现役引擎的版本号（读 `tela.exe --version`），缓存 60 秒。
+
+    读不到就返回空串——调用方一律按「未知 = 没修」处理，保护不因为读不到版本而失效。
+    """
+    now = time.time()
+    if _ENGINE_VER["ver"] and now - float(_ENGINE_VER["at"]) < 60:
+        return str(_ENGINE_VER["ver"])
+    try:
+        from .. import engineupdater
+        ver = engineupdater.local_version()
+    except Exception:
+        ver = ""
+    if ver:
+        _ENGINE_VER.update({"at": now, "ver": ver})
+    return str(ver or "")
+
+
+def _step_cache_fixed() -> bool:
+    """引擎是否已经修掉「跳步时多推一条采样器历史」。
+
+    0.6.3（含）之前有这条：`run_cached_step` 末尾 `if (step + 1 < steps) hist.push(...)`，
+    跳过一次之后 hist.d1/d2 整体错位一位。删掉它的是 main 的 #679，按 0.6.4 起发版算。
+    """
+    m = re.match(r"(\d+)\.(\d+)\.(\d+)", _engine_ver())
+    if not m:
+        return False
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3))) >= (0, 6, 4)
+
+
+def _step_cache_guard_on(req: dict[str, typing.Any]) -> bool:
+    """面板「跳步保护」开关，默认开；只有明确给 off/0/false/no 才放行。"""
+    raw = str(req.get("step_cache_guard") or "on").strip().lower()
+    return raw not in ("off", "0", "false", "no", "none")
+
 
 def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], known_models: list[str]) -> dict[str, typing.Any]:
     """把前端请求变成 (effective, argv, conflicts)；不改动任何磁盘内容。"""
@@ -803,6 +844,16 @@ def normalize_video(req: dict[str, typing.Any], cfg: dict[str, typing.Any], know
                                f"liteca 只跟确定性 ODE 采样（{', '.join(sorted(LITECA_SAMPLERS))}）配合，"
                                f"当前 {sampler} 会自动跳过缓存",
                                {"step_cache": step_cache}, params={"samplers": f"{', '.join(sorted(LITECA_SAMPLERS))}", "sampler": f"{sampler}"}))
+    # 跳步保护（引擎 0.6.3）：这一版 H3 在跳步时把外推出来的 denoised 也推进了采样器历史
+    # （`run_cached_step` 末尾的 hist.push），跳过一次以后 hist.d1/d2 整体错位一位；短跑的
+    # history 本来就浅，错一位会直接落在成片上，而 0.6.1 没有这行。删掉它的是 main 的 #679，
+    # 还没发版 —— 所以 0.6.4 之前默认把 tea / taylor 系按 off 跑，面板上可以关掉这条保护强行开。
+    if step_cache in STEP_CACHE_SKIP_FAMILY and _step_cache_guard_on(req) and not _step_cache_fixed():
+        diags.append(Diagnosis("warn", "W_STEP_CACHE_GUARD",
+                               f"引擎 {_engine_ver() or '当前版'} 的跳步会打乱采样器历史，"
+                               f"{step_cache} 已按 off 跑（0.6.4 起自动恢复，或在面板关掉「跳步保护」强制开启）",
+                               {"step_cache": "off"}, params={"requested": f"{step_cache}"}))
+        step_cache = "off"
     if step_cache != "off" and window_mode == "auto" and frames and frames > 241:
         # 自动分窗只在单趟放不进显存时才触发，且短片子基本不会触发；只对 ≥10s 的长片提示，
         # 免得每条带缓存的短片都刷一条无用提示

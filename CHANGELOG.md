@@ -14,6 +14,21 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## v1.0.26 · 2027-01-01 · 引擎升到 0.6.3，并加「跳步保护」开关：tea/taylor 不再把采样器历史顶错位
+
+**现象**：用户说「tela 引擎更新了，你看一下」，核实上游发布 v0.6.3 后要求「升级，帮我加开关，我不想受到影响」。升级走面板链路完成（`0.6.1 → 0.6.3`，24 文件、11 项备份）；问题是 0.6.3 的 H3 跳步在短跑上会把结果做坏，而这一版没有开关能回避。
+
+**根因**：`native/src/models/h3/dit_sampler.cpp` 的 `run_cached_step` 在 0.6.3 里多了一行 `if (step + 1 < steps) hist.push(b.denoised, b.latents.floats, stream);` —— 跳过的步也把外推出的 denoised 推进了 `StepHistory`，此后 `hist.d1(step)` / `hist.d2(step)` 的导数取样整体错位一位。0.6.1 没有这一行；删掉它的是 upstream/main 的 #679，尚未发版。跳步位本身（`should_skip_step`）两版逐字相同，所以症状不是「跳得更多」，而是「跳过之后的结果不可信」。
+
+**改法**：
+- `app/jobkit/plan.py`：新增 `STEP_CACHE_SKIP_FAMILY`（`tea` / `taylor` / `reuse+tea` / `reuse+taylor`；`reuse` 只复用块不跳步，不含）与 `_engine_ver()`（读 `tela.exe --version`，缓存 60s）、`_step_cache_fixed()`（≥0.6.4 视为已修）、`_step_cache_guard_on()`。在既有 step_cache 归一/降级段末尾加一道闸门：开关 on 且引擎未修时把这四档降级成 `off`，并出 `W_STEP_CACHE_GUARD` 说明原因。
+- `app/jobkit/uiadapter.py`：`to_request` 按字段重建请求，原本会把新字段丢掉（实测 `guard=off` 仍被降级），补一行透传 `step_cache_guard`（默认 on）。
+- `web/index.html`：步间缓存下拉下加「跳步保护」勾选框 `#vidStepCacheGuard`（默认勾选），配 `vidGuardValue()` / `vidGuardSet()` / `vidGuardChanged()`，接到参数收集、提交、存档回填、预设应用四处。
+
+**验证**：`/api/preview-cmd` 实测（8 步 + tea）：不传 / 传 `on` → `effective.step_cache=off`、命令里无 `--step-cache`、带 1 条 `W_STEP_CACHE_GUARD`；传 `off` → `effective.step_cache=tea`、命令真下发 `--step-cache tea`、无提示。旁档：`reuse` 与 `liteca` 原样下发（未误伤），`reuse+tea` 正确降级。两个实例按成对脚本重启并复核版本一致。引擎到 0.6.4 后闸门自动放行。
+
+**回滚**：`app\jobkit\plan.py.bak-20270101_0105-stepsguard`、`app\jobkit\uiadapter.py.bak-20270101_0105-stepsguard`、`web\index.html.bak-20270101_0105-stepsguard`；引擎侧从 `engine\backup-0.6.1-20270101\` 整份覆盖回 0.6.1。
+
 ## v1.0.25 · 2027-01-01 · 顶栏品牌区两行：副标题常驻，版本胶囊与显卡芯片同中线
 
 **现象**：用户要求「在 PigHoush Tela 品牌下方写一个简短简介」，从四条候选里选了「本地 AI 影像工作台」。加完后用户连提两次：先说「版本号上下居中一点」，再纠正「不是，就按照右边显卡那个型号对齐就好，你现在偏上了」。也就是说，胶囊内部只是一个次要瑕疵，真正的问题是整条品牌行被副标题抬高了。

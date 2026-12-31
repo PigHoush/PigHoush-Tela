@@ -414,6 +414,9 @@ def to_request(task: str, payload: dict[str, typing.Any]) -> dict[str, typing.An
     req["ref_vlm_drop"] = str(payload.get("ref_vlm_drop") or "").strip()
     # 步间缓存与 Spark 分块复用：引擎有真开关，直接透传，归一与校验交给 plan
     req["step_cache"] = str(payload.get("step_cache") or "off").strip()
+    # 跳步保护（引擎 0.6.3 的 tea/taylor 跳步会打乱采样器历史）：页面上的勾，默认 on，
+    # 原样透传给 plan，由 plan 按引擎版本决定要不要降级成 off
+    req["step_cache_guard"] = str(payload.get("step_cache_guard") or "on").strip().lower()
     req["spark_reblock"] = str(payload.get("spark_reblock") or "").strip()
     # Spark 的 tau / warmup / min-rows / top-k：引擎都认，原样带给 plan
     req["spark_mode"] = str(payload.get("spark_mode") or "auto").strip()
