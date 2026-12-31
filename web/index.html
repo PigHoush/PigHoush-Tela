@@ -225,8 +225,40 @@
     white-space: nowrap;
   }
 
+  /* 品牌两行（类名与基座统一，2027-01-01）：只有主名参与布局高度，主名行的
+     垂直中心因此与右边 .gpu-chip（30px）对齐；副标题绝对定位挂在下方，不参与
+     flex 高度计算。若两行都在流内，合计 35.6px 会把 .top-l 顶高、主名行被推上约 6.5px。
+     注意：.brand-sub 是「主名后的灰色后缀词」（如 PigHoush Studio 的 Studio），
+     与本类的含义不同，别混用。 */
+  .brand-stack {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .brand-tagline {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 1px;
+    font-size: 10.5px;
+    line-height: 1.15;
+    letter-spacing: .01em;
+    color: var(--ph-text-dim);
+    white-space: nowrap;
+  }
+
   .ver-tag {
-    padding: 1px 7px;
+    /* 显式定高 + line-height 撑满内容区：原来继承 body 的 1.5 行高，
+       11px 等宽字在 16.5px 行框里视觉偏高，胶囊与主名看着不居中（2026-12-31）。 */
+    display: inline-block;
+    box-sizing: border-box;
+    height: 19px;
+    line-height: 17px;
+    padding: 0 7px;
     border: 1px solid var(--ph-hairline);
     border-radius: 3px;
     background: var(--ph-canvas);
@@ -3526,7 +3558,10 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
 <header class="topbar">
   <div class="top-l">
     <div class="logo">T</div>
-    <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.24</span></span>
+    <div class="brand-stack">
+      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.25</span></span>
+      <span class="brand-tagline">本地 AI 影像工作台</span>
+    </div>
     <button class="gpu-chip" onclick="openCheck('mdl')">
       <span class="dot" id="appLinkDot"></span>
       <span id="appGpuTxt">正在读取显卡与内存...</span>
