@@ -220,7 +220,12 @@ def _slots_load(arr, count: int) -> list:
 
 
 def _group_store(raw) -> dict[str, typing.Any] | None:
-    """一组素材：时长/接力/提示词 + 三排素材槽。奇怪的类型一律折成默认值。"""
+    """一组素材：时长/接力/提示词 + 三排素材槽。奇怪的类型一律折成默认值。
+
+    写盘必须先整份保留前端提交的字段，再覆盖已知字段。早前这里是白名单式只挑固定 10 个键，
+    前端 docPay() 提交的 exFrames / exSoft / exNoAudio / exAnchor 与 mode=extend 全在写盘时丢掉，
+    页面一刷新就回默认值；以后再加字段也会再漏一次，所以改成跟随前端字段。
+    """
     if not isinstance(raw, dict):
         return None
     def num(v, default):
@@ -233,18 +238,22 @@ def _group_store(raw) -> dict[str, typing.Any] | None:
     except Exception:
         sec = 8
     carry = int(num(raw.get("carry", 22), 22))
-    return {
+    out = dict(raw)                       # 跟随前端字段，不用白名单把字段吞掉
+    out.update({
         "name": str(raw.get("name") or "")[:80],
         "sec": round(sec, 2),
         "link": raw.get("link") is not False,
-        "mode": "ref" if str(raw.get("mode") or "") == "ref" else "first",
+        # 衔接方式实际只有两种：extend 整段续接、first 首帧条件（chain.py 只认这两个）。
+        # 早年这里写的是 "ref"，引擎侧从无消费方，反而把 extend 误抹成 first。
+        "mode": "extend" if str(raw.get("mode") or "").strip().lower() == "extend" else "first",
         "carry": carry,
         "fuse": bool(raw.get("fuse")),
         "prompt": str(raw.get("prompt") or ""),
         "refs": _slots_store(raw.get("refs"), 9),
         "vids": _slots_store(raw.get("vids"), 3),
         "auds": _slots_store(raw.get("auds"), 3),
-    }
+    })
+    return out
 
 
 def _group_load(raw) -> dict[str, typing.Any] | None:
@@ -258,18 +267,28 @@ def _group_load(raw) -> dict[str, typing.Any] | None:
 
 
 def _groups_pack(raw) -> dict[str, typing.Any]:
-    groups = [_group_store(x) for x in (raw.get("groups") if isinstance(raw, dict) else []) or []]
-    tpls = [_group_store(x) for x in (raw.get("templates") if isinstance(raw, dict) else []) or []]
-    for src, dst in zip((raw.get("templates") if isinstance(raw, dict) else []) or [], tpls):
-        if isinstance(dst, dict) and isinstance(src, dict):
-            dst["name"] = str(src.get("name") or dst.get("name") or "模板")[:80]
-    return {
-        "q": str((raw or {}).get("q") or "") if isinstance(raw, dict) else "",
-        "steps": int((raw or {}).get("steps") or 4) if isinstance(raw, dict) else 4,
+    src = raw if isinstance(raw, dict) else {}
+    groups = [_group_store(x) for x in (src.get("groups") or [])]
+    tpls = [_group_store(x) for x in (src.get("templates") or [])]
+    for one, dst in zip(src.get("templates") or [], tpls):
+        if isinstance(dst, dict) and isinstance(one, dict):
+            dst["name"] = str(one.get("name") or dst.get("name") or "模板")[:80]
+    try:
+        steps = int(src.get("steps") or 4)
+    except (TypeError, ValueError):
+        steps = 4
+    # 种子策略由前端提交（fixed / increment / random），早前打包时整份丢掉，重载后必退回 fixed
+    seed_mode = str(src.get("seed_mode") or "").strip().lower()
+    out = dict(src)                       # 顶层其余字段跟着前端走，别再白名单吞
+    out.update({
+        "q": str(src.get("q") or ""),
+        "steps": steps,
+        "seed_mode": seed_mode if seed_mode in ("fixed", "increment", "random") else "",
         "groups": [g for g in groups if g][:_GROUP_MAX],
         "templates": [t for t in tpls if t][:_TPL_MAX],
         "updated": int(time.time() * 1000),
-    }
+    })
+    return out
 
 
 def groups_get() -> dict[str, typing.Any]:

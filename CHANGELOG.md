@@ -14,6 +14,43 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## v1.0.22 · 2026-12-31 · 素材组保存丢配置：extend 衔接 / ex* 四字段 / 种子策略，静态缓存戳对齐
+
+**现象**（来源：DeepSeek Harness 只读审查报 6 条，主 Agent 逐条对原文核验后 5 条成立、1 条误报）：
+在「素材组」页把某组衔接方式从「接上组 · 首帧条件」切成「续接原片（整段锁画面与音轨）」，或调整扩展帧数／柔性／去音轨／锚点方向、切换种子策略，保存后刷新页面，设置全部回到默认值；`data/groups.json` 里根本查不到 `exFrames` 等四个键。
+另一处独立问题：`web/index.html` 引用的 `next-ui.css` / `next-ui.js` 缓存戳停在 `1.0.19`，而 VERSION 已是 `1.0.21` —— 这正是 `tests/unit/test_version.py::test_static_refs_all_carry_cache_busting_version` 一直报的那条，「改了样式看不出变化」就是它。
+
+**根因**：
+- `app/store.py` 的 `_group_store()` 是白名单式序列化：只挑 `name/sec/link/mode/carry/fuse/prompt/refs/vids/auds` 这 10 个键写盘，而前端 `groups.html` 的 `docPay()` 一次提交 14 个，多出来的 `exFrames/exSoft/exNoAudio/exAnchor` 全被丢掉。
+- 同一函数把 `mode` 写成 `"ref" if ... == "ref" else "first"`，但前端只有 `extend`/`first` 两个选项（`groups.html` 的 `<option value="extend">`），`app/chain.py:383` 也只认 `mode == "extend"`。`"ref"` 是从无消费方的遗留值，结果是 `extend` 被无条件抹成 `first`，链路层永远拿不到续接。
+- `_groups_pack()` 顶部同样白名单，只返回 `q/steps/groups/templates/updated`，前端提交并读取的 `seed_mode` 从不返回，重载时 `applyDoc()` 读到空串就退回 `fixed`。
+- 缓存戳：`index.html` 两处 `/ui/static/pighoush/next-ui.*?v=1.0.19` 与 VERSION 不同步。
+
+**改法**：
+1. `_group_store()` 改为「先整份保留前端提交的字段（`out = dict(raw)`），再覆盖规范化后的已知字段」。白名单式漏字段是根问题，继续往外加键名只会再漏一次，所以改成跟随前端字段。
+2. `mode` 判定改为 `"extend" if ... == "extend" else "first"`，与实际值域和 `chain.py` 对齐；`"ref"` 一并废弃（全库已无消费方，现有 `data/groups.json` 5 组均为 `first`，无误伤）。
+3. `_groups_pack()` 顶部同样改为「跟随字段 + 覆盖」，并显式规范化 `seed_mode`（只接受 `fixed/increment/random`，其余写空串，前端据此退回旧逻辑）；`steps` 的 `int()` 加 try 兜底，非数字不再抛异常。
+4. `index.html` 两处缓存戳改 `?v=1.0.22`，`appVerTag` 与 `settings.py`、`pyproject.toml` 三处同步到 `1.0.22`。
+
+**验证**：
+- `py_compile app/store.py` 通过。
+- 闭环脚本：按 `docPay()` 结构投 `mode=extend / exFrames=24 / exSoft=true / exNoAudio=true / exAnchor=head / seed_mode=increment`，经 `_groups_pack` 写盘 → `_group_load` 重载，五字段与种子策略全部保住；12 条判据全 PASS（含非法 `mode` 归 `first`、非 dict 返回 None、非法 `seed_mode` 清空、`steps="abc"` 不炸、空 payload 不炸）。
+- 旧档兼容：真实 `data/groups.json`（5 组）经新逻辑打包，组数与字段数不变，`seed_mode` 得空串，`mode` 仍在两值域内，PASS。
+- 全量 `pytest tests -q` 改动前 531 项通过、1 项失败（即上述缓存戳）；改后复跑见本轮末尾状态。
+- 未验证：未在浏览器里做一次真实的「改设置 → 刷新 → 看是否留住」手工回归（本轮 Tela 未启动，改后未起服）。下次开服第一件事建议就验这一条。
+
+**回滚**：
+- `app/store.py` 备份 `D:\PigHoush Studio WebUI\PigHoush Farm\cache\skill-log-bak\tela-store\store.py.bak-20261231-180656`
+- `data/groups.json` 备份同目录 `groups.json.bak-20261231-180656`
+- 其余改动见本次 git 提交。
+
+## 遗留（同轮发现，未修）
+
+- `splitter.html:516` 读 `j.words_per_beat`、`:517` 读 `j.beats`，但 `app/wording.py` 的 `split_prompt()` 返回体只有 `ok/frames/seconds/windows/degraded/text/checks`，`words_per_beat` 与 `beats` 都不存在（全库 `words_per_beat` 零命中）→ 拆词页的逐窗卡片区实际渲染为空。方向待定：补后端按窗返回，还是删前端这段渲染，要先定产品意图。
+- `index.html` 向 `/api/ai-write-prompt` 提交 `images`/`other_refs`，而 `wording.simple_ai()` 只读 `prompt`/`raw_text`/`user_text`，参考图从不参与写词。同上待定。
+- `store.py` 的 `steps` 用 `or 4`、`groups.html` 的 `applyDoc` 用 `Number(d.steps) || 4`，两边一致地把 `0` 当 `4`；若将来要支持「0 = 自动步数」，前后端需同时改。
+- `CHANGELOG` 自身顺序有乱：1.0.21 条目（第 533 行「停止/构建脚本补 UTF-8 BOM」）被追加在 1.0.20 大块之后，而不是最前面，导致「首条版本」判断会误以为 1.0.21 没记录。
+
 ## 整改（2026-12-31）· 参数区说明常显与注块排版、多参槽位可视化、参数/素材两列对调（1.0.20）
 
 **现象**（用户原话，本轮十条诉求）：「PigHoush Tela 里面的 ⓘ 说明因此部分，都统一显示出来，但是说明内容排版要优化好」「这里也要重新排版」（素材生效范围面板 595×410 截图）「图1这里改成 3：2 方框，这样放横竖构图都可以，就不会看不出图片是什么」「图2，说明排版统一一点」「视频音频都做成可以播放预览，视频也可以做图片方框那个比例……音频有波形图，中间加播放键」「音频框不用那么大，波形可以参考 PigHoush Voice Studio 里面的」「视频参数、采样参数、高清超分菜单与相关参数菜单互换位置」「其他两个tab同理」「窄屏单独处理」。原状：长说明被折成 ⓘ 按钮、默认收起；标签里拆出的括号说明被 `space-between` 甩到卡片右端（404px 宽卡上间距 303px）；「素材生效范围」四字段挤在 `.g3` 三列格里，第 4 个孤儿落行、每条说明压成 5–6 行窄条；多参槽位是 56px 扁条（`v1.0.14` 压扁方案，`object-fit:cover`），竖图/竖屏视频两侧被裁掉看不出拍的是什么；音视频槽只有静态占位，没有就地试看试听；三页签的「相关素材」卡夹在参数流中间，参数卡被放到右栏。
