@@ -74,7 +74,8 @@ def _llm_body(s: settings.Settings, prompt: str, index: int, total: int,
               "不要输出分隔符、不要编号、不要解释。")
     if images:
         system += "参考图已给出：人物外形、服装、场景与画风一律以图为准，不要另编。"
-    said = f"总时长镜头共 {total} 段，这是第 {index + 1} 段。原始意图：{prompt}"
+    said = (f"总时长镜头共 {total} 段，这一段是第 {index + 1} 段。"
+            f"只重写下面这一段原文，别的段一个字都不要写进来：\n{prompt}")
     content: typing.Any = said if not images else [{"type": "text", "text": said}] + list(images)
     turns = [
         {"role": "system", "content": system},
@@ -100,6 +101,79 @@ def _word_count(text: str) -> int:
     if not text:
         return 0
     return len(re.findall(r"[\u4e00-\u9fff]", text)) + len(re.findall(r"[A-Za-z]+", text))
+
+
+def _char_split(body: str, total: int) -> list[str]:
+    """句子不够分窗时的兜底：按字符均分，切点尽量落在句末标点后。
+
+    硬切是为了「每窗都有东西」——宁可切在词中间，也不要出现空窗（空窗会被判偏薄，
+    用户以为漏了台词，其实是没内容可给）。
+    """
+    n = len(body)
+    if n <= 0:
+        return [""] * total
+    out: list[str] = []
+    start = 0
+    for i in range(total - 1):
+        want = n * (i + 1) // total
+        cut = want
+        for j in range(want, min(n, want + 40)):
+            if body[j] in "。！？；.!?;":
+                cut = j + 1
+                break
+        cut = max(cut, start + 1)                 # 至少吃掉一个字，避免空窗
+        cut = min(cut, n - (total - 1 - i))       # 给后面每窗留至少一个字
+        out.append(body[start:cut].strip())
+        start = cut
+    out.append(body[start:].strip())
+    return out
+
+
+def _slice_by_windows(text: str, total: int) -> list[str]:
+    """把整段原文切成 total 段，一窗一段。
+
+    为什么必须切：早前 degraded 时把**全文**塞给了每一窗，于是 4 个窗的 `words` 一模一样
+    （都是全文词数）、`summary` 也一样，逐窗卡片看起来是把全文复制了 4 份；送给模型时也只说
+    「这是第 N 段」却给全文，模型照样把全文复述一遍。切分口径与页面 splitter 的本地拆法一致：
+    优先尊重 `||` 段标记，段数正好对得上就直接一窗一段；否则按句子、再否则按字符铺开。
+    """
+    body = (text or "").strip()
+    if total <= 1:
+        return [body]
+    if not body:
+        return [""] * total
+
+    parts = [p.strip() for p in re.split(r"\n\s*\|\|\s*\n|\|\|", body) if p.strip()]
+    if len(parts) == total:
+        return parts
+
+    units = parts if len(parts) > 1 else [
+        s.strip() for s in re.split(r"(?<=[。！？；!?;])", body) if s.strip()
+    ]
+    if len(units) < total:
+        return _char_split(body, total)
+
+    total_chars = max(1, sum(len(u) for u in units))
+    target = total_chars / total
+    out: list[str] = []
+    cur: list[str] = []
+    acc = 0
+    for idx, unit in enumerate(units):
+        cur.append(unit)
+        acc += len(unit)
+        wins_left = total - len(out) - 1
+        units_left = len(units) - idx - 1
+        if wins_left <= 0:
+            continue
+        # 攒到九成目标就收一窗；剩下的单位不够铺满剩余窗时也得收
+        if acc >= target * 0.9 or units_left <= wins_left:
+            out.append(" ".join(cur))
+            cur, acc = [], 0
+    if cur:
+        out.append(" ".join(cur))
+    while len(out) < total:
+        out.append("")
+    return out[:total]
 
 
 def split_prompt(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
@@ -134,19 +208,24 @@ def split_prompt(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     tail = max(0, cover - frames)
     sections_expected = int(payload.get("sections", 0) or 0)
 
-    # 每窗预算词数：页面自己算好会传上来；没传就按 26 字/秒估（与页面 el.wps 默认一致）
+    # 每窗预算词数：页面传 words_per_second 时按各窗独占时长逐窗算（第 1 窗独占更长，
+    # 不该跟后面的窗共用一个数）；只传 words_per_beat 的老调用点按整窗预算处理；
+    # 都没传就按 26 字/秒估（与页面 el.wps 默认一致）
+    wps = float(payload.get("words_per_second") or 0)
     wb = int(payload.get("words_per_beat") or 0)
     if wb <= 0 and wf > 0:
         wb = int(round(26 * (wf / fps)))
 
+    chunks = _slice_by_windows(prompt, total)      # 先切分：一窗一段，模型与降级路径都吃这个
+
     bodies: list[str] = []
     degraded = False
     for i in range(total):
-        got = _llm_body(s, prompt, i, total) if payload.get("use_llm", True) else None
+        got = _llm_body(s, chunks[i], i, total) if payload.get("use_llm", True) else None
         if got:
             bodies.append(got)
         else:
-            bodies.append(prompt)
+            bodies.append(chunks[i])
             degraded = True
 
     text = ("\n" + SECTION_SPLIT + "\n").join(bodies)
@@ -155,6 +234,9 @@ def split_prompt(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
     for i, body in enumerate(bodies):
         s0 = i * stride
         e = s0 + wf
+        safe_start = 0 if i == 0 else s0 + wo
+        own_dur = (e - safe_start) / fps if fps > 0 else 0.0
+        budget = int(round(wps * own_dur)) if wps > 0 else wb
         words = _word_count(body)
         flat = " ".join(body.split())
         beats.append({
@@ -162,11 +244,15 @@ def split_prompt(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
             "start": round(s0 / fps, 3),
             "end": round(e / fps, 3),
             # 独占区：跳过与前一窗重叠的 wo 帧，第 1 窗从 0 起（与页面 ownStartS 同口径）
-            "safe_start": round((0 if i == 0 else s0 + wo) / fps, 3),
+            "safe_start": round(safe_start / fps, 3),
             "safe_end": round(e / fps, 3),
+            "own_seconds": round(own_dur, 3),
             "words": words,
-            "over_budget": bool(wb > 0 and words > wb),
-            "under_budget": bool(wb > 0 and words < wb * 0.75),
+            "budget": budget,
+            # 阈值对齐页面本地拆法：超 1.05 倍算超预算、不到 0.6 倍算偏薄
+            "over_budget": bool(budget > 0 and words > budget * 1.05),
+            "under_budget": bool(budget > 0 and words < budget * 0.6),
+            "text": body,
             "summary": (flat[:40] + "…") if len(flat) > 40 else flat,
         })
 
@@ -176,7 +262,9 @@ def split_prompt(payload: dict[str, typing.Any]) -> dict[str, typing.Any]:
         "seconds": round(frames / fps, 2),
         "windows": total,
         "degraded": degraded,
-        "degraded_reason": "" if not degraded else ("没配 LLM，正文回退原文；窗数/帧数/分隔符仍由本地算" if not (s.llm.endpoint and s.llm.api_key) else "LLM 调用失败，回退原文"),
+        "degraded_reason": "" if not degraded else (
+            "没配 LLM（接口或密钥为空），正文按原文逐窗切分" if not (s.llm.endpoint and s.llm.api_key)
+            else "LLM 调用失败，正文回退原文逐窗切分"),
         "text": str(text),
         "checks": _checks(text, sections_expected),
         "beats": beats,

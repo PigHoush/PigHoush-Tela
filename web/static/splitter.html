@@ -53,7 +53,9 @@
   }
   textarea::placeholder { color: var(--ink-3); }
   .win { border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; margin-bottom: 10px; background: var(--soft); }
-  .win .h { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; color: var(--ink); }
+  .win .h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; color: var(--ink); }
+.win .h span { white-space: nowrap; }
+.win .h span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .win .m { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
   .win .m b { color: var(--ink); font-weight: 600; }
   .win.over { border-color: var(--red-l); background: var(--red-s); }
@@ -517,17 +519,24 @@
     $('wins').innerHTML = (j.beats || []).map((b) => {
       const over = !!b.over_budget;
       const thin = !!b.under_budget;
+      const bud = (b.budget != null ? b.budget : wb);
+      const own = (b.own_seconds != null ? Number(b.own_seconds).toFixed(2) + ' s' : '');
       return '<div class="win' + (over ? ' over' : '') + '">' +
-        '<div class="h"><span>窗 ' + b.i + ' · ' + Number(b.start).toFixed(2) + '–' + Number(b.end).toFixed(2) + ' s</span><span>' + (b.words || 0) + ' / ' + wb + ' 词</span></div>' +
+        '<div class="h"><span>窗 ' + b.i + ' · ' + Number(b.start).toFixed(2) + '–' + Number(b.end).toFixed(2) + ' s</span><span>' + (b.words || 0) + ' / ' + bud + ' 字·词</span></div>' +
         '<div class="m">独占区 ' + Number(b.safe_start).toFixed(2) + '–' + Number(b.safe_end).toFixed(2) + ' s' +
+        (own ? ' · 本段演 ' + own : '') +
         (over ? ' · <b style="color:var(--red)">超预算，模型会加速或漏演</b>'
-              : (thin ? ' · <b style="color:var(--amber-ink, var(--ink-3))">偏薄，8 秒可能演不满，建议手动补 40–60 词</b>'
+              : (thin ? ' · <b style="color:var(--amber-ink, var(--ink-3))">偏薄，这一段会演不满，建议补台词或补连续动作</b>'
                       : ' · 预算内')) + '</div>' +
         (b.summary ? '<div class="m">' + esc(b.summary) + '</div>' : '') +
         '</div>';
     }).join('');
     const g = j.grid || {};
-    $('planNote').innerHTML = '<div class="note">AI 拆完成 · 模型 ' + esc(j.model) + ' · ' + g.count +
+    // degraded 时必须说清「模型没参与」，否则写着「AI 拆完成 · 模型 xxx」会让人以为模型改写过正文
+    const head = j.degraded
+      ? '<div class="note bad">' + esc(j.degraded_reason || '未调用模型，按原文逐窗切分')
+      : '<div class="note">AI 拆完成 · 模型 ' + esc(j.model);
+    $('planNote').innerHTML = head + ' · ' + g.count +
       ' 窗 / 覆盖 ' + g.cover + ' 帧 / 尾裁 ' + g.tail + ' 帧 · 窗 ' + g.window_frames + ' / 重叠 ' + g.overlap + '</div>';
   }
 
@@ -553,7 +562,8 @@
           window_frames: p.wf,
           overlap: p.wo,
           fps: p.fps,
-          words_per_beat: Math.round(num(el.wps, 26) * (p.wf / p.fps))
+          words_per_beat: Math.round(num(el.wps, 26) * (p.wf / p.fps)),
+          words_per_second: num(el.wps, 26)
         })
       });
       const j = await r.json().catch(() => ({}));
