@@ -2883,8 +2883,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.28" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.28" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.29" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.29" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3564,7 +3564,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="top-l">
     <div class="logo">T</div>
     <div class="brand-stack">
-      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.28</span></span>
+      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.29</span></span>
       <span class="brand-tagline">本地 AI 影像工作台</span>
     </div>
     <button class="gpu-chip" onclick="openCheck('mdl')">
@@ -15874,7 +15874,7 @@ window.addEventListener('message', function (e) {
         if (!gs.length) return back(false, null, '还没有素材组');
         const plan = await apiJson('/api/groups/run', {
           method: 'POST',
-          body: JSON.stringify({ dry_run: true, base: buildTaskPayload(true), groups: gs, carry: 'first', latent_chain: !!d.latent_chain, seed_mode: d.seed_mode || (d.vary_seed ? 'increment' : 'fixed') })
+          body: JSON.stringify({ dry_run: true, base: buildTaskPayload(true), groups: gs, carry: 'first', latent_chain: d.latent_chain, seed_mode: d.seed_mode || (d.vary_seed ? 'increment' : 'fixed') })
         });
         back(true, plan, '');
       } catch (err) {
@@ -15898,7 +15898,7 @@ window.addEventListener('message', function (e) {
       const base = buildTaskPayload(true);
       const res = await apiJson('/api/groups/run', {
         method: 'POST',
-        body: JSON.stringify({ base, groups, carry: 'first', latent_chain: !!d.latent_chain, seed_mode: d.seed_mode || (d.vary_seed ? 'increment' : 'fixed') })
+        body: JSON.stringify({ base, groups, carry: 'first', latent_chain: d.latent_chain, seed_mode: d.seed_mode || (d.vary_seed ? 'increment' : 'fixed') })
       });
       ack(true, (Number(res && (res.total || res.count)) || groups.length) + ' 组已入队，串行接力；进度在任务中心看，那边能整条停');
       if (typeof qcRefresh === 'function') qcRefresh();
@@ -18981,8 +18981,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.28"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.28" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.29"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.29" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.18 新增）
@@ -20354,7 +20354,7 @@ qcRefresh();
       <strong style="font-size:13px" data-i18n="st.groups_title">素材组 · 分段接力（组内独立素材 / 组间末帧引导）</strong>
       <div style="display:flex;gap:8px;align-items:center">
         <a
-    href="/ui/static/groups.html?v=20261228wired"
+    href="/ui/static/groups.html?v=20270101autolatent"
     target="_blank"
     style="font-size:12px;color:var(--blue);text-decoration:none" data-i18n="st.open_new_tab">新标签页打开</a>
         <button class="btn" onclick="closeGroups()">关闭</button>
@@ -20362,7 +20362,7 @@ qcRefresh();
     </div>
     <iframe
     id="groupsFrame"
-    src="/ui/static/groups.html?v=20261228wired"
+    src="/ui/static/groups.html?v=20270101autolatent"
     onload="syncGroupsTheme(this)"
     style="flex:1 1 auto;border:0;width:100%;display:block;background:var(--bg)"></iframe>
   </div>

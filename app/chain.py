@@ -201,11 +201,24 @@ def _latent_chain(payload: dict[str, typing.Any]) -> bool:
 
     实测（4 段，同提示词 / 同种子 / 6 步）：段间锚点 psnr 42.54 / 42.79 / 42.35（不衰减），
     锚点亮度漂 -0.18 / -0.04 / -0.02 灰阶；同口径 mp4 链是 37.58→35.07 的单向下滑。
+
+    `latent_chain="auto"` 只在第 2 组起全部是续接原片时启用；首帧条件/混合链回退 mp4 直连，
+    不把默认的“首帧条件”链拦住。
     """
     raw = payload.get("latent_chain")
     if isinstance(raw, bool):
         return raw
-    return str(raw or "").strip().lower() in _LATENT_TRUE
+    value = str(raw or "").strip().lower()
+    if value in _LATENT_TRUE:
+        return True
+    if value != "auto":
+        return False
+    groups = payload.get("groups") or []
+    if str(payload.get("carry") or "first") != "first":
+        return False
+    if not isinstance(groups, list) or len(groups) < 2:
+        return False
+    return all(_group_mode(groups, i) == "extend" for i in range(1, len(groups)))
 
 
 def _stitch_latents(latents: list[str], out_file: pathlib.Path, overlaps: list[int],

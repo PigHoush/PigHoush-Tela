@@ -25,6 +25,19 @@ def test_latent_chain_flag_parsing():
     assert chain._latent_chain({}) is False
 
 
+def test_latent_chain_auto_only_for_all_extend():
+    def auto(*groups, carry="first"):
+        return chain._latent_chain({"latent_chain": "auto", "carry": carry, "groups": list(groups)})
+
+    extend = {"prompt": "b", "mode": "extend"}
+    assert auto({"prompt": "a"}, extend, {"prompt": "c", "mode": "extend"}) is True
+    assert auto({"prompt": "a"}, {"prompt": "b", "mode": "first"}) is False
+    assert auto({"prompt": "a"}, extend, {"prompt": "c"}) is False
+    assert auto({"prompt": "a"}, {"prompt": "b", "mode": "extend", "link": False}) is False
+    assert auto({"prompt": "a"}, extend, carry="none") is False
+    assert auto({"prompt": "a"}) is False
+
+
 def _fake_prepare(req):
     return {"effective": {"prompt": req.get("prompt", ""), "seconds": 20, "frames": 481,
                           "seed": req.get("seed"), "width": 1152, "height": 640,
@@ -41,6 +54,15 @@ def test_plan_chain_marks_latent(monkeypatch):
     assert plan["steps"][0]["latent"] is True
     assert plan["steps"][1]["latent"] is True
     assert plan["steps"][1]["extend_in"] is True
+
+
+def test_plan_chain_auto_marks_extend_chain_latent(monkeypatch):
+    monkeypatch.setattr(chain.runner, "prepare", _fake_prepare)
+    plan = chain.plan_chain({"latent_chain": "auto",
+                             "groups": [{"prompt": "a"},
+                                        {"prompt": "b", "mode": "extend"}]})
+    assert plan["latent"] is True
+    assert all(step["latent"] for step in plan["steps"])
 
 
 def test_plan_chain_latent_rejects_independent_group(monkeypatch):

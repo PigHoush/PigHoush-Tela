@@ -139,7 +139,7 @@ textarea::placeholder,.in::placeholder{color:var(--ink-3)}
     <span class="sp"></span>
     <button class="btn" id="btnAdd">+ 添加素材组</button>
     <button class="btn" id="btnPlan">🧮 先算一遍</button>
-    <button class="btn" id="btnLatent" title="长链默认走 mp4 直连；切成 latent 中转后，每段产物是 .safetensors，整条链只在最后 decode 一次">链式输出：mp4 直连</button>
+    <button class="btn" id="btnLatent" title="自动：第 2 组起全是续接原片时走 latent 中转；首帧条件或混合链保持 mp4 直连">链式输出：自动</button>
     <button class="btn" id="btnRun">串行接力跑</button>
     <button class="btn pri" id="btnAll">导出全部</button>
     <button class="btn dg" id="btnClear">清空</button>
@@ -237,13 +237,18 @@ var EX_ANCHORS = [
   { v: 'auto', t: '引擎默认（视频＝头部）' }
 ];
 var state = { q: '', steps: 4, seedMode: 'fixed', groups: [] };
-/* 链式输出：mp4 直连（默认，每段一个可看的片子）/ latent 中转（长链不累积劣化）。
-   2026-12-28 实测：mp4 每段往返 crf16 yuv420p 会让锚点掉 3.3 灰阶，17 拍链累到 -10.5；
-   latent 中转段间锚点 psnr 42.5 恒定、亮度漂 <0.2 灰阶，代价是成片要等链尾 decode。
-   开关单独存 localStorage：它不随素材组文档走，同一份组换输出方式不用重存。 */
+/* 链式输出：未显式选过时用 auto —— 第 2 组起全是“续接原片”才走 latent，
+   首帧条件/混合链保持 mp4，避免把默认链拦住。2026-12-28 实测 mp4 每段往返
+   crf16 yuv420p 会让锚点掉 3.3 灰阶，17 拍链累到 -10.5；latent 段间锚点
+   psnr 42.5 恒定。开关单独存 localStorage：同一份组换输出方式不用重存；
+   旧值 '1' 迁移为 auto，显式 '0' 保留 mp4。 */
 var LATENT_KEY = 'tela.latentChain';
-var latentOn = false;
-try { latentOn = localStorage.getItem(LATENT_KEY) === '1'; } catch (e) { latentOn = false; }
+var latentAuto = true;
+try {
+  var savedLatent = localStorage.getItem(LATENT_KEY);
+  if (savedLatent === '0') latentAuto = false;
+  else if (savedLatent === '1') { latentAuto = true; localStorage.removeItem(LATENT_KEY); }
+} catch (e) { latentAuto = true; }
 var cur = { gi: 0, kind: 'ref', si: 0 };
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -685,7 +690,7 @@ function chainPayload() {
       extend_anchor: (g.exAnchor === 'head' || g.exAnchor === 'auto') ? g.exAnchor : 'tail'
     });
   });
-  return { groups: groups, errs: errs, seed_mode: state.seedMode, latent_chain: !!latentOn };
+  return { groups: groups, errs: errs, seed_mode: state.seedMode, latent_chain: latentAuto ? 'auto' : false };
 }
 
 function runChain() {
@@ -697,7 +702,7 @@ function runChain() {
   if (pack.errs.length) return toast(pack.errs.slice(0, 2).join('；'));
   var btn = document.getElementById('btnRun');
   btn.disabled = true; btn.textContent = '排队中…';
-  window.parent.postMessage({ type: 'pighoush-groups-chain', groups: pack.groups, seed_mode: pack.seed_mode, latent_chain: !!latentOn }, '*');
+  window.parent.postMessage({ type: 'pighoush-groups-chain', groups: pack.groups, seed_mode: pack.seed_mode, latent_chain: pack.latent_chain }, '*');
   setTimeout(function () {
     if (!btn.disabled) return;
     btn.disabled = false; btn.textContent = '串行接力跑';
@@ -744,7 +749,7 @@ function planChain() {
     btn.disabled = false; btn.textContent = '🧮 先算一遍';
     document.getElementById('planHead').textContent = '主页面没回话：先确认主页面开着、并且切在「H3 生视频」页';
   }, 20000);
-  window.parent.postMessage({ type: 'pighoush-groups-chain-plan', groups: pack.groups, seed_mode: pack.seed_mode, latent_chain: !!latentOn }, '*');
+  window.parent.postMessage({ type: 'pighoush-groups-chain-plan', groups: pack.groups, seed_mode: pack.seed_mode, latent_chain: pack.latent_chain }, '*');
 }
 
 function renderPlan(d) {
@@ -1120,19 +1125,22 @@ function bindTop() {
   var bl = document.getElementById('btnLatent');
   if (bl) {
     var paintLatent = function () {
-      bl.textContent = latentOn ? '链式输出：latent 中转' : '链式输出：mp4 直连';
-      bl.classList.toggle('pri', latentOn);
-      bl.title = latentOn
-        ? '每段只存 .safetensors，整条链在最后 decode 一次成片：段间锚点不累积劣化；第 2 组起必须是续接'
-        : '每段跑完就是一个可看的 mp4；但每段锚点会被编码往返压暗一点，链越长累积越明显';
+      bl.textContent = latentAuto ? '链式输出：自动' : '链式输出：mp4 直连';
+      bl.classList.toggle('pri', latentAuto);
+      bl.title = latentAuto
+        ? '自动：第 2 组起全是“续接原片”时走 latent 中转（每段只存 .safetensors，链尾 decode 一次）；首帧条件或混合链保持 mp4。点击改为 mp4 直连'
+        : '强制每段跑完就是一个可看的 mp4；但每段锚点会被编码往返压暗一点，链越长累积越明显。点击回到自动';
     };
     paintLatent();
     bl.onclick = function () {
-      latentOn = !latentOn;
-      try { localStorage.setItem(LATENT_KEY, latentOn ? '1' : '0'); } catch (e) {}
+      latentAuto = !latentAuto;
+      try {
+        if (latentAuto) localStorage.removeItem(LATENT_KEY);
+        else localStorage.setItem(LATENT_KEY, '0');
+      } catch (e) {}
       paintLatent();
-      toast(latentOn
-        ? '已切到 latent 中转：成片在链尾统一出现，第 2 组起自动按续接跑'
+      toast(latentAuto
+        ? '已切回自动：续接链用 latent 中转，首帧条件链用 mp4'
         : '已切回 mp4 直连：每段跑完立刻有片子');
     };
   }
