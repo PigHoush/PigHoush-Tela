@@ -14,6 +14,26 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## v1.0.27 · 2027-01-01 · 体检里多出「更多可下载模型」：目录表内不在当前用途的缺件也能按件下
+
+**现象**：用户说「tela 的体检里面，目前可选下载的模型有点少，看看匹配多一点」。模型体检弹窗的「用途」分组只列当前精度档 6 个用途包需要的 12 个文件 id；默认只勾「人物替换 & 多参」且已齐时，整页一个「下载」按钮都看不到；目录表 32 条里另有 16 条缺件、其中 16 条已配源，却没有任何入口能下。同时在线源匹配只拿主文件名查 `model_sources.json`，用户按别名登记源时会被判成「无源」。
+
+**根因**：
+1. `app/modelcatalog.py` 的 `_registry_rows()` 只用 `names[0]`（主文件名）查 `src_idx`，`alt_filenames` 完全没参与；`_extra_rows()` 同样只按 `name` 查，别名对应的在线源永远匹配不上。
+2. `web/index.html` 的 `mmPaintPacks()` 只按 `f.packs` 的 `ids` 渲染文件，`mmFacts()` 里其余 `table` 缺件没有展示入口；底部「下载所选用途」也只汇总 `mmWantIds()`，用户不勾新用途就没有可下项。
+
+**改法**：
+- `app/modelcatalog.py`：新增 `_match_source(names, src_idx)`，按主文件名 → `alt_filenames` 顺序大小写不敏感匹配；`_registry_rows()` 与 `_extra_rows()` 都改走它，命中任一名即带出 `url` / `mirrors`。
+- `web/index.html`：模型页签在用途表上方新增可折叠区块 `#mm3More`，标题实时给「更多可下载模型 · N 件 · X G · 展开」；`mmOtherDownloadable(f)` 取目录表内 `!installed && download_url`、且不属于当前精度档 6 个用途包或核心 5 件的条目，并按当前 `prec` 选项过滤掉本机不支持的精度的（非 50 系不列 NVFP4）；展开后每行复用 `.mm3-frow` 与既有 `downloadSingleModel(id)`（走 `/api/download-models`，带 confirm）。折叠态默认，沿用 `mm3Open` 持久化；中英文案补 `check.more_dl` / `check.more_dl_note`。
+- 版本三处联动升到 `1.0.27`（`app/settings.py`、`pyproject.toml`、`web/index.html` 的 `appVerTag` 与 `?v=`）；新增 `tests/unit/test_catalog_source_alias.py` 锁别名匹配。
+
+**验证**：
+- `pytest tests/unit -q` 全绿；新增 3 项别名匹配单测通过。
+- 无头 Edge 实拍体检弹窗：折叠态显示「更多可下载模型 · 5 件 · 55.4G · 展开」，展开后 5 行均带「下载」按钮（Viggle Remake edit int4 / swap int8 / edit int8、Pika Flex fl2va LoRA、CodecOPSD）；截图存 `_preview/check-more-bar.png`、`_preview/check-more-dl.png`。本机默认 INT4 档：原用途包缺 5 件 + 新增清单 5 件 = 10 件可下（改前只能看到用途包内 5 件）；NVFP4 6 条按当前显卡过滤，不误导。
+- `check-parity.ps1`：3 份共享静态资源与 `pig.js` 全部一致；退出码 2 的 id 差异为既有 `vidStepCacheGuard` / `brand-stack` / `brand-tagline` 及本次新增 `mm3More`，均属 Tela 专有业务，未改动 Director。
+
+**回滚**：`app\modelcatalog.py.bak-20270101-moremodels`、`web\index.html.bak-20270101-moremodels`、`app\settings.py.bak-20270101-moremodels`、`pyproject.toml.bak-20270101-moremodels`、`CHANGELOG.md.bak-20270101-moremodels`；或回到 tag `v1.0.26`。
+
 ## v1.0.26 · 2027-01-01 · 引擎升到 0.6.3，并加「跳步保护」开关：tea/taylor 不再把采样器历史顶错位
 
 **现象**：用户说「tela 引擎更新了，你看一下」，核实上游发布 v0.6.3 后要求「升级，帮我加开关，我不想受到影响」。升级走面板链路完成（`0.6.1 → 0.6.3`，24 文件、11 项备份）；问题是 0.6.3 的 H3 跳步在短跑上会把结果做坏，而这一版没有开关能回避。

@@ -400,6 +400,16 @@ def _source_index() -> dict[str, dict[str, typing.Any]]:
     return {str(e.get("filename", "")).lower(): e for e in load_sources()["entries"]}
 
 
+def _match_source(names: list[typing.Any], src_idx: dict[str, dict[str, typing.Any]]
+                  ) -> dict[str, typing.Any]:
+    """按主文件名与别名依次查在线源；任一命中即用，不把别名对应的源漏掉。"""
+    for name in names:
+        key = str(name or "").strip().lower()
+        if key and key in src_idx:
+            return src_idx[key]
+    return {}
+
+
 def sources_view() -> dict[str, typing.Any]:
     raw = load_sources()
     return {"ok": True, "file": str(SOURCES_FILE), "entries": raw["entries"],
@@ -502,7 +512,7 @@ def _registry_rows(roots: list[str], src_idx: dict[str, dict[str, typing.Any]]
         kind, kind_label = KIND_BY_CATEGORY.get(str(entry.get("category")), ("other", "其他"))
         declared = float(entry.get("size_gb") or 0)
         size = _size(hit) if hit else int(declared * (1024 ** 3))
-        matched = src_idx.get(names[0].lower()) or {}
+        matched = _match_source(names, src_idx)
         urls: list[str] = []
         for u in [str(matched.get("url") or "")] + [str(x) for x in (matched.get("mirrors") or [])] \
                 + _entry_urls(entry):
@@ -552,7 +562,8 @@ def _extra_rows(manual: list[dict[str, typing.Any]], roots: list[str],
         where = _locate(item, roots)
         size = int(item.get("bytes") or 0)
         urls = [str(u) for u in (item.get("urls") or []) if str(u).strip()]
-        matched = src_idx.get(name.lower()) or {}
+        names = [name] + [str(x) for x in (item.get("alt_filenames") or [])]
+        matched = _match_source(names, src_idx)
         for u in [str(matched.get("url") or "")] + [str(x) for x in (matched.get("mirrors") or [])]:
             if u and u not in urls:
                 urls.append(u)

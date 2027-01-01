@@ -2878,8 +2878,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.26" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.26" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.27" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.27" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3559,7 +3559,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="top-l">
     <div class="logo">T</div>
     <div class="brand-stack">
-      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.26</span></span>
+      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.27</span></span>
       <span class="brand-tagline">本地 AI 影像工作台</span>
     </div>
     <button class="gpu-chip" onclick="openCheck('mdl')">
@@ -6379,6 +6379,8 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
         <button class="mm3-btn" data-i18n="check.fix_libs" onclick="fixAllEnv()">补齐运行库</button>
       </div>
 
+      <div class="mm3-extras hidden" id="mm3More"></div>
+
       <div class="mm3-tbl">
         <div class="mm3-pkbar">
           <button
@@ -7682,6 +7684,8 @@ const I18N = {
     'check.f_state': '状态',
     'check.dl': '下载',
     'check.no_source': '无源',
+    'check.more_dl': '更多可下载模型',
+    'check.more_dl_note': '目录表里已有下载源、但不在当前用途里的缺件；点「下载」按件补。',
     'check.no_file_group': '这一组还没有登记文件',
     'check.pick_on': '已选入下载计划，点一下移出',
     'check.pick_off': '点一下加入下载计划',
@@ -8928,6 +8932,8 @@ const I18N = {
     'check.f_state': 'State',
     'check.dl': 'Download',
     'check.no_source': 'No source',
+    'check.more_dl': 'More downloadable models',
+    'check.more_dl_note': 'Missing catalog files with a download source that are outside the current purposes; use Download to add one by one.',
     'check.no_file_group': 'No files registered for this group yet',
     'check.pick_on': 'In the download plan; click to remove',
     'check.pick_off': 'Click to add to the download plan',
@@ -17491,7 +17497,7 @@ function mm3PersistOpen() { try { localStorage.setItem('ph_mm3_open', JSON.strin
 function mm3ToggleRow(id) {
   if (mm3Open.has(id)) mm3Open.delete(id); else mm3Open.add(id);
   mm3PersistOpen();
-  if (window.__mmFacts) { mmPaintPacks(window.__mmFacts); mmPaintDetail(window.__mmFacts); }
+  if (window.__mmFacts) { mmPaintPacks(window.__mmFacts); mmPaintMore(window.__mmFacts); mmPaintDetail(window.__mmFacts); }
 }
 function mm3ToggleTool(id) {
   const box = document.getElementById('mm3Tool-' + id);
@@ -17529,12 +17535,56 @@ function mm3Verdict(f) {
   return { rows: rows, miss: miss, gb: gb };
 }
 
+/* 目录表里不在当前精度用途、但已有在线源的缺件：按件单独下载，不藏进目录深处。 */
+function mmOtherDownloadable(f) {
+  const used = new Set();
+  f.packs.forEach(p => (p.ids || []).forEach(id => used.add(String(id))));
+  f.coreIds.forEach(id => used.add(String(id)));
+  return f.rows.filter(r => {
+    if (r.extra || r.installed || !r.download_url || used.has(String(r.id))) return false;
+    const prec = String(r.precision || '');
+    /* 当前显卡不支持的精度档（比如非 50 系上的 NVFP4）不放进可选下载，避免点了跑不了 */
+    if (['nvfp4', 'int4', 'int8'].includes(prec) && !f.precs.includes(prec)) return false;
+    return true;
+  });
+}
+
+function mmPaintMore(f) {
+  const box = document.getElementById('mm3More');
+  if (!box) return;
+  const list = mmOtherDownloadable(f);
+  if (!list.length) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const gb = list.reduce((a, r) => a + (Number(r.size_gb) || 0), 0);
+  const open = mm3Open.has('__more');
+  const bar = '<button class="mm3-exp" style="text-align: left;" onclick="mm3ToggleRow(\'__more\')">'
+    + `${esc(T('check.more_dl', '更多可下载模型'))} · ${list.length}${esc(T('check.file_count_end', ' 件'))} · ${gb.toFixed(1)}G`
+    + ' · ' + esc(open ? T('check.collapse', '收起') : T('check.expand', '展开'))
+    + '</button>';
+  if (!open) { box.innerHTML = bar; return; }
+  const head = '<div class="mm3-fhead">'
+    + `<span>${esc(T('check.f_col', '文件'))}</span>`
+    + `<span>${esc(T('check.f_prec', '精度'))}</span><span>${esc(T('check.f_size', '体积'))}</span><span>${esc(T('check.f_state', '状态'))}</span></div>`;
+  const rows = list.map(r => {
+    const one = Number(r.size_gb) || 0;
+    return '<div class="mm3-frow">'
+      + `<span class="mm3-fname" title="${esc(r.rel_path || r.target || r.name)}">${esc(r.name)}`
+      + `<i>${esc(r.rel_path || r.target || '')}</i></span>`
+      + `<span style="font-size: 11px; color: var(--ph-text-dim);" class="mono">${esc(String(r.precision || 'auto').toUpperCase())}</span>`
+      + `<span style="font-size: 11.5px; color: var(--ph-text-mid);" class="mono">${one > 0 ? one.toFixed(2) + 'G' : '—'}</span>`
+      + `<span class="mm3-fst"><button class="mm3-fdl" onclick="downloadSingleModel('${escJson(r.id)}')">${esc(T('check.dl', '下载'))}</button></span></div>`;
+  }).join('');
+  box.innerHTML = bar + `<div class="mm3-files" style="margin-top:4px;">${head}${rows}`
+    + `<div class="mm3-n" style="margin-top:4px;">${esc(T('check.more_dl_note', '目录表里已有下载源、但不在当前用途里的缺件；点「下载」按件补。'))}</div></div>`;
+}
+
 function renderModelManager() {
   const f = mmFacts();
   window.__mmFacts = f;
   mmPaintHardware(f);
   mmPaintPrecSeg(f);
   mmPaintPacks(f);
+  mmPaintMore(f);
   mmPaintOomBar(f);
   mmPaintDetail(f);
   mmPaintSummary(f);
@@ -18904,8 +18954,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.26"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.26" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.27"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.27" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.18 新增）
