@@ -2834,6 +2834,22 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
   font-size: 11px; padding: 2px 8px; color: var(--ph-text-mid); cursor: pointer;
 }
 .modal.mm-sheet .mm3-fdl:hover { color: var(--ph-accent); border-color: var(--ph-accent); }
+.modal.mm-sheet .mm3-fdl:disabled { opacity: .42; cursor: not-allowed; }
+.modal.mm-sheet .mm3-more-tools {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 6px 0 4px;
+}
+.modal.mm-sheet .mm3-more-tools .mm3-n { margin-right: auto; }
+.modal.mm-sheet .mm3-more-tools .mm3-btn { padding: 4px 10px; font-size: 11.5px; }
+.modal.mm-sheet .mm3-more-files .mm3-fhead,
+.modal.mm-sheet .mm3-more-files .mm3-frow {
+  grid-template-columns: 20px 1fr 64px 70px 84px;
+}
+.modal.mm-sheet .mm-prog-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  flex-wrap: wrap; margin-top: 6px;
+}
+.modal.mm-sheet .mm-prog-actions .mm3-btn { padding: 4px 10px; font-size: 11.5px; }
 .modal.mm-sheet .mm3-tools { margin-top: 15px; border-top: 1px solid var(--ph-hairline-strong); }
 .modal.mm-sheet .mm3-trow {
   display: grid; grid-template-columns: 1fr 96px 18px; gap: 10px; align-items: center;
@@ -2883,8 +2899,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.30" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.30" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.31" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.31" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3564,7 +3580,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="top-l">
     <div class="logo">T</div>
     <div class="brand-stack">
-      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.30</span></span>
+      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.31</span></span>
       <span class="brand-tagline">本地 AI 影像工作台</span>
     </div>
     <button class="gpu-chip" onclick="openCheck('mdl')">
@@ -6339,6 +6355,10 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
       <div class="mm-prog-bar"><i id="mgrProgBar"></i></div>
       <div class="sub mono" id="mgrProgTxt">—</div>
+      <div class="mm-prog-actions hidden" id="mgrProgActions">
+        <span class="sub" id="mgrProgFailed"></span>
+        <button class="mm3-btn steel" id="mgrProgRetry" data-i18n="check.retry_failed" onclick="mmRetryFailed()">重试失败项</button>
+      </div>
     </div>
 
     <div class="mm3-body">
@@ -7690,7 +7710,10 @@ const I18N = {
     'check.dl': '下载',
     'check.no_source': '无源',
     'check.more_dl': '全部可下载模型',
-    'check.more_dl_note': '目录表里所有有在线源的缺件都列出，不按精度/显卡隐藏；按当前显卡适配优先排序，并标出适配情况。',
+    'check.batch_dl': '下载所选',
+    'check.retry_failed': '重试失败项',
+    'check.busy': '当前批次下完再操作',
+    'check.more_dl_note': '目录表里所有有在线源的缺件都列出，不按精度/显卡隐藏；按当前显卡适配优先排序，并标出适配情况。可勾选多个一起下，失败项可单独重试。',
     'check.compat_ok': '适配当前显卡',
     'check.compat_need50': '需 50 系',
     'check.compat_need30': '需 30 系+',
@@ -8942,7 +8965,10 @@ const I18N = {
     'check.dl': 'Download',
     'check.no_source': 'No source',
     'check.more_dl': 'All downloadable models',
-    'check.more_dl_note': 'Every missing catalog file with a download source is listed regardless of precision/GPU, sorted with current-GPU-compatible entries first and labeled for compatibility.',
+    'check.batch_dl': 'Download selected',
+    'check.retry_failed': 'Retry failed',
+    'check.busy': 'Wait for the current batch to finish',
+    'check.more_dl_note': 'Every missing catalog file with a download source is listed regardless of precision/GPU, sorted with current-GPU-compatible entries first and labeled for compatibility. Tick several to download together; failed items can be retried separately.',
     'check.compat_ok': 'Fits this GPU',
     'check.compat_need50': 'RTX 50 only',
     'check.compat_need30': 'RTX 30+',
@@ -17292,6 +17318,7 @@ function mmPaintPrecSeg(f) {
 function mmPaintPacks(f) {
   const box = document.getElementById('mm3Rows');
   if (!box) return;
+  const busy = mmTaskBusy();
   if (!f.packs.length) {
     box.innerHTML = '<div class="mm3-empty">' + esc(T('check.need_dir_first', '还没有可选用途：先在上面填权重目录，再点「关联并扫描」。')) + '</div>';
     syncPkgAllBtn();
@@ -17311,7 +17338,7 @@ function mmPaintPacks(f) {
         const state = r.installed
           ? '<span class="mm3-dot ok"></span>' + esc(T('check.installed', '已装'))
           : (r.download_url
-            ? `<button class="mm3-fdl" onclick="downloadSingleModel('${escJson(r.id)}')">${esc(T('check.dl', '下载'))}</button>`
+            ? `<button class="mm3-fdl" type="button" ${busy ? 'disabled' : ''} title="${esc(busy ? T('check.busy', '当前批次下完再操作') : '')}" onclick="downloadSingleModel('${escJson(r.id)}')">${esc(T('check.dl', '下载'))}</button>`
             : '<span class="mm3-dot none"></span>' + esc(T('check.no_source', '无源')));
         return `<div class="mm3-frow">`
           + `<span class="mm3-fname" title="${esc(r.rel_path || r.target || r.name)}">${esc(r.name)}`
@@ -17403,7 +17430,11 @@ function mmPaintSummary(f) {
         : T('check.sum_all_ok', '所选用途已齐，无需下载'));
   }
   const btn = document.getElementById('mdlDlBtn');
-  if (btn) btn.disabled = todo.length === 0;
+  if (btn) {
+    const busy = mmTaskBusy();
+    btn.disabled = todo.length === 0 || busy;
+    btn.title = busy ? T('check.busy', '当前批次下完再操作') : '';
+  }
 }
 
 /* 后台任务（下载 / 自压 / 补运行库）一条进度条，状态全取自 /api/env/task/status */
@@ -17412,6 +17443,8 @@ let mmTaskTick = 0;
 let mmTaskSeen = 0;
 
 const MM_TASK_KIND = { download: '下载', quantize: '自压', ffmpeg: '补运行库' };
+
+function mmTaskBusy() { return !!(mmTask && mmTask.running); }
 
 function mmGB(gb) {
   const n = Number(gb) || 0;
@@ -17442,10 +17475,11 @@ function mmPaintTask(st) {
   const live = !!(st && (st.running || st.finished));
   wrap.classList.toggle('hidden', !live);
   if (!live) return;
+  const failed = Array.isArray(st.failed) ? st.failed : [];
   const title = document.getElementById('mgrProgTitle');
   if (title) {
     const kind = MM_TASK_KIND[st.kind] || '后台任务';
-    title.textContent = kind + (st.running ? '中' : (st.error ? '出错' : (st.cancel ? T('status.cancelled', '已取消') : '收尾')));
+    title.textContent = kind + (st.running ? '中' : (st.cancel ? T('status.cancelled', '已取消') : (st.error ? '出错' : '完成')));
   }
   const bar = document.getElementById('mgrProgBar');
   if (bar) bar.style.width = mmTaskPct(st).toFixed(1) + '%';
@@ -17453,20 +17487,40 @@ function mmPaintTask(st) {
   if (txt) {
     const logs = Array.isArray(st.log) ? st.log : [];
     const last = logs.length ? logs[logs.length - 1].text : '';
-    if (st.error) txt.textContent = '出错：' + st.error;
-    else if (st.running) txt.textContent = mmTaskLine(st);
+    if (st.running) txt.textContent = mmTaskLine(st);
     else if (st.cancel) txt.textContent = '已经按你的要求停下，已下载的部分会留着';
+    else if (st.error) txt.textContent = '出错：' + st.error;
     else txt.textContent = '这一轮结束' + (last ? ' · ' + last : '');
   }
   const cancel = document.getElementById('mgrProgCancel');
   if (cancel) cancel.classList.toggle('hidden', !st.running);
+  const actions = document.getElementById('mgrProgActions');
+  const failBox = document.getElementById('mgrProgFailed');
+  const retry = document.getElementById('mgrProgRetry');
+  const retryIds = [...new Set(failed.map(x => String(x && x.id != null ? x.id : '')).filter(Boolean))];
+  const showFailed = !st.running && !st.cancel && failed.length > 0;
+  if (actions) actions.classList.toggle('hidden', !showFailed);
+  if (failBox && showFailed) {
+    const names = failed.map(x => String((x && x.name) || (x && x.id) || '?'));
+    const sep = uiLang === 'en' ? ', ' : '、';
+    const tail = names.length > 3 ? (uiLang === 'en' ? ` +${names.length - 3} more` : ` 等 ${names.length} 项`) : '';
+    failBox.textContent = (uiLang === 'en' ? 'Failed: ' : '没下成：') + names.slice(0, 3).join(sep) + tail;
+    failBox.title = names.join('\n');
+  }
+  if (retry) retry.classList.toggle('hidden', retryIds.length === 0);
 }
 
 async function mmPollTask() {
+  const wasBusy = mmTaskBusy();
   let st = null;
   try { st = await apiJson('/api/env/task/status'); } catch (e) { st = null; }
   mmTask = st;
   mmPaintTask(st);
+  if (mmTaskBusy() !== wasBusy && window.__mmFacts) {
+    mmPaintPacks(window.__mmFacts);
+    mmPaintMore(window.__mmFacts);
+    mmPaintSummary(window.__mmFacts);
+  }
   if (st && st.running) { mmTaskTick = setTimeout(mmPollTask, 1200); return; }
   mmTaskTick = 0;
   if (st && st.finished && mmTaskSeen !== st.finished) {
@@ -17479,6 +17533,43 @@ async function mmPollTask() {
 function mmWatchTask() {
   if (mmTaskTick) return;
   mmPollTask();
+}
+
+function mmStartTaskPlaceholder(kind, total, totalBytes) {
+  mmTask = { running: true, kind: kind || 'download', item: '正在准备', done: 0,
+             total: Number(total) || 0, bytes: 0, total_bytes: Number(totalBytes) || 0,
+             error: '', log: [], failed: [], cancel: false, started: 0, finished: 0 };
+  if (window.__mmFacts) {
+    mmPaintTask(mmTask);
+    mmPaintPacks(window.__mmFacts);
+    mmPaintMore(window.__mmFacts);
+    mmPaintSummary(window.__mmFacts);
+  }
+  mmWatchTask();
+}
+
+async function mmRetryFailed() {
+  if (mmTaskBusy()) return appToast(T('check.busy', '当前批次下完再操作'));
+  const failed = Array.isArray(mmTask?.failed) ? mmTask.failed : [];
+  const ids = [...new Set(failed.map(x => String(x && x.id != null ? x.id : '')).filter(Boolean))];
+  if (!ids.length) return appToast(uiLang === 'en' ? 'No failed item with an id to retry' : '这批里没有可重试的失败项');
+  const names = failed.map(x => String((x && x.name) || (x && x.id) || '?'));
+  const msg = uiLang === 'en'
+    ? `Retry ${ids.length} failed item(s)?\n${names.slice(0, 5).join('\n')}${names.length > 5 ? '\n...' : ''}\n\nFinished files are skipped; partial downloads resume.`
+    : `重试这 ${ids.length} 个失败项？\n${names.slice(0, 5).join('、')}${names.length > 5 ? ' 等' : ''}\n\n已下好的会跳过，下了一半的会接着下。`;
+  if (!window.confirm(msg)) return;
+  try {
+    const byId = new Map((appStatus?.models?.catalog || []).map(r => [String(r.id), r]));
+    const gb = ids.reduce((a, id) => a + (Number(byId.get(id)?.size_gb) || 0), 0);
+    const res = await apiJson('/api/download-models', {
+      method: 'POST',
+      body: JSON.stringify({ model_ids: ids, confirm: true })
+    });
+    appToast(uiLang === 'en'
+      ? `Retrying ${res.queued_models ?? 0} failed item(s) — progress at the top of Check`
+      : `已重新排队 ${res.queued_models ?? 0} 个失败项，进度看体检弹窗顶部`);
+    mmStartTaskPlaceholder('download', res.queued_models ?? ids.length, Math.round(gb * 1e9));
+  } catch (err) { appToast(err.message); }
 }
 
 async function mmCancelTask() {
@@ -17575,12 +17666,19 @@ function mmOtherDownloadable(f) {
     .map(x => x.r);
 }
 
+let mmMoreSel = new Set();
+
 function mmPaintMore(f) {
   const box = document.getElementById('mm3More');
   if (!box) return;
   const list = mmOtherDownloadable(f);
-  if (!list.length) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+  if (!list.length) { mmMoreSel.clear(); box.innerHTML = ''; box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
+  const avail = new Set(list.map(r => String(r.id)));
+  [...mmMoreSel].forEach(id => { if (!avail.has(String(id))) mmMoreSel.delete(id); });
+  const selRows = list.filter(r => mmMoreSel.has(String(r.id)));
+  const selGb = selRows.reduce((a, r) => a + (Number(r.size_gb) || 0), 0);
+  const busy = mmTaskBusy();
   const gb = list.reduce((a, r) => a + (Number(r.size_gb) || 0), 0);
   const open = mm3Open.has('__more');
   const bar = '<button class="mm3-exp" style="text-align: left;" onclick="mm3ToggleRow(\'__more\')">'
@@ -17588,22 +17686,53 @@ function mmPaintMore(f) {
     + ' · ' + esc(open ? T('check.collapse', '收起') : T('check.expand', '展开'))
     + '</button>';
   if (!open) { box.innerHTML = bar; return; }
+  const allSel = list.length > 0 && selRows.length === list.length;
+  const countTxt = uiLang === 'en'
+    ? `${selRows.length} selected · ${selGb.toFixed(1)} GB`
+    : `已选 ${selRows.length} 项 · ${selGb.toFixed(1)} GB`;
+  const batchTxt = T('check.batch_dl', '下载所选') + (uiLang === 'en' ? ` (${selRows.length})` : `（${selRows.length}）`);
+  const busyTip = esc(busy ? T('check.busy', '当前批次下完再操作') : '');
+  const tools = '<div class="mm3-more-tools">'
+    + `<button class="mm3-btn" type="button" onclick="mmMoreToggleAll()">${esc(allSel ? T('check.deselect_all', '全不选') : T('check.select_all', '全选'))}</button>`
+    + `<span class="mm3-n">${esc(countTxt)}</span>`
+    + `<button class="mm3-btn steel" type="button" ${(!selRows.length || busy) ? 'disabled' : ''} title="${busyTip}" onclick="downloadSelectedModels()">${esc(batchTxt)}</button>`
+    + '</div>';
   const head = '<div class="mm3-fhead">'
+    + '<span></span>'
     + `<span>${esc(T('check.f_col', '文件'))}</span>`
     + `<span>${esc(T('check.f_prec', '精度'))}</span><span>${esc(T('check.f_size', '体积'))}</span><span>${esc(T('check.f_state', '状态'))}</span></div>`;
   const rows = list.map(r => {
     const one = Number(r.size_gb) || 0;
     const cmp = mmGpuCompat(f, r);
+    const checked = mmMoreSel.has(String(r.id));
+    const pickTip = checked ? T('check.pick_on', '已选入下载计划，点一下移出') : T('check.pick_off', '点一下加入下载计划');
+    const sqAttr = checked ? 'class="mm3-sq on"' : 'class="mm3-sq"';
     return '<div class="mm3-frow">'
+      + `<button ${sqAttr} type="button" title="${esc(pickTip)}" onclick="mmMoreToggle('${escJson(r.id)}')"></button>`
       + `<span class="mm3-fname" title="${esc(r.rel_path || r.target || r.name)}">${esc(r.name)}`
       + `<i>${esc(r.rel_path || r.target || '')}</i></span>`
       + `<span class="mm3-fprec"><span class="mono">${esc(String(r.precision || 'auto').toUpperCase())}</span>`
       + `<em class="mm3-cmp" data-cmp="${cmp.cls}" title="${esc(cmp.tip)}">${esc(cmp.label)}</em></span>`
       + `<span style="font-size: 11.5px; color: var(--ph-text-mid);" class="mono">${one > 0 ? one.toFixed(2) + 'G' : '—'}</span>`
-      + `<span class="mm3-fst"><button class="mm3-fdl" onclick="downloadSingleModel('${escJson(r.id)}')">${esc(T('check.dl', '下载'))}</button></span></div>`;
+      + `<span class="mm3-fst"><button class="mm3-fdl" type="button" ${busy ? 'disabled' : ''} title="${busyTip}" onclick="downloadSingleModel('${escJson(r.id)}')">${esc(T('check.dl', '下载'))}</button></span></div>`;
   }).join('');
-  box.innerHTML = bar + `<div class="mm3-files" style="margin-top:4px;">${head}${rows}`
+  box.innerHTML = bar + tools + `<div class="mm3-files mm3-more-files" style="margin-top:4px;">${head}${rows}`
     + `<div class="mm3-n" style="margin-top:4px;">${esc(T('check.more_dl_note', '目录表里所有有在线源的缺件都列出，不按精度/显卡隐藏；按当前显卡适配优先排序，并标出适配情况。'))}</div></div>`;
+}
+
+function mmMoreToggle(id) {
+  id = String(id);
+  if (mmMoreSel.has(id)) mmMoreSel.delete(id); else mmMoreSel.add(id);
+  if (window.__mmFacts) mmPaintMore(window.__mmFacts);
+}
+
+function mmMoreToggleAll() {
+  const f = window.__mmFacts;
+  if (!f) return;
+  const list = mmOtherDownloadable(f);
+  const all = list.length > 0 && list.every(r => mmMoreSel.has(String(r.id)));
+  mmMoreSel = all ? new Set() : new Set(list.map(r => String(r.id)));
+  mmPaintMore(f);
 }
 
 function renderModelManager() {
@@ -17823,6 +17952,7 @@ async function useScanRoot(idx) {
 /* 本机实测防 OOM 评估：已装统计 + 两处真正会 OOM 的判断，数字全按本机实时取 */
 
 async function downloadSelectedBundle() {
+  if (mmTaskBusy()) return appToast(T('check.busy', '当前批次下完再操作'));
   const path = document.getElementById('mdlDirInputInp').value.trim() || appStatus?.config?.models_dir || '';
   if (!path) return appToast('请先填写或选择模型目录');
   // 下载会占带宽、写磁盘，先报数量再让用户点头（后端也要求 confirm=true）
@@ -17850,20 +17980,45 @@ async function downloadSelectedBundle() {
       body: JSON.stringify({ path, precision: mgrPrec, playstyles: [...mgrPkgs], confirm: true })
     });
     appToast(`已进入下载队列（${res.queued ?? res.queued_models ?? 0}项模型），进度见体检弹窗顶部`);
-    mmTask = null;
-    mmWatchTask();
+    mmStartTaskPlaceholder('download', res.queued ?? res.queued_models ?? 0, Math.round(gb * 1e9));
+  } catch (err) { appToast(err.message); }
+}
+
+async function downloadSelectedModels() {
+  if (mmTaskBusy()) return appToast(T('check.busy', '当前批次下完再操作'));
+  const f = window.__mmFacts;
+  const rows = (f ? mmOtherDownloadable(f) : []).filter(r => mmMoreSel.has(String(r.id)));
+  if (!rows.length) return appToast(uiLang === 'en' ? 'Tick at least one model first' : '先勾选要下载的模型');
+  const path = document.getElementById('mdlDirInputInp').value.trim() || appStatus?.config?.models_dir || '';
+  if (!path) return appToast('请先填写或选择模型目录');
+  const gb = rows.reduce((a, r) => a + (Number(r.size_gb) || 0), 0);
+  const msg = uiLang === 'en'
+    ? `Download ${rows.length} model(s), about ${gb.toFixed(1)} GB, to:\n${path}\n\nThey run one after another; downloads resume and failed items can be retried. Start now?`
+    : `要下载 ${rows.length} 个权重，约 ${gb.toFixed(1)} GB，存到：\n${path}\n\n会按顺序逐个下载；支持断点续传，失败项可单独重试。现在开始吗？`;
+  if (!window.confirm(msg)) return;
+  try {
+    const ids = rows.map(r => String(r.id));
+    const res = await apiJson('/api/download-models', {
+      method: 'POST',
+      body: JSON.stringify({ model_ids: ids, confirm: true })
+    });
+    mmMoreSel.clear();
+    appToast(uiLang === 'en'
+      ? `Queued ${res.queued_models ?? ids.length} model(s); progress at the top of Check`
+      : `已进入下载队列（${res.queued_models ?? ids.length} 项模型），进度看体检弹窗顶部`);
+    mmStartTaskPlaceholder('download', res.queued_models ?? ids.length, Math.round(gb * 1e9));
   } catch (err) { appToast(err.message); }
 }
 
 async function downloadSingleModel(id) {
+  if (mmTaskBusy()) return appToast(T('check.busy', '当前批次下完再操作'));
   const row = (appStatus?.models?.catalog || []).find(r => String(r.id) === String(id));
   const who = row ? `${row.name}（约 ${(Number(row.size_gb) || 0).toFixed(2)} GB）` : id;
   if (!window.confirm(`只下载这一个权重：\n${who}\n\n确认开始？`)) return;
   try {
     const res = await apiJson('/api/download-models', { method: 'POST', body: JSON.stringify({ model_ids: [id], confirm: true }) });
     appToast(`已进入下载队列（${res.queued_models ?? 0} 项），进度看体检弹窗顶部`);
-    mmTask = null;
-    mmWatchTask();
+    mmStartTaskPlaceholder('download', res.queued_models ?? 1, Math.round((Number(row?.size_gb) || 0) * 1e9));
   } catch (err) { appToast(err.message); }
 }
 
@@ -18982,8 +19137,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.30"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.30" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.31"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.31" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.18 新增）

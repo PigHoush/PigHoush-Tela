@@ -252,7 +252,8 @@ def fetch_many(records: list[dict[str, typing.Any]], dest_root: pathlib.Path,
                 if got.get("resumed"):
                     on_log("（这次是接着上次的进度下完的）")
         else:
-            failed.append({"name": name, "error": got.get("error", "")})
+            failed.append({"id": rec.get("id"), "target": rec.get("target"),
+                           "name": name, "error": got.get("error", "")})
             if on_log:
                 on_log(f"[{i}/{len(records)}] 失败：{name} · {got.get('error')}")
     return {"ok": not failed, "done": done, "failed": failed}

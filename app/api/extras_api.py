@@ -353,6 +353,7 @@ def _downloadable(row: dict[str, typing.Any]) -> dict[str, typing.Any] | None:
 @router.post("/api/download-models")
 def api_download_models(payload: dict[str, typing.Any] = Body(default={})) -> dict[str, typing.Any]:
     ids = [str(x) for x in (payload.get("model_ids") or [])]
+    ids = list(dict.fromkeys(ids))
     if not ids:
         raise HTTPException(400, "没给要下载的模型 id")
     rows = _catalog_rows()

@@ -14,6 +14,29 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## v1.0.31 · 2027-01-02 · 体检「全部可下载模型」支持勾选批量下载、失败项重试，并修取消态误报
+
+**现象**：用户反馈刚下两套超分权重（含单文件模型）时，多模型只能一个个点、第二个下载被单任务锁拒绝，中途失败只能整批重来；原话「好像是不是不支持多个一起下载然后。失败了只能重新来？」。另外下载被用户取消后，顶部进度区仍会报「全部完成」。
+
+**根因**：`web/index.html` 的 `mmPaintMore()` 只渲染单行下载按钮且 `downloadSingleModel()` 逐条 POST `/api/download-models`；`app/envfix.py` 的 `start_download()` 只保留一个 `STATE` 任务，运行中直接拒绝第二个，也没有失败项清单；`cancel()` 在空闲时也会置 `cancel=True`；`fetch_many()` 提前返回后任务走到收尾分支被统一当作成功，导致取消态仍显示完成。`app/downloader.py` 的 `fetch_many()` 失败记录只有 `name/error`，不带 `id/target`，前端无法按失败项重试。
+
+**改法**：
+- 前端 `web/index.html`：`mmPaintMore()` 每行加勾选框，工具栏加「全选 / 全不选」「已选 N 项 · X GB」「下载所选（N）」；新增 `mmMoreSel` / `mmMoreToggle` / `mmMoreToggleAll` / `downloadSelectedModels()`，一次提交选中的 `model_ids`，后端按数组串行下载、不并行；运行中批量、单行、用途下载按钮统一置灰并提示「当前批次下完再操作」。
+- 失败与取消：进度区 `#mgrProgTxt` 下新增 `#mgrProgActions`（`#mgrProgFailed` 未下成清单 + `#mgrProgRetry`「重试失败项」）；`mmRetryFailed()` 只把失败项的 `id` 重新 POST，已完成的跳过、半截文件继续断点续传；新增 `mmTaskBusy()` / `mmStartTaskPlaceholder()`，各下载入口启动任务立即进入忙碌态；`mmPaintTask()` 取消态标题改「下载已取消」并隐藏失败操作区。
+- 后端：`app/envfix.py` 的 `STATE` 增加 `failed`，`status()` 返回副本；`cancel()` 仅任务运行中才置取消标志；`start_download()` 重置 `failed`，收尾先判 `STATE.cancel` 写「已取消」并清空 `error`，有失败项时保存 `failed` 并抛「N 项没下成，首个…」；`app/downloader.py` 的 `fetch_many()` 失败记录补 `id` 与 `target`，异常后继续后面的文件；`app/api/extras_api.py` 的 `/api/download-models` 对 `model_ids` 保序去重。
+- 版本三处联动 `1.0.31`；备份为 `*.bak-20270102-batchdl`。新增 `tests/unit/test_batch_download_retry.py`（7 项：前端钩子、批量去重、失败保留 id 继续后续、空闲 cancel 不置位、status 返回副本、start_download 保存失败、取消不报全部完成）。
+
+**验证**：
+- `pytest tests/unit -q`：702 passed in 4.75s。
+- 重启（`tools\stop-tela.ps1` → `tools\start-tela.ps1 -NoOpen`，重启前确认无运行任务）后 `GET /api/status` 版本 `1.0.31`，`GET /api/env/task/status` 带 `failed: []`、`cancel: false`。
+- 无头 Edge 实拍 1440×1000：展开列表 22 件可下载，勾选前两件显示「已选 2 项 · 40.2 GB」与「下载所选（2）」，全选从 22 切到 0；运行态批量/单行/用途下载按钮全部 disabled 且 `title=当前批次下完再操作`；注入失败态顶部显示「下载出错」、失败名单和可用的「重试失败项」；注入取消态显示「下载已取消」并隐藏失败操作区。截图 `_preview/check-batch-download.png`、`_preview/check-batch-retry.png`。
+- `check-parity.ps1`：共享静态 4 项 PASS；退出码 2 为 Tela 专有（新增 `mgrProgActions`/`mgrProgFailed`/`mgrProgRetry`、`mm3-more-files`/`mm3-more-tools`/`mm-prog-actions` 等，Director 无此批量下载能力）及 Tela 侧弹窗结构顺序差，不反向搬。
+- **未验证**：未发起真实大文件/多模型网络下载；本次验证覆盖接口、单测、状态注入与无头 UI，未验证真实网络失败重试与长时下载。
+
+**换机还要不要改**：不用。后端 `failed` 字段与前端批量/重试均为本仓代码；没有新增配置项或依赖。旧客户端读到新状态只多一个未知字段；新前端连旧后端时不会出现失败重试按钮（因无 `failed`），重启即生效。
+
+**回滚**：`web/index.html.bak-20270102-batchdl`、`app/envfix.py.bak-20270102-batchdl`、`app/downloader.py.bak-20270102-batchdl`、`app/api/extras_api.py.bak-20270102-batchdl`、`app/settings.py.bak-20270102-batchdl`、`pyproject.toml.bak-20270102-batchdl`、`CHANGELOG.md.bak-20270102-batchdl`；或 `git revert` 本次提交 / 回到 v1.0.30。
+
 ## v1.0.30 · 2027-01-01 · 体检下载进度条固定到弹窗顶部，滚动看列表也始终可见
 
 **现象**：用户反馈「体检里面下载模型没有进度条」。在体检弹窗的「全部可下载模型」列表点「下载」确认后，只弹一条 toast，界面上看不到进度条；展开长列表并往下翻时尤其明显。

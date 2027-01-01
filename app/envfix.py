@@ -17,12 +17,14 @@ INDEX_FILE = DATA / "models_index.json"
 _LOCK = threading.Lock()
 STATE: dict[str, typing.Any] = {"running": False, "kind": "", "item": "", "done": 0, "total": 0,
                          "bytes": 0, "total_bytes": 0, "error": "", "log": [],
+                         "failed": [],
                          "started": 0.0, "finished": 0.0, "cancel": False}
 
 
 def status() -> dict[str, typing.Any]:
     with _LOCK:
-        return {**STATE, "log": list(STATE["log"])}
+        return {**STATE, "log": list(STATE["log"]),
+                "failed": [dict(x) for x in (STATE.get("failed") or [])]}
 
 
 def _say(text: str) -> None:
@@ -52,7 +54,8 @@ def _set_item(i: int, n: int, name: str) -> None:
 def cancel() -> dict[str, typing.Any]:
     with _LOCK:
         running = bool(STATE["running"])
-        STATE["cancel"] = True
+        if running:
+            STATE["cancel"] = True
     return {'ok': True, "cancelling": running}
 
 
@@ -349,7 +352,8 @@ def start_download(ids: list[str] | None = None,
         STATE.update({"running": True, "kind": "download", "item": "", "done": 0,
                       "total": len(picked), "bytes": 0,
                       "total_bytes": sum(int(it.get("bytes", 0) or 0) for it in picked),
-                      "error": "", "log": [], "started": time.time(), "finished": 0.0,
+                      "error": "", "log": [], "failed": [],
+                      "started": time.time(), "finished": 0.0,
                       "cancel": False})
 
     root = pathlib.Path(str(settings.load().models_dir or ""))
@@ -366,14 +370,22 @@ def start_download(ids: list[str] | None = None,
                 on_total=lambda n: _set_total(n),
                 cancel=lambda: bool(STATE.get("cancel")),
             )
-            if got.get("failed"):
+            if STATE.get("cancel"):
+                _say("已取消")
+            elif got.get("failed"):
+                with _LOCK:
+                    STATE["failed"] = [dict(x) for x in got["failed"]]
                 first = got["failed"][0]
                 raise RuntimeError(f"{len(got['failed'])} 项没下成，首个：{first['name']} · {first['error']}")
-            _say("全部完成")
+            else:
+                _say("全部完成")
         except Exception as err:
-            with _LOCK:
-                STATE["error"] = f"{type(err).__name__}: {err}"
-            _say(f"失败：{err}")
+            if STATE.get("cancel"):
+                _say("已取消")
+            else:
+                with _LOCK:
+                    STATE["error"] = f"{type(err).__name__}: {err}"
+                _say(f"失败：{err}")
         with _LOCK:
             STATE.update({"running": False, "finished": time.time()})
 
