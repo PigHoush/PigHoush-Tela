@@ -2862,8 +2862,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .mm3-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--ph-accent); }
 .modal.mm-sheet .mm3-fact { margin-left: auto; display: flex; gap: 8px; }
 .modal.mm-sheet .mm3-prog {
-  margin: 12px 0 0; padding: 9px 12px; border: 1px solid var(--ph-hairline);
-  border-radius: 2px; background: var(--ph-panel-soft);
+  margin: 10px 20px 0; padding: 9px 12px; border: 1px solid var(--ph-hairline);
+  border-radius: 2px; background: var(--ph-panel-soft); flex: 0 0 auto;
 }
 .modal.mm-sheet .mm3-empty { padding: 14px 4px; font-size: 12px; color: var(--ph-text-dim); }
 .modal.mm-sheet .mm3-incompat {
@@ -2883,8 +2883,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.29" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.29" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.30" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.30" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3564,7 +3564,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="top-l">
     <div class="logo">T</div>
     <div class="brand-stack">
-      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.29</span></span>
+      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.30</span></span>
       <span class="brand-tagline">本地 AI 影像工作台</span>
     </div>
     <button class="gpu-chip" onclick="openCheck('mdl')">
@@ -6332,6 +6332,15 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       <button class="mm3-x" data-i18n="btn.close" onclick="closeModal('mdlModalBox')">关闭</button>
     </div>
 
+    <div id="mgrProgWrap" class="mm3-prog hidden">
+      <div class="mm-prog-row">
+        <strong class="mm-prog-title" id="mgrProgTitle" data-i18n="check.prog_title">下载进度</strong>
+        <button class="btn btn-sm" id="mgrProgCancel" data-i18n="check.cancel" onclick="mmCancelTask()">取消</button>
+      </div>
+      <div class="mm-prog-bar"><i id="mgrProgBar"></i></div>
+      <div class="sub mono" id="mgrProgTxt">—</div>
+    </div>
+
     <div class="mm3-body">
       <div class="mm-scope" id="mmScopeTabs" role="tablist">
         <button type="button" class="mm-scope-b on" data-scope="mdl" onclick="mmScope('mdl')" data-i18n="check.tab_model">模型</button>
@@ -6452,15 +6461,6 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
           </div>
           <div id="rmList" class="mm3-n" style="margin-top: 6px;"></div>
         </div>
-      </div>
-
-      <div id="mgrProgWrap" class="mm3-prog hidden">
-        <div class="mm-prog-row">
-          <strong class="mm-prog-title" id="mgrProgTitle" data-i18n="check.prog_title">下载进度</strong>
-          <button class="btn btn-sm" id="mgrProgCancel" data-i18n="check.cancel" onclick="mmCancelTask()">取消</button>
-        </div>
-        <div class="mm-prog-bar"><i id="mgrProgBar"></i></div>
-        <div class="sub mono" id="mgrProgTxt">—</div>
       </div>
 
       <div class="mm3-extras" id="mm3Extras"></div>
@@ -17419,6 +17419,7 @@ function mmGB(gb) {
 }
 
 function mmTaskPct(st) {
+  if (st && !st.running && st.finished && !st.error && !st.cancel) return 100;
   const totalBytes = Number(st.total_bytes) || 0;
   if (totalBytes > 0) return Math.min(100, (Number(st.bytes) || 0) / totalBytes * 100);
   const total = Number(st.total) || 0;
@@ -17848,7 +17849,7 @@ async function downloadSelectedBundle() {
       method: 'POST',
       body: JSON.stringify({ path, precision: mgrPrec, playstyles: [...mgrPkgs], confirm: true })
     });
-    appToast(`已进入下载队列（${res.queued ?? res.queued_models ?? 0}项模型），进度见弹窗底部`);
+    appToast(`已进入下载队列（${res.queued ?? res.queued_models ?? 0}项模型），进度见体检弹窗顶部`);
     mmTask = null;
     mmWatchTask();
   } catch (err) { appToast(err.message); }
@@ -17860,7 +17861,7 @@ async function downloadSingleModel(id) {
   if (!window.confirm(`只下载这一个权重：\n${who}\n\n确认开始？`)) return;
   try {
     const res = await apiJson('/api/download-models', { method: 'POST', body: JSON.stringify({ model_ids: [id], confirm: true }) });
-    appToast(`已进入下载队列（${res.queued_models ?? 0} 项），进度看弹窗底部`);
+    appToast(`已进入下载队列（${res.queued_models ?? 0} 项），进度看体检弹窗顶部`);
     mmTask = null;
     mmWatchTask();
   } catch (err) { appToast(err.message); }
@@ -18981,8 +18982,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.29"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.29" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.30"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.30" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.18 新增）

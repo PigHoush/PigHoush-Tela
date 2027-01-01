@@ -14,6 +14,20 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## v1.0.30 · 2027-01-01 · 体检下载进度条固定到弹窗顶部，滚动看列表也始终可见
+
+**现象**：用户反馈「体检里面下载模型没有进度条」。在体检弹窗的「全部可下载模型」列表点「下载」确认后，只弹一条 toast，界面上看不到进度条；展开长列表并往下翻时尤其明显。
+
+**根因**：进度块 `#mgrProgWrap` 虽然存在且 `/api/env/task/status` 也在正常回传 `bytes / total_bytes / item`，但它写在 `#mmMdlPane` 的 `.mm3-body` 滚动容器最底部（工具区之后）。体检首屏和展开后的 25 条模型列表都把进度块推到可视区之外，`mmPaintTask()` 即使把 `hidden` 摘掉，用户也看不到；toast 还写着「进度看弹窗底部」，与实际位置对不上。
+
+**改法**：把 `#mgrProgWrap` 从 `.mm3-body` 内移到 `.mm3-hd` 与 `.mm3-body` 之间的固定区域（父级是 `display:flex; flex-direction:column` 的 `.modal.mm-sheet`，加 `flex: 0 0 auto`，不受滚动影响；切到「环境」页签也保留进度）；CSS 边距调整为 `margin: 10px 20px 0`；两处下载提示文案改为「进度看体检弹窗顶部」；`mmTaskPct()` 在任务已结束且无 error/cancel 时固定返回 100%，避免断点续传时已存在字节不计入 `bytes` 导致进度条完成后停在半截。新增 `tests/unit/test_check_download_progress.py` 锁住进度条位于弹窗头部与滚动区之间且唯一。版本三处联动升到 `1.0.30`。
+
+**校验**：`pytest tests/unit -q` 全绿（新增 1 项）；无头 Edge 实拍 RTX 4080 SUPER：打开体检 → 展开「全部可下载模型」→ `.mm3-body.scrollTop=680`，注入下载中状态（`42 MB / 129 MB`），`#mgrProgWrap` 位于 modal 内 `top=143 / bottom=223`，`visible=true`，标题「下载中」，文本 `[1/1] RelayVSR x4 Flash VAE (FP32) · 43 MB / 132 MB（0/1 个文件）`，进度条宽度 `32.6%`；`mmTaskPct(finished)` 返回 `100`。截图 `_preview/check-dl-progress.png`。未发起真实大文件下载（只验证界面与状态映射，未改下载器与 `/api/env/task/status`）。
+
+**换机还要不要改**：不用。进度条位置与 CSS 在 `web/index.html` 内，下载状态接口与后端未改。
+
+**回滚**：`web\index.html.bak-20270101-dlprogress`、`app\settings.py.bak-20270101-dlprogress`、`pyproject.toml.bak-20270101-dlprogress`、`CHANGELOG.md.bak-20270101-dlprogress`；或 `git revert` 本次提交 / 回到 v1.0.29。
+
 ## v1.0.29 · 2027-01-01 · 链式输出默认自动：续接链走 latent，首帧条件链保持 mp4
 
 **现象**：生成历史里的长视频越跑越脏（#23）。素材组链式输出默认是 mp4 直连，每段 `--extend <上一段.mp4>` 回填要经过 H.264 解码 → VAE 编码/解码，17 段链会累积色度、纹理和压暗；真正能去掉编码往返的 latent 中转开关在 `web/static/groups.html` 里默认关闭，只有手动切换过才会生效。
