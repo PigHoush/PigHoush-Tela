@@ -128,7 +128,7 @@
 - 真实浏览器（`http://127.0.0.1:17861/ui/static/splitter.html`，服务实跑）：填 4 段剧情词 →「自动配参」得「4 段 = 4 窗 ✓ 可直接跑」（447 帧 / 窗 207 / 重叠 127 / stride 80）→「算窗」本地规则 4 张卡正常 →「AI 拆」返回 `AI 拆完成 · 模型 deepseek-chat · 4 窗 / 覆盖 447 帧 / 尾裁 0 帧 · 窗 207 / 重叠 127`，卡片区渲染出 4 张。
 - `pytest tests` 418 项全绿。
 
-**回滚**：`app/wording.py` → `D:\PigHoush Studio WebUI\PigHoush Farm\cache\skill-log-bak\tela-wording\wording.py.bak-20261231-210450`；`web/static/splitter.html` → 同目录 `splitter.html.bak-20261231-210450`。或回退到 git 提交 `27e59a3`（`1.0.23`）。
+**回滚**：`app/wording.py` 的备份在 `skill-log-bak/tela-wording/wording.py.bak-20261231-210450`，`web/static/splitter.html` 的备份在同目录 `splitter.html.bak-20261231-210450`。或回退到 git 提交 `27e59a3`（`1.0.23`）。
 
 **遗留**：`_char_split()` 在「句子数 < 窗数且无标点」的极端输入下会切在词中间（如 4 句硬要 6 窗，末窗可能出现「第 / 四句 / 。」）。真实使用走「段数 = 窗数」不会触发；要修得引入中文分词，暂不动。
 
@@ -186,7 +186,7 @@
 - 未验证：未在浏览器里做一次真实的「改设置 → 刷新 → 看是否留住」手工回归（本轮 Tela 未启动，改后未起服）。下次开服第一件事建议就验这一条。
 
 **回滚**：
-- `app/store.py` 备份 `D:\PigHoush Studio WebUI\PigHoush Farm\cache\skill-log-bak\tela-store\store.py.bak-20261231-180656`
+- `app/store.py` 备份在 `skill-log-bak/tela-store/store.py.bak-20261231-180656`
 - `data/groups.json` 备份同目录 `groups.json.bak-20261231-180656`
 - 其余改动见本次 git 提交。
 
