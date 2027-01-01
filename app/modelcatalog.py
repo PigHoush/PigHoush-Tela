@@ -419,12 +419,16 @@ def sources_view() -> dict[str, typing.Any]:
 # ---------------- 视图（以目录表为准） ----------------
 
 WEIGHT_SUFFIX = {".safetensors", ".gguf", ".pt", ".bin", ".ckpt"}
-SLOT_DIRS = ("diffusion_models", "text_encoders", "vae", "loras")
+SLOT_DIRS = ("diffusion_models", "text_encoders", "vae", "loras",
+             "model_patches", "latent_upscale_models", "vae_approx")
 KIND_BY_CATEGORY = {
     "diffusion_models": ("dit", "主模型 DiT"),
     "text_encoders": ("text_encoder", "文本编码器"),
     "vae": ("vae", "VAE"),
     "loras": ("lora", "LoRA"),
+    "model_patches": ("controlnet", "ControlNet"),
+    "latent_upscale_models": ("latent_upscaler", "潜空间放大器"),
+    "vae_approx": ("vae_approx", "预览解码器"),
 }
 PREC_LABELS = {"nvfp4": "NVFP4 (50系首选)", "int4": "INT4 轻量通用", "int8": "INT8 原版"}
 
@@ -442,7 +446,7 @@ def _locate(item: dict[str, typing.Any], roots: list[str]) -> str:
 
 
 def _weight_index(roots: list[str]) -> dict[str, pathlib.Path]:
-    """根目录顶层 + 四个槽目录（含子层）里的权重，按文件名小写建索引；同名取先扫到的。"""
+    """根目录顶层 + 各槽目录（含子层）里的权重，按文件名小写建索引；同名取先扫到的。"""
     idx: dict[str, pathlib.Path] = {}
     for root_s in roots:
         root = pathlib.Path(root_s)
@@ -472,6 +476,9 @@ def _rel_to_roots(path: pathlib.Path, roots: list[str]) -> str:
 
 
 def _role_of(entry: dict[str, typing.Any]) -> str:
+    explicit = str(entry.get("role") or "").strip()
+    if explicit:
+        return explicit
     ident = f'{entry.get("id", "")} {entry.get("filename", "")}'.lower()
     if "upscal" in ident or "relayvsr" in ident or "seedvr2" in ident:
         return "upscaler"
@@ -532,7 +539,8 @@ def _registry_rows(roots: list[str], src_idx: dict[str, dict[str, typing.Any]]
             "filename": entry.get("filename"),
             "category": entry.get("category"),
             "kind": kind, "kind_label": kind_label, "role": _role_of(entry),
-            "precision": _precision(f'{entry["id"]} {entry.get("filename") or ""}'),
+            "precision": str(entry.get("precision") or "").strip()
+                         or _precision(f'{entry["id"]} {entry.get("filename") or ""}'),
             "group": entry.get("group") or "", "badge": entry.get("badge") or "",
             "note": entry.get("desc") or "",
             "target": f'{entry.get("category")}/{entry.get("filename")}',

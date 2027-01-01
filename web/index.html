@@ -2820,6 +2820,11 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
   color: var(--ph-text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .modal.mm-sheet .mm3-fst { font-size: 11.5px; color: var(--ph-text-mid); }
+.modal.mm-sheet .mm3-fprec { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 11px; color: var(--ph-text-dim); }
+.modal.mm-sheet .mm3-cmp { font-style: normal; font-size: 10px; line-height: 1.15; white-space: nowrap; }
+.modal.mm-sheet .mm3-cmp[data-cmp="ok"] { color: var(--ph-ok); }
+.modal.mm-sheet .mm3-cmp[data-cmp="warn"] { color: var(--ph-warn); }
+.modal.mm-sheet .mm3-cmp[data-cmp="all"] { color: var(--ph-text-dim); }
 .modal.mm-sheet .mm3-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
 .modal.mm-sheet .mm3-dot.ok { background: var(--ph-ok); }
 .modal.mm-sheet .mm3-dot.miss { background: var(--ph-warn); }
@@ -2878,8 +2883,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.27" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.27" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.28" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.28" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3559,7 +3564,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="top-l">
     <div class="logo">T</div>
     <div class="brand-stack">
-      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.27</span></span>
+      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.28</span></span>
       <span class="brand-tagline">本地 AI 影像工作台</span>
     </div>
     <button class="gpu-chip" onclick="openCheck('mdl')">
@@ -7684,8 +7689,12 @@ const I18N = {
     'check.f_state': '状态',
     'check.dl': '下载',
     'check.no_source': '无源',
-    'check.more_dl': '更多可下载模型',
-    'check.more_dl_note': '目录表里已有下载源、但不在当前用途里的缺件；点「下载」按件补。',
+    'check.more_dl': '全部可下载模型',
+    'check.more_dl_note': '目录表里所有有在线源的缺件都列出，不按精度/显卡隐藏；按当前显卡适配优先排序，并标出适配情况。',
+    'check.compat_ok': '适配当前显卡',
+    'check.compat_need50': '需 50 系',
+    'check.compat_need30': '需 30 系+',
+    'check.compat_all': '全卡通用',
     'check.no_file_group': '这一组还没有登记文件',
     'check.pick_on': '已选入下载计划，点一下移出',
     'check.pick_off': '点一下加入下载计划',
@@ -8932,8 +8941,12 @@ const I18N = {
     'check.f_state': 'State',
     'check.dl': 'Download',
     'check.no_source': 'No source',
-    'check.more_dl': 'More downloadable models',
-    'check.more_dl_note': 'Missing catalog files with a download source that are outside the current purposes; use Download to add one by one.',
+    'check.more_dl': 'All downloadable models',
+    'check.more_dl_note': 'Every missing catalog file with a download source is listed regardless of precision/GPU, sorted with current-GPU-compatible entries first and labeled for compatibility.',
+    'check.compat_ok': 'Fits this GPU',
+    'check.compat_need50': 'RTX 50 only',
+    'check.compat_need30': 'RTX 30+',
+    'check.compat_all': 'Any GPU',
     'check.no_file_group': 'No files registered for this group yet',
     'check.pick_on': 'In the download plan; click to remove',
     'check.pick_off': 'Click to add to the download plan',
@@ -17535,18 +17548,30 @@ function mm3Verdict(f) {
   return { rows: rows, miss: miss, gb: gb };
 }
 
-/* 目录表里不在当前精度用途、但已有在线源的缺件：按件单独下载，不藏进目录深处。 */
+/* 当前显卡对单个文件的适配级别：0 适配当前卡 / 1 全卡通用 / 2 当前卡不适用 */
+function mmGpuCompat(f, r) {
+  const doc = f.doc || {};
+  const cc = Number(doc.gpu_cc) || 0;
+  const blackwell = !!doc.is_blackwell || cc >= 120;
+  const prec = String(r.precision || '').toLowerCase();
+  if (prec === 'nvfp4') {
+    if (blackwell) return { rank: 0, cls: 'ok', label: T('check.compat_ok', '适配当前显卡'), tip: '当前为 RTX 50 系 Blackwell，支持 NVFP4' };
+    return { rank: 2, cls: 'warn', label: T('check.compat_need50', '需 50 系'), tip: 'NVFP4 仅 Blackwell RTX 50 系（sm_120+）可用，当前卡请用 INT4 / INT8' };
+  }
+  if (['int4', 'int8', 'w4a8'].includes(prec)) {
+    if (cc && cc < 86) return { rank: 2, cls: 'warn', label: T('check.compat_need30', '需 30 系+'), tip: 'INT4 / INT8 需 RTX 30 系及以上（sm_86+）' };
+    return { rank: 0, cls: 'ok', label: T('check.compat_ok', '适配当前显卡'), tip: 'RTX 30/40/50 系通用' };
+  }
+  return { rank: 1, cls: 'all', label: T('check.compat_all', '全卡通用'), tip: 'LoRA / VAE / 超分 / 附加件，不按显卡精度筛选' };
+}
+
+/* 目录表里所有已有在线源的缺件：不按精度/显卡隐藏，只按当前显卡适配优先排序。 */
 function mmOtherDownloadable(f) {
-  const used = new Set();
-  f.packs.forEach(p => (p.ids || []).forEach(id => used.add(String(id))));
-  f.coreIds.forEach(id => used.add(String(id)));
-  return f.rows.filter(r => {
-    if (r.extra || r.installed || !r.download_url || used.has(String(r.id))) return false;
-    const prec = String(r.precision || '');
-    /* 当前显卡不支持的精度档（比如非 50 系上的 NVFP4）不放进可选下载，避免点了跑不了 */
-    if (['nvfp4', 'int4', 'int8'].includes(prec) && !f.precs.includes(prec)) return false;
-    return true;
-  });
+  return f.rows
+    .filter(r => !r.extra && !r.installed && r.download_url)
+    .map(r => ({ r: r, c: mmGpuCompat(f, r) }))
+    .sort((a, b) => a.c.rank - b.c.rank || (Number(b.r.size_gb) || 0) - (Number(a.r.size_gb) || 0))
+    .map(x => x.r);
 }
 
 function mmPaintMore(f) {
@@ -17558,7 +17583,7 @@ function mmPaintMore(f) {
   const gb = list.reduce((a, r) => a + (Number(r.size_gb) || 0), 0);
   const open = mm3Open.has('__more');
   const bar = '<button class="mm3-exp" style="text-align: left;" onclick="mm3ToggleRow(\'__more\')">'
-    + `${esc(T('check.more_dl', '更多可下载模型'))} · ${list.length}${esc(T('check.file_count_end', ' 件'))} · ${gb.toFixed(1)}G`
+    + `${esc(T('check.more_dl', '全部可下载模型'))} · ${list.length}${esc(T('check.file_count_end', ' 件'))} · ${gb.toFixed(1)}G`
     + ' · ' + esc(open ? T('check.collapse', '收起') : T('check.expand', '展开'))
     + '</button>';
   if (!open) { box.innerHTML = bar; return; }
@@ -17567,15 +17592,17 @@ function mmPaintMore(f) {
     + `<span>${esc(T('check.f_prec', '精度'))}</span><span>${esc(T('check.f_size', '体积'))}</span><span>${esc(T('check.f_state', '状态'))}</span></div>`;
   const rows = list.map(r => {
     const one = Number(r.size_gb) || 0;
+    const cmp = mmGpuCompat(f, r);
     return '<div class="mm3-frow">'
       + `<span class="mm3-fname" title="${esc(r.rel_path || r.target || r.name)}">${esc(r.name)}`
       + `<i>${esc(r.rel_path || r.target || '')}</i></span>`
-      + `<span style="font-size: 11px; color: var(--ph-text-dim);" class="mono">${esc(String(r.precision || 'auto').toUpperCase())}</span>`
+      + `<span class="mm3-fprec"><span class="mono">${esc(String(r.precision || 'auto').toUpperCase())}</span>`
+      + `<em class="mm3-cmp" data-cmp="${cmp.cls}" title="${esc(cmp.tip)}">${esc(cmp.label)}</em></span>`
       + `<span style="font-size: 11.5px; color: var(--ph-text-mid);" class="mono">${one > 0 ? one.toFixed(2) + 'G' : '—'}</span>`
       + `<span class="mm3-fst"><button class="mm3-fdl" onclick="downloadSingleModel('${escJson(r.id)}')">${esc(T('check.dl', '下载'))}</button></span></div>`;
   }).join('');
   box.innerHTML = bar + `<div class="mm3-files" style="margin-top:4px;">${head}${rows}`
-    + `<div class="mm3-n" style="margin-top:4px;">${esc(T('check.more_dl_note', '目录表里已有下载源、但不在当前用途里的缺件；点「下载」按件补。'))}</div></div>`;
+    + `<div class="mm3-n" style="margin-top:4px;">${esc(T('check.more_dl_note', '目录表里所有有在线源的缺件都列出，不按精度/显卡隐藏；按当前显卡适配优先排序，并标出适配情况。'))}</div></div>`;
 }
 
 function renderModelManager() {
@@ -18954,8 +18981,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.27"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.27" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.28"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.28" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.18 新增）

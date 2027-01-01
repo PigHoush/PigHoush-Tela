@@ -14,6 +14,29 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## v1.0.28 · 2027-01-01 · 体检改为「全部可下载模型」：不按显卡隐藏，借鉴 panxxpan 补齐 12 件
+
+**现象**：v1.0.27 把体检的「更多可下载模型」按当前精度档过滤（非 50 系直接不列 NVFP4），用户明确纠正：「因为本来就支持 304050 系的，那就所有模型可以下载的都可以列出来。然后具体匹配显卡再显示对吧？看一下 GitHub，panxxpan 他的下载模型有哪些，我们可以借鉴一下。」
+
+**根因**：
+1. `web/index.html` 的 `mmOtherDownloadable(f)` 把当前显卡不支持的精度直接排除，且用 `used` 排除了当前用途/核心里的缺件，导致可下载清单既漏核心件又漏 NVFP4；显卡匹配被当成了隐藏条件，而不是展示标签。
+2. `app/data/model_stack.json` 只有 32 件；对照 GitHub `panxxpan/Tela-H3-Studio` 的 `studio/catalog/definitions.py`（44 件目录），差 12 件。且 `app/modelcatalog.py` 的 `SLOT_DIRS` 只扫 `diffusion_models / text_encoders / vae / loras`，`vae_approx`、`latent_upscale_models`、`model_patches` 三个目录里的文件即使本机已有也扫不出来；`_role_of()` 忽略条目自带的 `role`，会把新类型猜成 `fl2va`。
+
+**改法**：
+- 前端 `mmOtherDownloadable()` 改为目录表里所有 `!extra && !installed && download_url` 的缺件全列（含当前用途/核心里的缺件），不再按精度/显卡过滤；新增 `mmGpuCompat(f, r)` 按当前显卡标「适配当前显卡 / 需 50 系 / 全卡通用」（NVFP4 按本机应用口径仅 50 系；INT4/INT8 标当前卡适配；LoRA/VAE/超分/附加件标全卡通用），并兼容优先 → 全卡通用 → 不适用排序。`#mm3More` 标题改为「全部可下载模型」，补 4 个中英文案标签。
+- `app/data/model_stack.json` 参照 panxxpan 的 44 件目录补齐 12 件：`taeh3_preview_int8`、`dit_fasth3_omni_int8`、`lora_reframe_h3_v1`、`lora_anyflow2_ref2va_4step`、`lora_anyflow2_t2va_4step`、`relayvsr_x4_dit`、`relayvsr_x4_vae`、`latent_upscaler_3d_conv`、`latent_upscaler_lms_v01`、`latent_upscaler_taomate_refvsr`、`lora_taomate_refvsr_adapter`、`controlnet_union_v2_int8`；每条均带 HF / 魔搭源。12 条在线直链 HEAD 全部 200。
+- `app/modelcatalog.py`：`SLOT_DIRS` 增补 `model_patches`、`latent_upscale_models`、`vae_approx`，`KIND_BY_CATEGORY` 补「ControlNet / 潜空间放大器 / 预览解码器」；`_role_of()` 优先返回条目声明的 `role`；`_registry_rows()` 优先使用条目声明的 `precision`（修掉 `lora_taomate_refvsr_adapter` / `latent_upscaler_lms_v01` 被推断成 auto 的毛病）。
+- 版本三处联动升到 `1.0.28`（`app/settings.py`、`pyproject.toml`、`web/index.html` 的 `appVerTag` 与 3 个共享静态资源 `?v=`）；新增 `tests/unit/test_catalog_panxxpan.py` 锁住 12 件存在/唯一 id/有下载源、三个新槽位能扫到、显式 role 不被覆盖。
+
+**验证**：
+- `pytest tests/unit -q` 全绿（含新增 3 项）。
+- 重启后 `/api/status`：`version=1.0.28`；目录表 44 件、已装 19、缺 25（25 件全部有下载源）；其中本机原本已放着的 `taeh3_decoder_int8.safetensors`、`minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors`、`anyflow2_h3_ref2va_33b_4step_bf16.safetensors` 3 件因新槽位/别名被正确识别为已装。
+- 无头 Edge 实拍（RTX 4080 SUPER 32G / sm_89）：折叠条显示「全部可下载模型 · 25 件 · 198.8G · 展开」；展开 25 行、25 个下载按钮；排序为 9 件「适配当前显卡」（INT8/INT4）→ 10 件「全卡通用」→ 6 件「需 50 系」（NVFP4），无过滤隐藏。截图 `_preview/check-all-models-bar.png`、`_preview/check-all-models-list.png`。
+- 12 条借鉴模型源 HEAD 实测全 200；`check-parity.ps1`：共享静态资源 4 项 PASS、顺序错位 0；退出码 2 的剩余差异为 Tela 专有 `vidStepCacheGuard` / `mm3More` / `brand-stack` / `brand-tagline` / `mm3-cmp` / `mm3-fprec`，未改动 Director。
+- `push-tagged.ps1 -DryRun` 提交后复跑通过：领先 2 个提交，计划打 `v1.0.28` tag（尚未推送）。
+
+**回滚**：`app\data\model_stack.json.bak-20270101-panxxpan-models`、`app\modelcatalog.py.bak-20270101-panxxpan-models`、`web\index.html.bak-20270101-panxxpan-models`、`app\settings.py.bak-20270101-panxxpan-models`、`pyproject.toml.bak-20270101-panxxpan-models`、`CHANGELOG.md.bak-20270101-panxxpan-models`；或回到本地提交 `4ae11a2`（v1.0.27）。
+
 ## v1.0.27 · 2027-01-01 · 体检里多出「更多可下载模型」：目录表内不在当前用途的缺件也能按件下
 
 **现象**：用户说「tela 的体检里面，目前可选下载的模型有点少，看看匹配多一点」。模型体检弹窗的「用途」分组只列当前精度档 6 个用途包需要的 12 个文件 id；默认只勾「人物替换 & 多参」且已齐时，整页一个「下载」按钮都看不到；目录表 32 条里另有 16 条缺件、其中 16 条已配源，却没有任何入口能下。同时在线源匹配只拿主文件名查 `model_sources.json`，用户按别名登记源时会被判成「无源」。
