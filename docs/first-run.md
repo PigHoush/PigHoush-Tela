@@ -22,7 +22,7 @@
 双击 `启动 PigHoush Tela.bat`。它会：
 
 1. 用包内 `runtime\python` 起服务（不需要系统 Python，也不需要 pip）；
-2. 等端口可用后打开 `http://127.0.0.1:17861/`；
+2. 等端口可用后弹出独立窗口（优先 Edge / Chrome 的 `--app` 模式，无标签页、无地址栏；找不到才回落默认浏览器打开 `http://127.0.0.1:17861/`）；
 3. 起不来就把 `logs\server.err.log` 的末尾贴在窗口里并停住，不会一闪就没。
 
 端口改 `data\settings.json` 的 `port`，临时换用环境变量 `TELA_PORT`。

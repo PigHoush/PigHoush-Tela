@@ -14,6 +14,30 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## v1.0.34 · 2027-01-02 · 启动默认改为独立应用窗口，避免在浏览器里被误关
+
+**现象**：用户反馈「Tela 启动就是一个独立的界面，在浏览器很容易被误关窗口，很多用户说这个问题」——之前双击 `启动 PigHoush Tela.bat` 会用默认浏览器打开普通标签页，和日常网页混在一起，用户顺手关浏览器或关整组标签页就把界面关没了。
+
+**根因**：`tools/start-tela.ps1` 在「服务已在跑」和「新起服务」两个分支都直接 `Start-Process $url`，走系统默认浏览器普通标签页；没有独立窗口入口，也没有区分「本应用窗口」与用户自己的浏览器。
+
+**改法**：
+- `tools/start-tela.ps1`：新增 `Get-AppBrowser`（按默认安装路径 + 注册表 App Paths 找 Edge / Chrome）与 `Open-TelaUi`。启动时用 Chromium 的 `--app=<url> --user-data-dir="<工程>\data\app-window" --window-size=1600,1000 --no-first-run --no-default-browser-check` 打开独立应用窗口：无标签页、无地址栏，独立进程与任务栏按钮，不和日常浏览器共用窗口；找不到 Edge/Chrome 时才回落到默认浏览器普通标签页。两个打开分支统一走 `Open-TelaUi`；`-NoOpen`（自动化/测试用）保持只起服务不开窗口。
+- `tools/stop-tela.ps1`：新增 `Close-TelaAppWindow`，只关闭命令行里带本工程 `data\app-window` profile 路径的 msedge/chrome 进程，不碰用户自己的浏览器；停服务时一并关闭本目录启动的独立窗口（服务本来就没跑时也顺手清理残留窗口）。
+- 文档同步：README、`docs/first-run.md`、`docs/user-guide.md`、`tools/portable-使用说明.txt` 改为独立窗口口径（找不到 Chromium 才回落默认浏览器）。
+- 版本三处联动 `1.0.34`（`app/settings.py`、`pyproject.toml`、`web/index.html` 的 `appVerTag` 与共享静态 `?v=1.0.34`）；README 源码版本同步。备份 `*.bak-20270102-appwin`（`tools/start-tela.ps1`、`tools/stop-tela.ps1`、`tools/portable-使用说明.txt`、`README.md`、`docs/first-run.md`、`docs/user-guide.md`、`CHANGELOG.md`、`app/settings.py`、`pyproject.toml`、`web/index.html`）；新增 `tests/unit/test_app_window_launcher.py` 3 项测试。
+
+**验证**：
+- `pytest tests/unit --disable-warnings --tb=short`：712 passed in 7.15s；新增 3 项启动器测试通过；`tests/unit/test_version.py` 通过。
+- `tools/start-tela.ps1` / `tools/stop-tela.ps1` 经 PowerShell 语法解析器检查无错误。
+- 实机重启验证：`stop-tela.ps1` → `start-tela.ps1` 后 `/api/status` 版本 `1.0.34`；Edge 进程命令行含 `--app=http://127.0.0.1:17861/` 与 `--user-data-dir="D:\PigHoush Studio WebUI\PigHoush Tela\data\app-window"`；窗口 `MainWindowTitle=PigHoush Tela v1.0.34`、1600×1000，截图确认无标签页/地址栏（`_preview\check-app-window.png`）。服务已在跑时再次执行 `start-tela.ps1` 走「只重开窗口」分支，日志有「已打开独立窗口」，不重启服务。
+- `stop-tela.ps1` 实测：停服务后独立窗口进程全部关闭（profile 进程数 0、窗口数 0），17861 端口已释放。
+- `check-parity.ps1`：共享静态 4 项 PASS；退出码 2 为既有 Tela 侧差异，本轮未新增 DOM。
+- **未验证**：没有在未安装 Edge/Chrome 的机器上实机验证回落默认浏览器分支（本机只验证到 Edge 路径与代码分支）。
+
+**换机还要不要改**：不用。窗口逻辑在本仓启动/停止脚本内，profile 放在工程 `data\app-window`（随目录搬迁、已被 `.gitignore` 排除）；无新增依赖或配置项。
+
+**回滚**：上述 `*.bak-20270102-appwin` 备份文件（含 `tools/start-tela.ps1`、`tools/stop-tela.ps1`、文档、版本与 `web/index.html`）。
+
 ## v1.0.33 · 2027-01-02 · 模型下载补魔搭国内源、修 LightX2V LoRA 404，下载器支持断线续传重试
 
 **现象**：用户反馈模型体检里下载 LightX2V 8 步文生/首尾帧 LoRA 报 `HTTP Error 404: Not Found`（hf-mirror）；另一批超分权重即使挂代理也常断线，失败只能整项重新来；要求补国内下载地址并让下载更抗断线。

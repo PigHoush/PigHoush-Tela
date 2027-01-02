@@ -10,7 +10,7 @@
 [![Engine](https://img.shields.io/badge/engine-tela%20·%20BUSL--1.1-orange.svg)](THIRD-PARTY.md)
 [![No build step](https://img.shields.io/badge/frontend-原生%20ES%20模块%20·%20无构建-555.svg)](#目录)
 
-**当前源码版本 `v1.0.33`（引擎 0.6.3）** · [下载绿色包 `v1.0.19`](https://github.com/PigHoush/PigHoush-Tela/releases/tag/v1.0.19) · [全部版本](https://github.com/PigHoush/PigHoush-Tela/releases) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
+**当前源码版本 `v1.0.34`（引擎 0.6.3）** · [下载绿色包 `v1.0.19`](https://github.com/PigHoush/PigHoush-Tela/releases/tag/v1.0.19) · [全部版本](https://github.com/PigHoush/PigHoush-Tela/releases) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
 
 > **最近一次构建的绿色包为 `v1.0.19`；`v1.0.20` 起只发布源码与变更说明，未重新打包。** 发布包分三种形态，请先确认下载的是哪一种。① **单包** `PigHoush-Tela-Win-<版本>-full.zip`：引擎、ffmpeg、cublasLt 已在 `engine\` 内（由 `tools\build-portable.ps1 -WithEngine` 打出），解压后双击即可打开界面，仅需另外下载权重；② **轻包** `PigHoush-Tela-v<版本>-win64-light.zip`：只含程序与运行时，引擎、ffmpeg 需自行准备（脚本不带 `-WithEngine` 时即为此形态）；③ **升级包** `PigHoush-Tela-<版本>-update.zip`：只含 `app / web / tools / docs / tests` 与根级文档，供已安装的用户升级版本，可在「设置 → 版本与更新 → 从本地包安装」中直接使用。
 >
@@ -42,7 +42,7 @@
 
 共四步，其中仅第三步需要手动准备权重：
 
-1. **解压到本地磁盘**（不要放在 OneDrive 同步目录或网络盘上），双击 `启动 PigHoush Tela.bat`，浏览器会打开 `http://127.0.0.1:17861/`。
+1. **解压到本地磁盘**（不要放在 OneDrive 同步目录或网络盘上），双击 `启动 PigHoush Tela.bat`，会弹出 PigHoush Tela 独立窗口（优先 Edge / Chrome 的 `--app` 模式，无标签页、无地址栏；找不到才回落默认浏览器打开 `http://127.0.0.1:17861/`）。
 2. **进入顶栏「体检」**：驱动、引擎、ffmpeg、cublas、VC++ 运行库、权重逐项给出结论；缺失项会写明补法，可自动修复的提供「能补的自动补」。
 3. **下载权重**：进入「模型体检」，按用途选择后下载（核心权重约 90 GB）；也可在「全部可下载模型」中查看所有带下载源的缺件、按显卡适配性排序，勾选多件一次串行下载，失败项可单独重试。若已有 ComfyUI，可在「设置 → 路径 → 模型目录」指向该目录复用，无需重新下载。
 4. **开始生成**。停止服务使用 `停止 PigHoush Tela.bat`。
@@ -82,7 +82,7 @@
 
 ## 启动
 
-双击 `启动 PigHoush Tela.bat`：服务没跑就起进程并等它可用，已经在跑就只打开页面；起不来会把错误日志贴在窗口里并停住，不会一闪就没；停服务用 `停止 PigHoush Tela.bat`。
+双击 `启动 PigHoush Tela.bat`：服务没跑就起进程并等它可用，已经在跑就只重新打开独立窗口；启动后弹出 PigHoush Tela 独立窗口（优先 Edge / Chrome 的 `--app` 模式，无标签页、无地址栏、独立任务栏窗口，不和日常浏览器混用；找不到 Edge/Chrome 才回落默认浏览器）；起不来会把错误日志贴在窗口里并停住，不会一闪就没；停服务用 `停止 PigHoush Tela.bat`（会同时关闭本目录启动的独立窗口）。
 
 端口写在 `data/settings.json` 的 `port`（默认 17861），启动器、停止脚本、`run_tela.py` 都读这一个值；想临时换端口就设环境变量 `TELA_PORT`（前面三个地方一样认它），平时改端口只改配置文件。
 

@@ -7,7 +7,9 @@ PigHoush Tela {{VERSION}} · Windows 便携包
 ------------
 1) 解压到本地盘（别放 OneDrive 等同步目录、也别放网络盘，写大文件会卡）
    双击  启动 PigHoush Tela.bat
-   浏览器会自己打开 http://127.0.0.1:17861/
+   会弹出 PigHoush Tela 独立窗口（优先用 Edge/Chrome 的 --app 模式，无标签页、无地址栏，
+   像桌面软件一样单独一个窗口；找不到 Edge/Chrome 时才回落到默认浏览器打开
+   http://127.0.0.1:17861/）
    端口想换：改 data\settings.json 里的 "port"，或设环境变量 TELA_PORT
 
 2) 看一眼「环境体检」（顶栏按钮）

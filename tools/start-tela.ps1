@@ -15,6 +15,57 @@ function Say([string]$msg, [string]$color = 'Gray') {
   try { "$([DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss')) $msg" | Add-Content -LiteralPath $startLog -Encoding utf8 } catch { }
 }
 
+function Get-AppBrowser {
+  # 优先 Edge（Win10/11 自带），再 Chrome；都找不到返回 $null 由调用方回落到默认浏览器。
+  $candidates = @()
+  try { $candidates += "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" } catch { }
+  try { $candidates += "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" } catch { }
+  try { $candidates += (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\Application\msedge.exe') } catch { }
+  try { $candidates += "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" } catch { }
+  try { $candidates += "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe" } catch { }
+  try { $candidates += (Join-Path $env:LOCALAPPDATA 'Google\Chrome\Application\chrome.exe') } catch { }
+  $regKeys = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe',
+    'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe',
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe',
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe',
+    'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe',
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe'
+  )
+  foreach ($k in $regKeys) {
+    try {
+      $v = (Get-ItemProperty -LiteralPath $k -ErrorAction Stop).'(default)'
+      if ($v) { $candidates += $v }
+    } catch { }
+  }
+  foreach ($c in $candidates) {
+    if ($c -and (Test-Path -LiteralPath $c)) { return $c }
+  }
+  return $null
+}
+
+function Open-TelaUi([string]$TargetUrl) {
+  # 用 Chromium 的 --app 模式开独立窗口：无标签页、无地址栏，独立进程/任务栏按钮，
+  # 不和用户的日常浏览器混在一起，避免顺手关掉整个浏览器把 Tela 一起关没。
+  $browser = Get-AppBrowser
+  if ($browser) {
+    $profile = Join-Path $root 'data\app-window'
+    try { New-Item -ItemType Directory -Path $profile -Force | Out-Null } catch { }
+    # 路径可能带空格（PigHoush Studio WebUI），--user-data-dir 必须带引号；参数按整串传给 Start-Process 兼容 5.1
+    $argLine = "--app=$TargetUrl --user-data-dir=`"$profile`" --window-size=1600,1000 --no-first-run --no-default-browser-check"
+    try {
+      Start-Process -FilePath $browser -ArgumentList $argLine
+      Say "已打开独立窗口：$([IO.Path]::GetFileName($browser)) --app（无标签页/地址栏）"
+      return
+    } catch {
+      Say "独立窗口打开失败，回落到默认浏览器：$($_.Exception.Message)" 'Yellow'
+    }
+  } else {
+    Say "没找到 Edge / Chrome，回落到默认浏览器打开（普通标签页）" 'Yellow'
+  }
+  Start-Process $TargetUrl
+}
+
 Say "== 启动流程开始（NoOpen=$NoOpen，PID=$PID）=="
 
 # 解释器两处选一处：开发机的 .venv 在前；整合包自带的 runtime\python 在后
@@ -59,7 +110,7 @@ if ($listening) {
   if ($running -and $running.version) {
     $owner = @($listening | Select-Object -ExpandProperty OwningProcess -Unique)
     Say "服务已在 $port 端口运行（PID $($owner -join ',')，版本 $($running.version)：$url）"
-    if (-not $NoOpen) { Start-Process $url }
+    if (-not $NoOpen) { Open-TelaUi $url }
     exit 0
   }
   $owner = @($listening | Select-Object -ExpandProperty OwningProcess -Unique)
@@ -134,5 +185,5 @@ if (-not $ok) {
 }
 
 Say "服务已起来：$url（耗时约 $([Math]::Round(($i + 1) * 0.5, 1)) 秒）" 'Green'
-if (-not $NoOpen) { Start-Process $url }
+if (-not $NoOpen) { Open-TelaUi $url }
 exit 0
