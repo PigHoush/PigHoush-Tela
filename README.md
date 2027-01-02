@@ -10,11 +10,11 @@
 [![Engine](https://img.shields.io/badge/engine-tela%20·%20BUSL--1.1-orange.svg)](THIRD-PARTY.md)
 [![No build step](https://img.shields.io/badge/frontend-原生%20ES%20模块%20·%20无构建-555.svg)](#目录)
 
-**当前源码版本 `v1.0.34`（引擎 0.6.3）** · [下载绿色包 `v1.0.19`](https://github.com/PigHoush/PigHoush-Tela/releases/tag/v1.0.19) · [全部版本](https://github.com/PigHoush/PigHoush-Tela/releases) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
+**当前源码版本 `v1.0.34`（引擎 0.6.3）** · [下载绿色包 `v1.0.34`](https://github.com/PigHoush/PigHoush-Tela/releases/tag/v1.0.34) · [全部版本](https://github.com/PigHoush/PigHoush-Tela/releases) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
 
-> **最近一次构建的绿色包为 `v1.0.19`；`v1.0.20` 起只发布源码与变更说明，未重新打包。** 发布包分三种形态，请先确认下载的是哪一种。① **单包** `PigHoush-Tela-Win-<版本>-full.zip`：引擎、ffmpeg、cublasLt 已在 `engine\` 内（由 `tools\build-portable.ps1 -WithEngine` 打出），解压后双击即可打开界面，仅需另外下载权重；② **轻包** `PigHoush-Tela-v<版本>-win64-light.zip`：只含程序与运行时，引擎、ffmpeg 需自行准备（脚本不带 `-WithEngine` 时即为此形态）；③ **升级包** `PigHoush-Tela-<版本>-update.zip`：只含 `app / web / tools / docs / tests` 与根级文档，供已安装的用户升级版本，可在「设置 → 版本与更新 → 从本地包安装」中直接使用。
+> **最近一次构建的绿色包为 `v1.0.34`（引擎 0.6.3）。** 发布包提供两种形态，请先确认下载的是哪一种。① **单包** `PigHoush-Tela-Win-<版本>-full.zip`：引擎、ffmpeg、cublasLt 已在 `engine\` 内（由 `tools\build-portable.ps1 -WithEngine` 打出），解压后双击即可打开界面，仅需另外下载权重；② **升级包** `PigHoush-Tela-<版本>-update.zip`：只含 `app / web / tools / docs / tests` 与根级文档，供已安装的用户升级版本，可在「设置 → 版本与更新 → 从本地包安装」中直接使用。构建脚本不带 `-WithEngine` 时会产出**轻包** `PigHoush-Tela-v<版本>-win64-light.zip`（只含程序与运行时，引擎、ffmpeg 需自行准备），本版发行页未单独上传轻包。
 >
-> **`v1.0.19` 的包体积实测**：单包 671 MB（引擎 0.6.1）、轻包 145.5 MB、升级包 21 MB，均为单连接下载。发行页不提供分卷（`v0.15.1` 时代使用的 `.001`–`.008` 八卷 + `merge-and-unzip.bat` 已不再需要）。国内网络下速度可能较低，建议在网络条件较好的时段下载；下载完成后请与同页 `SHA256.txt` 核对，确认文件未损坏。**`v1.0.1` 及更早的 `-full.zip` 仅 29 MB，实为不含引擎的轻包**，由该版本升级的用户需自行将引擎放入 `engine\`。
+> **`v1.0.34` 的包体积实测**：单包 671.8 MB（704,484,967 字节，引擎 0.6.3）、升级包 21.2 MB（22,252,927 字节），均为单连接下载。发行页不提供分卷（`v0.15.1` 时代使用的 `.001`–`.008` 八卷 + `merge-and-unzip.bat` 已不再需要）。国内网络下速度可能较低，建议在网络条件较好的时段下载；下载完成后请与同页 `SHA256.txt` 核对，确认文件未损坏。**`v1.0.1` 及更早的 `-full.zip` 仅 29 MB，实为不含引擎的轻包**，由该版本升级的用户需自行将引擎放入 `engine\`。
 >
 > **权重不随包分发。** 核心运行权重约 90 GB，可在「模型体检」中按用途下载；「全部可下载模型」另列出目录表内所有带下载源的缺件，不按显卡隐藏，逐件标注显卡适配性，支持勾选多件串行下载、多源、断点续传、失败项重试与 sha256 校验。也可将模型目录直接指向已有的 ComfyUI `models` 复用。
 >
