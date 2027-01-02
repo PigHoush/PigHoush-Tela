@@ -5,6 +5,7 @@
 """
 
 import base64
+import hashlib
 import http.client
 import io
 import json
@@ -382,4 +383,124 @@ def test_http_get_streams_progress_without_content_length(monkeypatch):
     got = updater._http_get("https://example.invalid/small", progress=lambda d, t: seen.append((d, t)))
     assert got == body
     assert seen == [(3, 0)]
+
+
+def _manifest_raw(**over) -> bytes:
+    data = {
+        "schema": 1, "tool": "tela", "layer": "webui",
+        "version": "1.0.35", "tag": "v1.0.35",
+        "published_at": "2027-01-02T12:00:00+08:00",
+        "notes": "统一更新协议试点",
+        "page": "https://github.com/PigHoush/PigHoush-Tela/releases/tag/v1.0.35",
+        "assets": {"update": {
+            "url": "https://github.com/PigHoush/PigHoush-Tela/releases/download/v1.0.35/PigHoush-Tela-1.0.35-update.zip",
+            "mirrors": [], "size": 1234, "sha256": "a" * 64,
+        }},
+    }
+    data.update(over)
+    return json.dumps(data, ensure_ascii=False).encode("utf-8")
+
+
+def test_parse_update_manifest_ok():
+    got = updater.parse_update_manifest(_manifest_raw())
+    assert got["ok"] is True and got["latest"] == "1.0.35"
+    assert got["version_source"] == "release-manifest"
+    assert got["sha256"] == "a" * 64 and got["size"] == 1234
+    assert got["asset_url"].startswith("https://github.com/PigHoush/PigHoush-Tela/releases/download/")
+    assert got["commit_url"].endswith("/releases/tag/v1.0.35")
+
+
+@pytest.mark.parametrize("over", [
+    {"schema": 2},
+    {"tool": "cut"},
+    {"layer": "desktop"},
+    {"version": "main"},
+    {"tag": "main"},
+    {"assets": {}},
+    {"assets": {"update": {"url": "http://github.com/a.zip", "size": 1, "sha256": "a" * 64}}},
+    {"assets": {"update": {"url": "https://evil.example.com/a.zip", "size": 1, "sha256": "a" * 64}}},
+    {"assets": {"update": {"url": "https://github.com/a.zip", "size": 0, "sha256": "a" * 64}}},
+    {"assets": {"update": {"url": "https://github.com/a.zip", "size": 1, "sha256": "xyz"}}},
+    {"assets": {"update": {"url": "https://github.com/a.zip", "size": 1, "sha256": "a" * 64,
+                           "mirrors": ["https://evil.example.com/a.zip"]}}},
+])
+def test_parse_update_manifest_rejects_bad(over):
+    with pytest.raises(ValueError):
+        updater.parse_update_manifest(_manifest_raw(**over))
+
+
+def test_remote_info_prefers_release_manifest(monkeypatch):
+    monkeypatch.setattr(updater, "_INFO_CACHE", {"at": 0.0, "data": None})
+    monkeypatch.setattr(updater, "_http_get", lambda url, **kw: _manifest_raw())
+    monkeypatch.setattr(updater, "remote_version", lambda: (_ for _ in ()).throw(AssertionError("不该走旧版本源")))
+    got = updater.remote_info(force=True)
+    assert got["ok"] is True and got["latest"] == "1.0.35"
+    assert got["version_source"] == "release-manifest"
+    assert got["notes"] == "统一更新协议试点"
+
+
+def test_remote_info_falls_back_to_legacy_when_manifest_missing(monkeypatch):
+    monkeypatch.setattr(updater, "_INFO_CACHE", {"at": 0.0, "data": None})
+    monkeypatch.setattr(updater, "_fetch_release_manifest", lambda: (_ for _ in ()).throw(OSError("404")))
+
+    def fake_get(url, **kw):
+        if url == updater.FEED_COMMIT:
+            return b"<feed/>"
+        raise AssertionError(f"unexpected url {url}")
+
+    monkeypatch.setattr(updater, "_http_get", fake_get)
+    monkeypatch.setattr(updater, "_parse_feed", lambda raw: {"sha": "", "notes": "", "published_at": ""})
+    monkeypatch.setattr(updater, "remote_version", lambda: ("1.0.34", "raw", ""))
+    got = updater.remote_info(force=True)
+    assert got["latest"] == "1.0.34" and got["version_source"] == "raw"
+    assert "release-manifest" in got["version_faults"]
+
+
+def _manifest_zip() -> tuple[bytes, str]:
+    zf = _zip({"app/x.py": b"new\n", "pyproject.toml": b'[project]\nversion = "1.0.35"\n'},
+              top="PigHoush-Tela-1.0.35")
+    buf = zf.fp
+    buf.seek(0)
+    raw = buf.read()
+    return raw, hashlib.sha256(raw).hexdigest()
+
+
+def _work_manifest_info(raw: bytes, sha: str, url: str) -> dict:
+    return {
+        "ok": True, "latest": "1.0.35", "tag": "v1.0.35", "notes": "n",
+        "published_at": "", "sha": "", "sha256": sha, "size": len(raw),
+        "source": url, "asset_url": url, "mirrors": [], "page": "",
+        "commit_url": "", "version_source": "release-manifest", "version_faults": "",
+    }
+
+
+def test_work_manifest_downloads_verifies_and_applies(tmp_path, monkeypatch):
+    raw, sha = _manifest_zip()
+    url = "https://github.com/PigHoush/PigHoush-Tela/releases/download/v1.0.35/PigHoush-Tela-1.0.35-update.zip"
+    monkeypatch.setattr(updater, "ROOT", tmp_path)
+    monkeypatch.setattr(updater, "STATE_FILE", tmp_path / "update_state.json")
+    monkeypatch.setattr(updater, "BACKUP_ROOT", tmp_path / "update-backup")
+    monkeypatch.setattr(updater, "remote_info", lambda force=False: _work_manifest_info(raw, sha, url))
+    monkeypatch.setattr(updater, "_http_get", lambda u, **kw: raw if u == url else (_ for _ in ()).throw(AssertionError(u)))
+    updater.STATE.update({"running": True, "error": "", "result": None, "stage": "", "stage_en": ""})
+    updater._work()
+    assert updater.STATE["error"] == ""
+    assert (tmp_path / "app" / "x.py").read_bytes() == b"new\n"
+    rec = json.loads((tmp_path / "update_state.json").read_text(encoding="utf-8"))
+    assert rec["version"] == "1.0.35" and rec["source"] == "release-manifest"
+
+
+def test_work_manifest_sha_mismatch_writes_nothing(tmp_path, monkeypatch):
+    raw, _ = _manifest_zip()
+    url = "https://github.com/PigHoush/PigHoush-Tela/releases/download/v1.0.35/PigHoush-Tela-1.0.35-update.zip"
+    monkeypatch.setattr(updater, "ROOT", tmp_path)
+    monkeypatch.setattr(updater, "STATE_FILE", tmp_path / "update_state.json")
+    monkeypatch.setattr(updater, "BACKUP_ROOT", tmp_path / "update-backup")
+    monkeypatch.setattr(updater, "remote_info", lambda force=False: _work_manifest_info(raw, "0" * 64, url))
+    monkeypatch.setattr(updater, "_http_get", lambda u, **kw: raw)
+    updater.STATE.update({"running": True, "error": "", "result": None, "stage": "", "stage_en": ""})
+    updater._work()
+    assert "SHA256" in updater.STATE["error"]
+    assert not (tmp_path / "app" / "x.py").exists()
+    assert updater.STATE["running"] is False
 

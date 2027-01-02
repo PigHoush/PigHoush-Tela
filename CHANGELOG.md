@@ -14,6 +14,18 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## v1.0.35 · 2027-01-02 · 内置更新接入统一协议清单（试点：Release update.json 优先 + SHA256 校验）
+
+**现象**：PigHoush WebUI 与桌面工具各有一套更新检查逻辑，Tela 在线更新只读提交 atom / pyproject 版本并下载 `main` 源码 zip，没有 Release 更新清单与下载后的端到端哈希校验；`v1.0.34` 的 Release 里也没有 `update.json` 附件。
+
+**根因**：`app/updater.py` 的 `remote_info()` 固定先读提交源、再走 `remote_version()`；`_work()` 固定下载 `ARCHIVE`（codeload main zip），没有读取 Release 清单或校验 `size` / `sha256` 的路径。
+
+**改法**：`app/updater.py` 新增 `MANIFEST_URL`（`https://github.com/PigHoush/PigHoush-Tela/releases/latest/download/update.json`）与 `parse_update_manifest()`，严格校验 `schema=1`、`tool=tela`、`layer=webui`、版本/tag、GitHub HTTPS 白名单、`size`、64 位 `sha256`；`remote_info()` 改为清单优先、失败回退旧源并把原因拼进 `version_faults`；`_work()` 在清单模式下下载 `assets.update.url`，校验字节数、SHA256 与包内版本一致后才解包写入，失败不落盘；`app/api/system.py` 透出 `sha256` / `size` / `tag` 与真实更新源；`tools/build-portable.ps1` 在第 9 步后调用 `tools/build-update-json.py` 生成 `_dist\update.json`；新增共享协议、schema 与清单生成脚本于 `D:\PigHoush Studio WebUI\_PigHoush Update Kit\`；版本联动升到 **1.0.35**（`app/settings.py`、`pyproject.toml`、`web/index.html` 四处 `?v=` 与 `appVerTag`，README 当前源码版本）。
+
+**校验**：`pytest tests\unit\test_version.py tests\unit\test_updater.py -q` → **60 passed**（新增清单解析/坏字段拒绝、清单优先与旧源回退、清单模式下载校验/哈希不符不写盘用例）；用现有 `_dist\PigHoush-Tela-1.0.34-update.zip` 实测 `tools\build-update-json.py` 生成清单，大小 22,252,927 字节、SHA256 `f94db86b39d5…` 与 `SHA256.txt` 一致。`v1.0.35` 全量包与 Release 附件尚未重打（发版时执行 `tools\build-portable.ps1`，并把 `update.json` 与更新包上传 Release）。
+
+**回滚**：`app\updater.py.bak-20270102-updpilot`、`app\api\system.py.bak-20270102-updpilot`、`app\settings.py.bak-20270102-updpilot`、`pyproject.toml.bak-20270102-updpilot`、`web\index.html.bak-20270102-updpilot`、`README.md.bak-20270102-updpilot`、`CHANGELOG.md.bak-20270102-updpilot`、`tools\build-portable.ps1.bak-20270102-updpilot`、`tests\unit\test_updater.py.bak-20270102-updpilot`。
+
 ## v1.0.34-docs · 2027-01-02 · README 发布包版本、形态与体积文案对齐
 
 **现象**：README 顶部仍写着「下载绿色包 `v1.0.19`」「最近一次构建的绿色包为 `v1.0.19`；`v1.0.20` 起只发布源码与变更说明」，与实际已发布的 `v1.0.34` 绿色包和升级包不一致，新用户会点到旧版本或误以为没有现成包。

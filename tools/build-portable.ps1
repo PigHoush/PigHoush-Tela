@@ -157,6 +157,15 @@ $lines = @(
 [IO.File]::WriteAllText($sha, ($lines -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
 Write-Host "完成：$sha"
 
+# 9.5 更新清单：Release 的 update.json（统一更新协议 schema=1），版本/大小/SHA256 与包一致
+$manifest = Join-Path $OutDir 'update.json'
+& $verify (Join-Path $root 'tools\build-update-json.py') `
+  --repo 'PigHoush/PigHoush-Tela' --tool tela --layer webui `
+  --version $Version --zip $uzip `
+  --changelog (Join-Path $root 'CHANGELOG.md') --out $manifest
+if ($LASTEXITCODE -ne 0) { throw "生成更新清单失败：$manifest" }
+Write-Host "完成：$manifest"
+
 
 # 10. 收尾：清打包中间物，只留产物（2026-12-27 加，见 CHANGELOG「整理」段）
 # 解包树 $pkg 只是打包源，两个 zip 与 SHA256.txt 才是要留的；旧版本产物只留最近 2 版。

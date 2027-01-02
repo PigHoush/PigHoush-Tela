@@ -21,6 +21,7 @@ import threading
 import time
 import typing
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -35,6 +36,12 @@ FEED_COMMIT = f"https://github.com/{REPO}/commits/{BRANCH}.atom"
 RAW_PYPROJECT = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/pyproject.toml"
 API_CONTENTS = f"https://api.github.com/repos/{REPO}/contents/pyproject.toml?ref={BRANCH}"
 RELEASES_FEED = f"https://github.com/{REPO}/releases.atom"
+# 统一更新协议：Release 附 update.json，检查源优先读它；旧的三条源只在它不可用时兜底
+MANIFEST_URL = f"https://github.com/{REPO}/releases/latest/download/update.json"
+MANIFEST_TOOL = "tela"
+MANIFEST_LAYER = "webui"
+ALLOWED_DOWNLOAD_HOSTS = ("github.com", "objects.githubusercontent.com",
+                          "github-releases.githubusercontent.com")
 ARCHIVE = f"https://codeload.github.com/{REPO}/zip/refs/heads/{BRANCH}"
 BLOB_PAGE = f"https://github.com/{REPO}/blob/{BRANCH}/"
 UA = "PigHoush-Tela-Updater"
@@ -228,6 +235,80 @@ def _parse_feed(raw: bytes) -> dict[str, str]:
     return {"sha": sha, "notes": title, "published_at": updated}
 
 
+_MANIFEST_RE = re.compile(r"^[0-9]+(?:\.[0-9]+){1,2}(?:[-+][0-9A-Za-z.-]+)?$")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _check_https_asset(url: str) -> str:
+    """更新包地址只认 HTTPS + GitHub 白名单，挡掉清单里被塞别的地址。"""
+    url = str(url or "").strip()
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in ALLOWED_DOWNLOAD_HOSTS:
+        raise ValueError(f"更新包地址不在允许的 GitHub 域名内：{url[:120]}")
+    return url
+
+
+def parse_update_manifest(raw: bytes | str) -> dict[str, typing.Any]:
+    """解析并校验 Release 的 update.json（协议 schema=1）。
+
+    只认本工具、本层级（webui）的清单；任何一项不合规都抛 ValueError，
+    由 remote_info 回退到旧源，不拿可疑清单去下载或写盘。
+    """
+    if isinstance(raw, bytes):
+        text = raw.decode("utf-8-sig", "replace")
+    else:
+        text = str(raw or "")
+    data = json.loads(text or "{}")
+    if not isinstance(data, dict):
+        raise ValueError("更新清单不是对象")
+    if data.get("schema") != 1:
+        raise ValueError(f"更新清单 schema 不认识：{data.get('schema')!r}")
+    if str(data.get("tool") or "") != MANIFEST_TOOL:
+        raise ValueError(f"更新清单不是给 {MANIFEST_TOOL} 的：{data.get('tool')!r}")
+    if str(data.get("layer") or "") != MANIFEST_LAYER:
+        raise ValueError(f"更新清单层级不对：{data.get('layer')!r}")
+    version = str(data.get("version") or "").strip().lstrip("v")
+    if not _MANIFEST_RE.match(version):
+        raise ValueError(f"更新清单版本号不合法：{version!r}")
+    tag = str(data.get("tag") or f"v{version}").strip()
+    if not tag.startswith("v"):
+        raise ValueError(f"更新清单 tag 不合法：{tag!r}")
+    assets = data.get("assets") or {}
+    upd = assets.get("update") if isinstance(assets, dict) else None
+    if not isinstance(upd, dict):
+        raise ValueError("更新清单缺少 assets.update")
+    asset_url = _check_https_asset(upd.get("url") or "")
+    mirrors: list[str] = []
+    for mirror in upd.get("mirrors") or []:
+        mirrors.append(_check_https_asset(mirror))
+    sha256 = str(upd.get("sha256") or "").strip().lower()
+    if not _SHA256_RE.match(sha256):
+        raise ValueError("更新清单 sha256 不是 64 位小写十六进制")
+    try:
+        size = int(upd.get("size") or 0)
+    except (TypeError, ValueError) as err:
+        raise ValueError("更新清单 size 不是整数") from err
+    if size <= 0 or size > MAX_BYTES:
+        raise ValueError(f"更新清单 size 超出允许范围：{size}")
+    page = str(data.get("page") or f"https://github.com/{REPO}/releases/tag/{tag}").strip()
+    if not page.startswith("https://github.com/"):
+        page = f"https://github.com/{REPO}/releases/tag/{tag}"
+    return {
+        "ok": True, "latest": version, "tag": tag,
+        "notes": str(data.get("notes") or ""),
+        "published_at": str(data.get("published_at") or ""),
+        "sha": "", "sha256": sha256, "size": size,
+        "source": asset_url, "asset_url": asset_url, "mirrors": mirrors,
+        "page": page, "commit_url": page,
+        "version_source": "release-manifest", "version_faults": "",
+    }
+
+
+def _fetch_release_manifest() -> dict[str, typing.Any]:
+    raw = _http_get(MANIFEST_URL, timeout=HTTP_TIMEOUT, limit=1024 * 1024)
+    return parse_update_manifest(raw)
+
+
 _INFO_LOCK = threading.Lock()
 # 远端探测要打四个外网地址，国内网络常被掐，单次要几十秒。点「检查更新」之后
 # 紧接着点「立即更新」时不该再走一遍——一分钟内复用上一份结果。
@@ -236,7 +317,7 @@ _INFO_TTL = 60.0
 
 
 def remote_info(force: bool = False) -> dict[str, typing.Any]:
-    """远端最新状态：提交号、时间、说明，以及 pyproject 里的版本号。"""
+    """远端最新状态：优先 Release update.json，失败再走提交/pyproject 旧源。"""
     with _INFO_LOCK:
         cached = _INFO_CACHE["data"]
         if not force and cached and time.time() - _INFO_CACHE["at"] < _INFO_TTL:
@@ -246,6 +327,14 @@ def remote_info(force: bool = False) -> dict[str, typing.Any]:
         "published_at": "", "latest": "", "notes": "", "source": ARCHIVE,
         "version_source": "", "version_faults": "",
     }
+    manifest_fault = ""
+    try:
+        out.update(_fetch_release_manifest())
+        with _INFO_LOCK:
+            _INFO_CACHE.update({"at": time.time(), "data": dict(out)})
+        return out
+    except Exception as err:
+        manifest_fault = f"release-manifest: {type(err).__name__}: {err}"
     try:
         got = _parse_feed(_http_get(FEED_COMMIT, limit=2 * 1024 * 1024))
         out.update(got)
@@ -269,10 +358,10 @@ def remote_info(force: bool = False) -> dict[str, typing.Any]:
     latest, source, faults = remote_version()
     out["latest"] = latest
     out["version_source"] = source
-    if faults:
-        out["version_faults"] = faults
+    if manifest_fault or faults:
+        out["version_faults"] = " / ".join(x for x in (manifest_fault, faults) if x)
     if not latest:
-        out["error"] = out["error"] or faults
+        out["error"] = out["error"] or out["version_faults"]
     # 一个源都没读到就不缓存，否则「网络恢复后一小时内都显示旧结果」
     if out["ok"] or out["latest"]:
         with _INFO_LOCK:
@@ -523,19 +612,41 @@ def _apply(picked: list[tuple[str, bytes]], stamp: pathlib.Path) -> dict[str, ty
 
 def _work() -> None:
     try:
-        _say("下载仓库压缩包", 0, 0, "Downloading the release archive")
+        info = remote_info()
+        manifest_mode = info.get("version_source") == "release-manifest"
+        download_url = str(info.get("asset_url") or "") if manifest_mode else ARCHIVE
+        expected_size = int(info.get("size") or 0) if manifest_mode else 0
+        expected_sha = str(info.get("sha256") or "") if manifest_mode else ""
+        if manifest_mode:
+            download_url = _check_https_asset(download_url)
+        _say("下载更新包" if manifest_mode else "下载仓库压缩包", 0, 0,
+             "Downloading the update package" if manifest_mode else "Downloading the release archive")
 
         def on_download(done: int, total: int) -> None:
             if total > 0:
-                _say("下载仓库压缩包", done, total, "Downloading the release archive", unit="bytes")
+                _say("下载更新包" if manifest_mode else "下载仓库压缩包", done, total,
+                     "Downloading the update package" if manifest_mode else "Downloading the release archive",
+                     unit="bytes")
             else:
                 mb = done / (1024 * 1024)
-                _say(f"下载仓库压缩包（已下载 {mb:.1f} MB）", done, 0,
-                     f"Downloading the release archive ({mb:.1f} MB)", unit="bytes")
+                _say(f"下载更新包（已下载 {mb:.1f} MB）" if manifest_mode else f"下载仓库压缩包（已下载 {mb:.1f} MB）",
+                     done, 0,
+                     f"Downloading the update package ({mb:.1f} MB)" if manifest_mode
+                     else f"Downloading the release archive ({mb:.1f} MB)", unit="bytes")
 
-        raw = _http_get(ARCHIVE, timeout=DOWNLOAD_TIMEOUT, attempts=HTTP_ATTEMPTS, progress=on_download)
+        raw = _http_get(download_url, timeout=DOWNLOAD_TIMEOUT, attempts=HTTP_ATTEMPTS, progress=on_download,
+                        limit=max(MAX_BYTES, expected_size))
+        if manifest_mode:
+            if expected_size and len(raw) != expected_size:
+                raise ValueError(f"更新包大小不对：收到 {len(raw)} 字节，清单写 {expected_size} 字节")
+            if expected_sha and _sha(raw) != expected_sha:
+                raise ValueError("更新包 SHA256 校验失败，已放弃写入；请重试或挂代理后重新下载")
         _say("解包与比对", 0, 0, "Unpacking and comparing")
         with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            if manifest_mode:
+                pkg_ver = _zip_version(zf)
+                if pkg_ver and version_key(pkg_ver) != version_key(str(info.get("latest") or "")):
+                    raise ValueError(f"更新包版本 {pkg_ver} 与清单 {info.get('latest')} 不一致")
             picked = plan_from_zip(zf)
         if not picked:
             with _LOCK:
@@ -553,7 +664,8 @@ def _work() -> None:
         record = {
             "previous_version": str(getattr(settings, "VERSION", "") or ""),
             "version": str(info.get("latest") or ""),
-            "sha": str(info.get("sha") or ""),
+            "sha": str(info.get("sha") or info.get("sha256") or ""),
+            "source": str(info.get("version_source") or ""),
             "applied_at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "backup": str(stamp),
             "changed": got["changed"][:200],

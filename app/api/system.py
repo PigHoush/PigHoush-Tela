@@ -169,11 +169,14 @@ def api_version_info(check_remote: bool = False) -> dict[str, typing.Any]:
         # 没配自定义地址就直连发布仓库：界面上「检查更新」不填地址也能用
         from .. import updater
         info = updater.remote_info()
-        acc["remote_url"] = updater.ARCHIVE
+        acc["remote_url"] = info.get("source") or updater.ARCHIVE
         acc["remote"] = {"studio_version": info.get("latest") or "",
                          "notes": info.get("notes") or "",
                          "commit_url": info.get("commit_url") or updater.BLOB_PAGE,
                          "sha": info.get("sha") or "",
+                         "sha256": info.get("sha256") or "",
+                         "size": info.get("size") or 0,
+                         "tag": info.get("tag") or "",
                          "published_at": info.get("published_at") or "",
                          "version_source": info.get("version_source") or ""}
         acc["has_update"] = bool(info.get("latest")) and updater.version_key(info["latest"]) > updater.version_key(settings.VERSION)

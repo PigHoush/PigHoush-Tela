@@ -10,7 +10,7 @@
 [![Engine](https://img.shields.io/badge/engine-tela%20·%20BUSL--1.1-orange.svg)](THIRD-PARTY.md)
 [![No build step](https://img.shields.io/badge/frontend-原生%20ES%20模块%20·%20无构建-555.svg)](#目录)
 
-**当前源码版本 `v1.0.34`（引擎 0.6.3）** · [下载绿色包 `v1.0.34`](https://github.com/PigHoush/PigHoush-Tela/releases/tag/v1.0.34) · [全部版本](https://github.com/PigHoush/PigHoush-Tela/releases) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
+**当前源码版本 `v1.0.35`（引擎 0.6.3）** · [下载绿色包 `v1.0.34`](https://github.com/PigHoush/PigHoush-Tela/releases/tag/v1.0.34) · [全部版本](https://github.com/PigHoush/PigHoush-Tela/releases) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
 
 > **最近一次构建的绿色包为 `v1.0.34`（引擎 0.6.3）。** 发布包提供两种形态，请先确认下载的是哪一种。① **单包** `PigHoush-Tela-Win-<版本>-full.zip`：引擎、ffmpeg、cublasLt 已在 `engine\` 内（由 `tools\build-portable.ps1 -WithEngine` 打出），解压后双击即可打开界面，仅需另外下载权重；② **升级包** `PigHoush-Tela-<版本>-update.zip`：只含 `app / web / tools / docs / tests` 与根级文档，供已安装的用户升级版本，可在「设置 → 版本与更新 → 从本地包安装」中直接使用。构建脚本不带 `-WithEngine` 时会产出**轻包** `PigHoush-Tela-v<版本>-win64-light.zip`（只含程序与运行时，引擎、ffmpeg 需自行准备），本版发行页未单独上传轻包。
 >
