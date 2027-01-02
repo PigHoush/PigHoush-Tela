@@ -2559,6 +2559,11 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
   .mm-prog-title { font-size: 12.5px; }
   .mm-prog-bar { height: 6px; margin: 7px 0 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .mm-prog-bar > i { display: block; width: 0; height: 100%; background: var(--blue); transition: width .3s ease; }
+  .upd-prog { height: 6px; margin-top: 2px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .upd-prog > i { display: block; width: 0; height: 100%; background: var(--blue); transition: width .3s ease; }
+  .upd-prog.indet > i { width: 35%; animation: updIndet 1.2s ease-in-out infinite; }
+  @keyframes updIndet { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+  .upd-hint { padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: 4px; background: var(--soft); font-size: 12px; line-height: 1.55; color: var(--ink-2); }
 
 /* ═══ 显存预算仪表（设置页）：一条推导 + 一根滑杆 ═══ */
 .vbud {
@@ -2899,8 +2904,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.31" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.31" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.32" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.32" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3580,7 +3585,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="top-l">
     <div class="logo">T</div>
     <div class="brand-stack">
-      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.31</span></span>
+      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.32</span></span>
       <span class="brand-tagline">本地 AI 影像工作台</span>
     </div>
     <button class="gpu-chip" onclick="openCheck('mdl')">
@@ -6889,6 +6894,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
       <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px;">
         <div class="lbl" style="margin:0;" data-i18n="settings.update">版本与更新（从发布仓库取最新代码，只覆盖代码与文档）</div>
+        <div class="upd-hint" data-i18n="upd.proxy_hint">在线更新需要能访问 GitHub：国内网络请先挂代理（如 PigHoush Fly）再试；若仍连不上，可改用「从本地包安装」离线更新。</div>
         <div
     class="sub mono"
     id="cfgVerLocal"
@@ -6911,11 +6917,13 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     title="从本地 update/full 的 zip 安装：先校验 SHA256 与版本，再备份覆盖，失败按备份回滚" data-i18n-tt="upd.tt_local">从本地包安装</button>
           <span class="sub" id="cfgVerRemote"></span>
         </div>
+        <div class="upd-prog hidden" id="cfgUpdateBarWrap"><i id="cfgUpdateBar"></i></div>
         <div class="sub" id="cfgUpdateProg" style="line-height:1.5;"></div>
       </div>
       <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px;">
         <div class="lbl" style="margin:0;" data-i18n="settings.engine">上游引擎（sfumato-ai/tela）</div>
         <div class="sub" data-i18n="set.engine_sub">引擎与工具版本分开管：这里只替换 engine 目录里的引擎二进制，工具代码、配置、素材与产物均不改动。</div>
+        <div class="upd-hint" data-i18n="eng.proxy_hint">引擎包从 GitHub 发布页下载，同样需要能访问 GitHub；国内网络请先挂代理（如 PigHoush Fly）再试。</div>
         <div style="display:flex;align-items:baseline;gap:10px 16px;flex-wrap:wrap;line-height:1.6;">
           <span class="mono" id="cfgEngLocal" style="font-size:12.5px;">引擎版本读取中…</span>
           <span class="sub" id="cfgEngRemote" style="margin-left:auto;"></span>
@@ -6930,6 +6938,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
     title="下载上游 Windows 引擎包，校验 SHA256 后先备份再替换 engine 里的二进制；跑片或引擎在运行时拒绝执行" data-i18n-tt="eng.tt_update">更新引擎</button>
           <button class="btn btn-sm" data-i18n="btn.eng_release" onclick="openEngineRelease()">打开发布页</button>
         </div>
+        <div class="upd-prog hidden" id="cfgEngBarWrap"><i id="cfgEngBar"></i></div>
         <div class="sub" id="cfgEngProg" style="line-height:1.5;"></div>
       </div>
       <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px;">
@@ -7802,6 +7811,9 @@ const I18N = {
     'set.migrating': '正在搬…',
     'set.migrate_fail': '没搬成',
     'err.prefix': '错误：',
+    'upd.proxy_hint': '在线更新需要能访问 GitHub：国内网络请先挂代理（如 PigHoush Fly）再试；若仍连不上，可改用「从本地包安装」离线更新。',
+    'upd.proxy_short': '若连不上，请先挂代理（如 PigHoush Fly）再试。',
+    'eng.proxy_hint': '引擎包从 GitHub 发布页下载，同样需要能访问 GitHub；国内网络请先挂代理（如 PigHoush Fly）再试。',
     'upd.local_fail': '本地版本读取失败：',
     'upd.checking': '检查中…',
     'upd.view_diff': '查看改动',
@@ -7812,7 +7824,7 @@ const I18N = {
     'upd.once': '已经有一次更新在进行，等它跑完',
     'upd.updating': '更新中…',
     'upd.verifying': '正在核对远端版本…',
-    'upd.timeout': '等了 3 分钟还没启动：GitHub 连不上。改用「从本地包安装」，或挂代理后重试。',
+    'upd.timeout': '等了 3 分钟还没启动：GitHub 连不上。请先挂代理（如 PigHoush Fly）后重试；改用「从本地包安装」不需要联网。',
     'upd.newer_local': '本机版本比发布仓库新（本地可能有还没推的改动）。',
     'upd.force_ask': '确定按仓库版本覆盖？',
     'upd.cancelled': '已取消，没有覆盖任何文件',
@@ -7853,7 +7865,7 @@ const I18N = {
     'bundle.toast_done_a': '升级包已生成：',
     'bundle.toast_done_b': '），在 outputs\\\\bundles 里',
     'upd.ph': '可选：自定义 version.json 比对地址（留空则直连发布仓库）',
-    'upd.tt_now': '下载发布仓库最新代码，先备份再覆盖，不碰配置、素材与产物',
+    'upd.tt_now': '下载发布仓库最新代码，先备份再覆盖，不碰配置、素材与产物（需能访问 GitHub，国内请先挂代理）',
     'upd.tt_local': '从本地 update/full 的 zip 安装：先校验 SHA256 与版本，再备份覆盖，失败按备份回滚',
     'btn.clear_session_tt': '清除浏览器记住的上次参数、提示词与参考素材',
     'btn.export_bundle_tt': '只打代码与文档，不带配置、历史与密钥',
@@ -9057,6 +9069,9 @@ const I18N = {
     'set.migrating': 'Moving...',
     'set.migrate_fail': 'Move failed',
     'err.prefix': 'Error: ',
+    'upd.proxy_hint': 'Online updates need access to GitHub. On mainland networks, enable a proxy (e.g. PigHoush Fly) first; if it still cannot connect, use “Install from a local package” offline.',
+    'upd.proxy_short': 'If it cannot connect, enable a proxy (e.g. PigHoush Fly) first.',
+    'eng.proxy_hint': 'The engine package is downloaded from the GitHub release page, so it also needs GitHub access; enable a proxy (e.g. PigHoush Fly) first on restricted networks.',
     'upd.local_fail': 'Could not read the local version: ',
     'upd.checking': 'Checking...',
     'upd.view_diff': 'View changes',
@@ -9067,7 +9082,7 @@ const I18N = {
     'upd.once': 'An update is already running; wait for it to finish',
     'upd.updating': 'Updating...',
     'upd.verifying': 'Checking the remote version...',
-    'upd.timeout': '3 minutes and it still has not started: GitHub is unreachable. Use “Install from a local package”, or retry with a proxy.',
+    'upd.timeout': '3 minutes and it still has not started: GitHub is unreachable. Enable a proxy (e.g. PigHoush Fly) and retry, or use “Install from a local package”, which works offline.',
     'upd.newer_local': 'The local build is newer than the release repo (you may have unpushed changes).',
     'upd.force_ask': 'Overwrite with the repo version anyway?',
     'upd.cancelled': 'Cancelled; nothing was overwritten',
@@ -9108,7 +9123,7 @@ const I18N = {
     'bundle.toast_done_a': 'Bundle created: ',
     'bundle.toast_done_b': '), in outputs\\\\bundles',
     'upd.ph': 'Optional: custom version.json URL to compare against (blank = use the release repo)',
-    'upd.tt_now': 'Download the latest code from the release repo, back up first, never touching config, assets or renders',
+    'upd.tt_now': 'Download the latest code from the release repo, back up first, never touching config, assets or renders (needs GitHub access; enable a proxy first on restricted networks)',
     'upd.tt_local': 'Install from a zip in local update/full: verify SHA256 and version first, then back up and overwrite; roll back from the backup on failure',
     'btn.clear_session_tt': 'Clear the last params, prompts and reference assets the browser remembered',
     'btn.export_bundle_tt': 'Code and docs only, no config, history or keys',
@@ -18506,11 +18521,50 @@ function paintEngineCheck(r){
   meta.textContent = bits.join(' · ');
 }
 
+function paintUpdBar(wrapId, barId, mode, done, total){
+  const wrap = document.getElementById(wrapId);
+  const bar = document.getElementById(barId);
+  if (!wrap || !bar) return;
+  if (mode === 'idle') {
+    wrap.classList.add('hidden');
+    wrap.classList.remove('indet');
+    bar.style.width = '0%';
+    return;
+  }
+  wrap.classList.remove('hidden');
+  if (mode === 'indet') {
+    wrap.classList.add('indet');
+    bar.style.width = '';
+    return;
+  }
+  wrap.classList.remove('indet');
+  const pct = total > 0 ? Math.max(0, Math.min(100, Math.round(done * 100 / total))) : 0;
+  bar.style.width = pct + '%';
+}
+
+function updProgressText(s, en){
+  const stage = String(((en && s.stage_en) ? s.stage_en : (s.stage || '')) || '');
+  if (!stage) return '';
+  if (s.unit === 'bytes') {
+    if (s.total > 0) {
+      const pct = Math.min(100, Math.round(s.done * 100 / s.total));
+      return `${stage} · ${(s.done / 1048576).toFixed(1)} / ${(s.total / 1048576).toFixed(1)} MB · ${pct}%`;
+    }
+    return stage;
+  }
+  if (s.total > 0 && s.done > 0) return `${stage}（${s.done}/${s.total}）`;
+  return stage.endsWith('…') ? stage : stage + '…';
+}
+
 function paintEngineProgress(st){
   const prog = document.getElementById('cfgEngProg');
   if (!prog) return;
   const en = uiLang === 'en';
-  if (st.error) { prog.textContent = (en ? 'Failed: ' : '失败：') + st.error; return; }
+  if (st.error) {
+    prog.textContent = (en ? 'Failed: ' : '失败：') + st.error;
+    paintUpdBar('cfgEngBarWrap', 'cfgEngBar', 'idle');
+    return;
+  }
   let line = String((en ? (st.stage_en || st.stage) : st.stage) || '');
   if (st.total > 0 && st.done > 0) line += ` ${Math.min(100, Math.round(st.done * 100 / st.total))}%`;
   const rec = st.record || {};
@@ -18518,6 +18572,12 @@ function paintEngineProgress(st){
     line += (en ? ` · backup ${rec.backup || ''}` : ` · 备份 ${rec.backup || ''}`);
   }
   prog.textContent = line;
+  if (st.running) {
+    if (st.total > 0) paintUpdBar('cfgEngBarWrap', 'cfgEngBar', 'value', st.done, st.total);
+    else paintUpdBar('cfgEngBarWrap', 'cfgEngBar', 'indet');
+  } else {
+    paintUpdBar('cfgEngBarWrap', 'cfgEngBar', 'idle');
+  }
 }
 
 async function refreshEnginePanel(){
@@ -18525,6 +18585,7 @@ async function refreshEnginePanel(){
   const prog = document.getElementById('cfgEngProg');
   const st = await apiJson('/api/update/engine/status').catch(() => null);
   if (st && st.running) { paintEngineProgress(st); return; }
+  paintUpdBar('cfgEngBarWrap', 'cfgEngBar', 'idle');
   if (prog) prog.textContent = '';
   try {
     paintEngineCheck(await apiJson('/api/update/engine/check'));
@@ -18545,12 +18606,16 @@ async function checkEngine(btn){
   const en = uiLang === 'en';
   btn.disabled = true; btn.textContent = T('upd.checking', '检查中…');
   if (prog) prog.textContent = en ? 'Reading the upstream release feed…' : '正在读上游发布源…';
+  paintUpdBar('cfgEngBarWrap', 'cfgEngBar', 'indet');
   try {
     paintEngineCheck(await apiJson('/api/update/engine/check'));
     if (prog) prog.textContent = '';
   } catch (err) {
     if (prog) prog.textContent = (en ? 'Failed: ' : '检查失败：') + ((err && err.message) || err);
-  } finally { btn.disabled = false; btn.textContent = T('btn.eng_check', '检查引擎更新'); }
+  } finally {
+    paintUpdBar('cfgEngBarWrap', 'cfgEngBar', 'idle');
+    btn.disabled = false; btn.textContent = T('btn.eng_check', '检查引擎更新');
+  }
 }
 
 async function applyEngine(btn){
@@ -18564,15 +18629,19 @@ async function applyEngine(btn){
   const ask = en
     ? 'Download the upstream engine package and replace the binaries under engine?\n\n'
       + 'engine ffmpeg.exe / ffprobe.exe and existing backup folders stay untouched.\n'
-      + 'The current engine is backed up under engine before the swap; a failed version check rolls back automatically.'
+      + 'The current engine is backed up under engine before the swap; a failed version check rolls back automatically.\n'
+      + 'This needs GitHub access: enable a proxy (e.g. PigHoush Fly) first on mainland networks.'
     : '下载上游引擎包并替换 engine 目录内的二进制？\n\n'
       + 'engine 里的 ffmpeg.exe / ffprobe.exe 与已有备份目录都不改动；\n'
-      + '替换前先整份备份现役引擎，复核版本失败会按备份自动回滚。';
+      + '替换前先整份备份现役引擎，复核版本失败会按备份自动回滚。\n'
+      + '下载需要能访问 GitHub：国内网络请先挂代理（如 PigHoush Fly）再试。';
   if (!confirm(ask)) return;
   btn.disabled = true; btn.textContent = T('eng.updating', en ? 'Updating…' : '更新中…');
   if (prog) prog.textContent = en ? 'Reading the upstream version…' : '正在读上游版本…';
+  paintUpdBar('cfgEngBarWrap', 'cfgEngBar', 'indet');
   const fail = (msg) => {
     if (prog) prog.textContent = msg;
+    paintUpdBar('cfgEngBarWrap', 'cfgEngBar', 'idle');
     btn.disabled = false;
     btn.textContent = T('btn.eng_update', '更新引擎');
   };
@@ -18580,11 +18649,14 @@ async function applyEngine(btn){
     await apiJson('/api/update/engine/apply', {method: 'POST', body: '{}'});
   } catch (err) {
     const msg = String((err && err.message) || err);
-    if (msg.indexOf('强制') < 0) return fail((en ? 'Failed to start: ' : '启动更新失败：') + msg);
+    if (msg.indexOf('强制') < 0) return fail((en ? 'Failed to start: ' : '启动更新失败：') + msg + ' · '
+      + T('upd.proxy_short', '若连不上，请先挂代理（如 PigHoush Fly）再试。'));
     if (!confirm(msg + '\n\n' + (en ? 'Reinstall anyway?' : '仍要重装？'))) return fail(en ? 'Cancelled.' : '已取消。');
     btn.disabled = true; btn.textContent = T('eng.updating', en ? 'Updating…' : '更新中…');
+    paintUpdBar('cfgEngBarWrap', 'cfgEngBar', 'indet');
     try { await apiJson('/api/update/engine/apply?force=1', {method: 'POST', body: '{}'}); }
-    catch (err2) { return fail((en ? 'Failed to start: ' : '启动更新失败：') + String((err2 && err2.message) || err2)); }
+    catch (err2) { return fail((en ? 'Failed to start: ' : '启动更新失败：') + String((err2 && err2.message) || err2) + ' · '
+      + T('upd.proxy_short', '若连不上，请先挂代理（如 PigHoush Fly）再试。')); }
   }
   const tick = async () => {
     let s;
@@ -18605,10 +18677,12 @@ async function checkUpdate(btn){
   const en = uiLang === 'en';
   btn.disabled = true; btn.textContent = T('upd.checking', '检查中…');
   prog.textContent = '';
+  paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'indet');
   try {
     const r = await apiJson('/api/version-info?check_remote=1');
     if (r.error && !(r.remote && r.remote.studio_version)) {
-      out.textContent = T('err.prefix', '错误：') + r.error; return;
+      out.textContent = T('err.prefix', '错误：') + r.error + ' · ' + T('upd.proxy_short', '若连不上，请先挂代理（如 PigHoush Fly）再试。');
+      return;
     }
     const l = r.local || {}, rm = r.remote || {};
     const tail = (rm.notes ? ` · ${esc(String(rm.notes))}` : '')
@@ -18635,8 +18709,14 @@ async function checkUpdate(btn){
       prog.textContent = T('upd.took_effect', '已更新到 v') + st.record.version
         + T('upd.took_effect_end', '，重启服务后生效（备份在 ') + st.record.backup + '）';
     }
-  } catch (err) { out.textContent = T('err.prefix', '错误：') + err.message; }
-  finally { btn.disabled = false; btn.textContent = T('btn.check_update', '检查更新'); }
+  } catch (err) {
+    out.textContent = T('err.prefix', '错误：') + err.message + ' · '
+      + T('upd.proxy_short', '若连不上，请先挂代理（如 PigHoush Fly）再试。');
+  }
+  finally {
+    paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'idle');
+    btn.disabled = false; btn.textContent = T('btn.check_update', '检查更新');
+  }
 }
 
 /* 版本号比大小：0.14.10 要比 0.14.9 大，不能按字符串比 */
@@ -18654,15 +18734,18 @@ async function applyUpdate(btn){
     ? 'Download the latest code from the release repo and overwrite local files?\n\n'
       + 'Only app/web/tools/docs/tests/.github and the root docs and scripts are touched; '
       + 'config, assets, renders, engine and models stay as they are.\n'
-      + 'Overwritten files are backed up to data\\update-backup first.'
+      + 'Overwritten files are backed up to data\\update-backup first.\n'
+      + 'This needs GitHub access: enable a proxy (e.g. PigHoush Fly) first on mainland networks.'
     : '从发布仓库下载最新代码并覆盖本地？\n\n'
       + '只覆盖 app/web/tools/docs/tests/.github 与根级文档脚本；\n'
-      + '配置、素材、产物、引擎、模型都不会动。\n被覆盖的文件先备份到 data\\update-backup。';
+      + '配置、素材、产物、引擎、模型都不会动。\n被覆盖的文件先备份到 data\\update-backup。\n'
+      + '下载需要能访问 GitHub：国内网络请先挂代理（如 PigHoush Fly）再试。';
   if (!confirm(ask)) return;
   /* 点下去先给反馈。原来第一步先同步问远端版本，国内直连 GitHub 被掐时要等
      一两分钟，这段时间按钮不灰、一个字也不出，看着就是「点了没反应」。 */
   btn.disabled = true;
   btn.textContent = T('upd.updating', '更新中…');
+  paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'indet');
   const t0 = Date.now();
   prog.textContent = T('upd.verifying', '正在核对远端版本…');
   const clock = setInterval(() => {
@@ -18675,6 +18758,7 @@ async function applyUpdate(btn){
   const fail = (msg) => {
     stopClock();
     prog.textContent = msg;
+    paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'idle');
     btn.disabled = false;
     btn.textContent = T('btn.update_now', '立即更新');
   };
@@ -18698,12 +18782,15 @@ async function applyUpdate(btn){
       }
       btn.disabled = true;
       btn.textContent = T('upd.updating', '更新中…');
+      paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'indet');
       try { await apiJson('/api/update/apply?force=1', {method: 'POST', body: '{}'}); }
       catch (err2) {
-        return fail(T('upd.apply_failed', '启动更新失败：') + String((err2 && err2.message) || err2));
+        return fail(T('upd.apply_failed', '启动更新失败：') + String((err2 && err2.message) || err2)
+          + ' · ' + T('upd.proxy_short', '若连不上，请先挂代理（如 PigHoush Fly）再试。'));
       }
     } else {
-      return fail(T('upd.apply_failed', '启动更新失败：') + msg);
+      return fail(T('upd.apply_failed', '启动更新失败：') + msg
+        + ' · ' + T('upd.proxy_short', '若连不上，请先挂代理（如 PigHoush Fly）再试。'));
     }
   }
   clearTimeout(kill);
@@ -18714,22 +18801,30 @@ async function applyUpdate(btn){
     try { s = await apiJson('/api/update/status'); }
     catch (err) {
       prog.textContent = T('upd.read_fail', '读取进度失败：') + err.message;
+      paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'idle');
       btn.disabled = false; btn.textContent = T('btn.update_now', '立即更新'); return;
     }
     if (s.running) {
-      const stage = (en && s.stage_en) ? s.stage_en : s.stage;
-      prog.textContent = stage + (s.total ? `（${s.done}/${s.total}）` : '') + '…';
+      prog.textContent = updProgressText(s, en);
+      if (s.total > 0) paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'value', s.done, s.total);
+      else paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'indet');
       setTimeout(tick, 700);
       return;
     }
     btn.disabled = false;
     btn.textContent = T('btn.update_now', '立即更新');
     if (s.error) {
+      paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'idle');
       prog.textContent = T('upd.failed', '更新失败：') + s.error + T('upd.rollback', '（已按备份回滚）');
       return;
     }
     const r = s.result || {};
-    if (!r.count) { prog.textContent = T('upd.no_change', '远端内容与本地一致，没有需要写入的文件'); return; }
+    if (!r.count) {
+      paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'idle');
+      prog.textContent = T('upd.no_change', '远端内容与本地一致，没有需要写入的文件');
+      return;
+    }
+    paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'value', 1, 1);
     prog.textContent = T('upd.wrote', '已写入 ') + r.count + T('upd.wrote_files', ' 个文件，备份在 ') + r.backup
       + (r.restart_required
         ? T('upd.restart_a', '；重启服务后生效（新版本 v') + ((r.record || {}).version || '?') + '）'
@@ -18777,13 +18872,30 @@ async function installLocalUpdate(btn){
     .replace('%s', ver).replace('%s', state).replace('%s', ins.count);
   if (!confirm(q2)) { btn.disabled = false; return; }
   prog.textContent = T('upd.writing', '写入中…');
+  paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'indet');
+  let polling = true;
+  const poll = (async () => {
+    while (polling) {
+      await new Promise(r => setTimeout(r, 350));
+      if (!polling) break;
+      let s;
+      try { s = await apiJson('/api/update/status'); } catch (e) { continue; }
+      if (!polling || !s || !s.running) continue;
+      prog.textContent = updProgressText(s, en);
+      if (s.total > 0) paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'value', s.done, s.total);
+      else paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'indet');
+    }
+  })();
   try {
     const r = await apiJson('/api/update/install-local', {
       method: 'POST', body: JSON.stringify({path: picked.path, force: force})
     });
+    polling = false;
     if (!r.count) {
+      paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'idle');
       prog.textContent = T('upd.pkg_same', '包内容与本地一致，没有需要写入的文件');
     } else {
+      paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'value', 1, 1);
       prog.textContent = T('upd.wrote', '已写入 ') + r.count + T('upd.wrote_files', ' 个文件，备份在 ') + r.backup
         + (r.restart_required
           ? T('upd.restart_a', '；重启服务后生效（新版本 v') + ((r.record || {}).version || ver) + '）'
@@ -18791,8 +18903,11 @@ async function installLocalUpdate(btn){
       refreshVersionLocal();
     }
   } catch (err) {
+    polling = false;
+    paintUpdBar('cfgUpdateBarWrap', 'cfgUpdateBar', 'idle');
     prog.textContent = T('upd.install_fail', '安装失败：') + err.message;
   }
+  await poll;
   btn.disabled = false;
 }
 
@@ -19137,8 +19252,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.31"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.31" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.32"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.32" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.18 新增）

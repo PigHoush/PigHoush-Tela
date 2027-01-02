@@ -335,3 +335,51 @@ def test_http_get_does_not_retry_client_http_error(monkeypatch):
         updater._http_get("https://example.invalid/x", attempts=3, retry_delay=0)
     assert len(calls) == 1
 
+
+class _StreamResponse:
+    def __init__(self, body: bytes, length: str | None = None):
+        self.body = body
+        self.offset = 0
+        self.headers = {} if length is None else {"Content-Length": length}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+    def read(self, size=-1):
+        if size is None or size < 0:
+            size = len(self.body)
+        chunk = self.body[self.offset:self.offset + size]
+        self.offset += len(chunk)
+        return chunk
+
+
+def test_http_get_streams_progress_with_content_length(monkeypatch):
+    body = b"x" * (1024 * 1024 + 7)
+    seen = []
+
+    def fake_urlopen(_req, timeout=0):
+        return _StreamResponse(body, str(len(body)))
+
+    monkeypatch.setattr(updater.urllib.request, "urlopen", fake_urlopen)
+    got = updater._http_get("https://example.invalid/big", progress=lambda d, t: seen.append((d, t)))
+    assert got == body
+    assert seen[0] == (1024 * 1024, len(body))
+    assert seen[-1] == (len(body), len(body))
+    assert [d for d, _ in seen] == sorted(d for d, _ in seen)
+
+
+def test_http_get_streams_progress_without_content_length(monkeypatch):
+    body = b"abc"
+    seen = []
+
+    def fake_urlopen(_req, timeout=0):
+        return _StreamResponse(body, None)
+
+    monkeypatch.setattr(updater.urllib.request, "urlopen", fake_urlopen)
+    got = updater._http_get("https://example.invalid/small", progress=lambda d, t: seen.append((d, t)))
+    assert got == body
+    assert seen == [(3, 0)]
+

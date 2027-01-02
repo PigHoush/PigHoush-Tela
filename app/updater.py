@@ -73,32 +73,57 @@ BOOT_TS = time.time()
 
 STATE: dict[str, typing.Any] = {
     "running": False, "stage": "", "stage_en": "", "done": 0, "total": 0,
-    "error": "", "result": None, "started": 0.0, "finished": 0.0,
+    "unit": "", "error": "", "result": None, "started": 0.0, "finished": 0.0,
 }
 _LOCK = threading.Lock()
 
 
-def _say(stage: str, done: int = 0, total: int = 0, stage_en: str = "") -> None:
+def _say(stage: str, done: int = 0, total: int = 0, stage_en: str = "", unit: str = "") -> None:
     """阶段文案同时记中英两份：英文界面取 `stage_en`，缺了退回中文。"""
     with _LOCK:
         STATE["stage"] = stage
         STATE["stage_en"] = stage_en
         STATE["done"] = done
         STATE["total"] = total
+        STATE["unit"] = unit
 
 
 def _http_get(url: str, timeout: int = HTTP_TIMEOUT, limit: int = MAX_BYTES,
-              attempts: int = 1, retry_delay: float = HTTP_RETRY_DELAY) -> bytes:
-    """GET url with bounded retries for transient read/connection errors (#5)."""
+              attempts: int = 1, retry_delay: float = HTTP_RETRY_DELAY,
+              progress: typing.Callable[[int, int], None] | None = None) -> bytes:
+    """GET url with bounded retries for transient read/connection errors (#5).
+
+    传入 `progress` 时按块读取并回报累计字节数与 Content-Length（未知时为 0），
+    版本探针等小请求不传，保持原来的单次 read 路径。"""
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
     tries = max(1, int(attempts))
     for attempt in range(1, tries + 1):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                buf = resp.read(limit + 1)
-            if len(buf) > limit:
-                raise ValueError("下载内容超出体积上限")
-            return buf
+                if progress is None:
+                    buf = resp.read(limit + 1)
+                    if len(buf) > limit:
+                        raise ValueError("下载内容超出体积上限")
+                    return buf
+                raw_total = getattr(resp, "headers", None)
+                total = 0
+                if raw_total is not None:
+                    try:
+                        total = int(raw_total.get("Content-Length") or 0)
+                    except (TypeError, ValueError):
+                        total = 0
+                chunks: list[bytes] = []
+                got = 0
+                while True:
+                    chunk = resp.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    got += len(chunk)
+                    if got > limit:
+                        raise ValueError("下载内容超出体积上限")
+                    chunks.append(chunk)
+                    progress(got, total)
+                return b"".join(chunks)
         except ValueError:
             raise
         except urllib.error.HTTPError as err:
@@ -415,7 +440,7 @@ def install_local(path: str | pathlib.Path, expected_sha: str = "", force: bool 
         if STATE["running"]:
             raise ValueError("已经有一次更新在进行")
         STATE.update({"running": True, "stage": "预检本地包", "stage_en": "Pre-checking the local package",
-                      "done": 0, "total": 0,
+                      "done": 0, "total": 0, "unit": "",
                       "error": "", "result": None, "started": time.time(), "finished": 0.0})
     try:
         info = inspect_local(path, expected_sha)
@@ -473,7 +498,7 @@ def _apply(picked: list[tuple[str, bytes]], stamp: pathlib.Path) -> dict[str, ty
     done: list[tuple[str, pathlib.Path | None]] = []
     try:
         for i, (rel, data) in enumerate(picked, start=1):
-            _say(f"写入 {rel}", i, len(picked), f"Writing {rel}")
+            _say(f"写入 {rel}", i, len(picked), f"Writing {rel}", unit="files")
             target = ROOT / rel
             backup: pathlib.Path | None = None
             if target.is_file():
@@ -499,7 +524,16 @@ def _apply(picked: list[tuple[str, bytes]], stamp: pathlib.Path) -> dict[str, ty
 def _work() -> None:
     try:
         _say("下载仓库压缩包", 0, 0, "Downloading the release archive")
-        raw = _http_get(ARCHIVE, timeout=DOWNLOAD_TIMEOUT, attempts=HTTP_ATTEMPTS)
+
+        def on_download(done: int, total: int) -> None:
+            if total > 0:
+                _say("下载仓库压缩包", done, total, "Downloading the release archive", unit="bytes")
+            else:
+                mb = done / (1024 * 1024)
+                _say(f"下载仓库压缩包（已下载 {mb:.1f} MB）", done, 0,
+                     f"Downloading the release archive ({mb:.1f} MB)", unit="bytes")
+
+        raw = _http_get(ARCHIVE, timeout=DOWNLOAD_TIMEOUT, attempts=HTTP_ATTEMPTS, progress=on_download)
         _say("解包与比对", 0, 0, "Unpacking and comparing")
         with zipfile.ZipFile(io.BytesIO(raw)) as zf:
             picked = plan_from_zip(zf)
@@ -514,6 +548,7 @@ def _work() -> None:
         stamp = BACKUP_ROOT / time.strftime("%Y%m%d-%H%M%S")
         stamp.mkdir(parents=True, exist_ok=True)
         got = _apply(picked, stamp)
+        _say("收尾：核对版本信息", len(picked), len(picked), "Finalizing version info", unit="files")
         info = remote_info()
         record = {
             "previous_version": str(getattr(settings, "VERSION", "") or ""),
@@ -576,7 +611,7 @@ def start(force: bool = False) -> dict[str, typing.Any]:
         if STATE["running"]:
             raise ValueError("已经有一次更新在进行")
         STATE.update({"running": True, "stage": "准备中", "stage_en": "Getting ready", "done": 0, "total": 0,
-                      "error": "", "result": None, "started": time.time(), "finished": 0.0})
+                      "unit": "", "error": "", "result": None, "started": time.time(), "finished": 0.0})
     threading.Thread(target=_work, daemon=True).start()
     return {"ok": True, "started": True}
 

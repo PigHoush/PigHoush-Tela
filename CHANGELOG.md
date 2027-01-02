@@ -14,6 +14,29 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## v1.0.32 · 2027-01-02 · 设置「版本与更新」增加下载/写入进度条，并明确提示在线更新需先挂代理
+
+**现象**：用户要求工具里的「版本与更新」也加进度条，并且要提醒用户在线更新必须能访问 GitHub、国内网络得先挂代理——此前点「立即更新」或「更新引擎」后只有一行文字，下载与写入阶段缺少进度条；失败时也看不出是网络连不上 GitHub。
+
+**根因**：`app/updater.py` 的 `_http_get()` 只做一次性 `resp.read()`，没有下载回调；`STATE` 里只有 `stage/done/total`，没有单位字段，下载阶段拿不到字节进度；前端工具更新与引擎更新只有文字，没有进度条组件，提示文案也未说明需访问 GitHub/挂代理。
+
+**改法**：
+- 后端 `app/updater.py`：`STATE` 增加 `unit`，`_say()` 支持传入 `unit`；`_http_get(..., progress=None)` 传 `progress` 时按 1 MiB 分块读取并回报累计字节数与 `Content-Length`（未知为 0），未传时保持原单次读取路径；`_work()` 下载压缩包时传 `on_download`（有总长写 `done/total/unit=bytes`，无总长在 stage 里写已下载 MB），`_apply()` 写入文件按 `unit=files` 报第几件，写完后补「收尾：核对版本信息」阶段；`install_local()` / `start()` 初始化 `STATE` 时重置 `unit`。
+- 前端 `web/index.html`：工具更新块与引擎更新块各新增 `.upd-hint` 提示框（`upd.proxy_hint` / `eng.proxy_hint`，中英文同步）与 `.upd-prog` 进度条（`cfgUpdateBarWrap` / `cfgUpdateBar`、`cfgEngBarWrap` / `cfgEngBar`，支持确定进度与不确定滑动条）；新增 `paintUpdBar()` 与 `updProgressText()`；工具「检查更新 / 立即更新 / 从本地包安装」、引擎「检查更新引擎 / 更新引擎」都接进度轮询（本地包安装并发轮询 `/api/update/status` 驱动写入进度）；确认框、超时与启动失败提示都补「先挂代理（如 PigHoush Fly）」提醒；`upd.timeout` 中英文同步明确挂代理或改用本地包。
+- 版本三处联动 `1.0.32`（`app/settings.py`、`pyproject.toml`、`web/index.html` 的 `appVerTag` 与共享静态资源 `?v=1.0.32`）；README 当前源码版本与里程碑同步到 `1.0.32`。新增 `tests/unit/test_updater.py` 两项流式进度测试（有/无 Content-Length）。
+- 备份：`*.bak-20270102-updprog`（`app/updater.py`、`web/index.html`、`app/settings.py`、`pyproject.toml`、`CHANGELOG.md`、`README.md`）。
+
+**验证**：
+- `pytest tests/unit -q`：704 passed（新增 2 项流式进度测试；`pytest tests/unit/test_updater.py` 37 passed）。
+- 内联 `<script>` 9 段经 `node --check` 语法通过。
+- 重启（`tools\start-tela.ps1 -NoOpen`）后 `GET /api/version-info` 本地与前端版本均为 `1.0.32`，`GET /api/update/status` 返回新增 `unit` 字段；无头 Edge 1600×1000 打开设置实测：工具在线更新显示「下载仓库压缩包 · 70.0 / 100.0 MB · 70%」与 70% 蓝条、引擎更新显示「下载引擎压缩包 35%」与 35% 蓝条，两处代理提示框正常显示；无总长状态显示滑动不确定条与已下载 MB。截图 `_preview/check-upd-progress.png`、`_preview/check-upd-indet.png`。
+- 验证完成后已用 `tools\stop-tela.ps1` 停服务（无运行任务）。
+- **未验证**：未发起真实 GitHub 在线下载/引擎更新（避免覆盖当前源码）；验证覆盖单测、状态接口、JS 语法与无头 UI 状态注入，未验证真实大包下载的进度条连续性与代理切换行为。
+
+**换机还要不要改**：不用。进度条与提示均为本仓前后端代码，无新增配置项或依赖；`unit` 字段只是状态接口新增可选项，旧前端忽略、新前端兼容旧后端缺省值。
+
+**回滚**：`app/updater.py.bak-20270102-updprog`、`web/index.html.bak-20270102-updprog`、`app/settings.py.bak-20270102-updprog`、`pyproject.toml.bak-20270102-updprog`、`CHANGELOG.md.bak-20270102-updprog`、`README.md.bak-20270102-updprog`。
+
 ## v1.0.31 · 2027-01-02 · 体检「全部可下载模型」支持勾选批量下载、失败项重试，并修取消态误报
 
 **现象**：用户反馈刚下两套超分权重（含单文件模型）时，多模型只能一个个点、第二个下载被单任务锁拒绝，中途失败只能整批重来；原话「好像是不是不支持多个一起下载然后。失败了只能重新来？」。另外下载被用户取消后，顶部进度区仍会报「全部完成」。
