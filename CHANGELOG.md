@@ -14,6 +14,15 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+
+## v1.0.36 · 2027-01-02 · 顶栏品牌图标换成 Tela 专属派生图标（场记板）
+
+- 现象：家族各工具顶栏/窗口原共用同一枚母版 logo（笔刷屋框 + 猪鼻），分不清是哪个工具。
+- 根因：各工具顶栏/窗口一直沿用基座母版图标拷贝，没有本工具专属版本，26px 高度下彼此分不清。
+- 处理：换成 `_PigHoush UI 基座\brand-icons\tela\` 派生的专属图标（屋框右上角斜靠一块场记板（打板器）；1600×1111 RGBA 透明底，黑墨 `icon.png` / 白墨 `icon-white.png`，沿用母版屋框且右上角留口）；替换 `web\static\pighoush\icon.png` / `icon-white.png`（`pig.js` 的 `themeIcon()` 顶栏 logo 与 `.logo-spin` 共用这两个文件，引用未改）。引用路径、显示尺寸与主题切换逻辑都未改。
+- 校验：两个文件已换；`app/settings.py` 的 `VERSION`、`pyproject.toml` 的 `version`、`web/index.html` 的 `appVerTag` 三处联动为 1.0.36
+- 换机还要不要改：不用。
+
 ## v1.0.35 · 2027-01-02 · 内置更新接入统一协议清单（试点：Release update.json 优先 + SHA256 校验）
 
 **现象**：PigHoush WebUI 与桌面工具各有一套更新检查逻辑，Tela 在线更新只读提交 atom / pyproject 版本并下载 `main` 源码 zip，没有 Release 更新清单与下载后的端到端哈希校验；`v1.0.34` 的 Release 里也没有 `update.json` 附件。
