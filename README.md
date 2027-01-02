@@ -10,7 +10,7 @@
 [![Engine](https://img.shields.io/badge/engine-tela%20·%20BUSL--1.1-orange.svg)](THIRD-PARTY.md)
 [![No build step](https://img.shields.io/badge/frontend-原生%20ES%20模块%20·%20无构建-555.svg)](#目录)
 
-**当前源码版本 `v1.0.32`（引擎 0.6.3）** · [下载绿色包 `v1.0.19`](https://github.com/PigHoush/PigHoush-Tela/releases/tag/v1.0.19) · [全部版本](https://github.com/PigHoush/PigHoush-Tela/releases) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
+**当前源码版本 `v1.0.33`（引擎 0.6.3）** · [下载绿色包 `v1.0.19`](https://github.com/PigHoush/PigHoush-Tela/releases/tag/v1.0.19) · [全部版本](https://github.com/PigHoush/PigHoush-Tela/releases) · [变更记录](CHANGELOG.md) · [使用说明书](docs/user-guide.md)
 
 > **最近一次构建的绿色包为 `v1.0.19`；`v1.0.20` 起只发布源码与变更说明，未重新打包。** 发布包分三种形态，请先确认下载的是哪一种。① **单包** `PigHoush-Tela-Win-<版本>-full.zip`：引擎、ffmpeg、cublasLt 已在 `engine\` 内（由 `tools\build-portable.ps1 -WithEngine` 打出），解压后双击即可打开界面，仅需另外下载权重；② **轻包** `PigHoush-Tela-v<版本>-win64-light.zip`：只含程序与运行时，引擎、ffmpeg 需自行准备（脚本不带 `-WithEngine` 时即为此形态）；③ **升级包** `PigHoush-Tela-<版本>-update.zip`：只含 `app / web / tools / docs / tests` 与根级文档，供已安装的用户升级版本，可在「设置 → 版本与更新 → 从本地包安装」中直接使用。
 >
@@ -163,6 +163,7 @@ python -m venv .venv
 - **1.0.29 链式输出**：素材组链路默认 `auto`，第 2 组起全部续接时走 latent 中转，首帧条件链保持 mp4 直连
 - **1.0.30 体检进度条**：模型下载进度区固定到体检弹窗顶部，滚动查看长列表时始终可见
 - **1.0.32 更新进度条与代理提醒**：设置页「版本与更新」的工具在线更新、本地包安装与上游引擎更新均增加进度条；页面与确认框明确提示在线更新需要能访问 GitHub，国内网络请先挂代理（如 PigHoush Fly）
+- **1.0.33 模型国内源与断线续传**：模型目录补齐魔搭国内源（44 件中 30 件优先走魔搭直连），修正 LightX2V 8 步 FL2VA LoRA 的文件名（旧路径 404）；下载器适配魔搭 Range 探测并支持单线路断线后自动续传重试 3 次；体检弹窗提示权重优先国内直连、无需挂代理
 - **1.0.31 批量下载与重试**：「全部可下载模型」支持勾选多件一次提交、后端串行下载、断点续传与失败项单独重试，并修复取消任务后误报「全部完成」
 - **中英双语**：界面文案集中迁移，英文缺条目逐级回落
 

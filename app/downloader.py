@@ -10,7 +10,7 @@
 - 取消：外部给一个回调，任何时刻都能干净停下（保留 .part 供下次续传）。
 """
 
-import hashlib, json, pathlib, threading, time, typing
+import hashlib, json, pathlib, shutil, threading, time, typing
 from urllib import request as webget
 
 from .atomicio import write_json
@@ -20,6 +20,11 @@ CHUNK = 1 << 20
 MIN_SPLIT = 32 << 20          # 小于 32MB 不值得分段
 MAX_CONN = 8
 SEG_MIN = 8 << 20             # 每段至少 8MB，避免开太多小段
+RETRIES = 3                   # 每条线路断了自动续传重试次数（不含首次）
+
+
+class _IntegrityError(RuntimeError):
+    """文件下完但校验不过：换线路，不在同一份坏文件上原地重试。"""
 
 
 def _open(url: str, headers: dict[str, str] | None = None, method: str = "GET",
@@ -28,8 +33,32 @@ def _open(url: str, headers: dict[str, str] | None = None, method: str = "GET",
     return webget.urlopen(req, timeout=timeout)
 
 
+def _probe_range(url: str, timeout: float = 20) -> dict[str, typing.Any]:
+    """用 1 字节 Range GET 探活：ModelScope 的 /resolve/ 对 HEAD 常回 content-length=0。"""
+    out = {"url": url, "ok": False, "bytes": 0, "ranges": False, "error": ""}
+    try:
+        with _open(url, headers={"Range": "bytes=0-0"}, timeout=timeout) as resp:
+            status = getattr(resp, "status", 200)
+            out["ok"] = status in (200, 206)
+            out["final_url"] = resp.geturl()
+            cr = str(resp.headers.get("content-range") or "").strip()
+            total = 0
+            if cr and "/" in cr:
+                tail = cr.rsplit("/", 1)[-1].strip()
+                if tail.isdigit():
+                    total = int(tail)
+            if not total:
+                total = int(resp.headers.get("content-length") or 0)
+            out["bytes"] = total
+            out["ranges"] = status == 206 or \
+                str(resp.headers.get("accept-ranges") or "").lower() == "bytes"
+    except Exception as err:
+        out["error"] = f"{type(err).__name__}: {err}"
+    return out
+
+
 def probe(url: str, timeout: float = 20) -> dict[str, typing.Any]:
-    """HEAD 探活：能不能连、多大、认不认 Range。连不上就返回 ok=False，不抛异常。"""
+    """探活：能不能连、多大、认不认 Range。HEAD 拿不到长度时再用 Range GET 兜底。"""
     out = {"url": url, "ok": False, "bytes": 0, "ranges": False, "error": ""}
     try:
         with _open(url, method="HEAD", timeout=timeout) as resp:
@@ -39,6 +68,15 @@ def probe(url: str, timeout: float = 20) -> dict[str, typing.Any]:
             out["final_url"] = resp.geturl()
     except Exception as err:
         out["error"] = f"{type(err).__name__}: {err}"
+    if out["ok"] and out["bytes"] > 0:
+        return out
+    ranged = _probe_range(url, timeout)
+    if ranged["ok"]:
+        return ranged
+    if out["ok"] and not out["error"]:
+        return out
+    if ranged["error"]:
+        out["error"] = ranged["error"]
     return out
 
 
@@ -83,28 +121,74 @@ def _plan_segments(total: int) -> list[tuple[int, int]]:
 
 def _download_segment(url: str, start: int, end: int, seg_path: pathlib.Path,
                       on_bytes, cancel) -> None:
-    """下一段；已存在的部分按字节续传。"""
-    have = seg_path.stat().st_size if seg_path.exists() else 0
-    want = end - start + 1
-    if have >= want:
-        on_bytes(0)
+    """下一段；已存在的部分按字节续传。end < 0 表示总长未知，单连接读到 EOF。"""
+    old_have = seg_path.stat().st_size if seg_path.exists() else 0
+    if end >= 0:
+        want = end - start + 1
+        have = old_have
+        if have >= want:
+            on_bytes(0)
+            return
+        req_start = start + have
+        mode = "ab" if have > 0 else "wb"
+        with _open(url, headers={"Range": f"bytes={req_start}-{end}"}, timeout=60) as resp:
+            status = getattr(resp, "status", 200)
+            if status not in (200, 206):
+                raise RuntimeError(f"分段请求被拒：HTTP {status}")
+            if status == 200 and have > 0:
+                if start != 0:
+                    raise _IntegrityError("服务器未按 Range 返回分段，无法从中间续传")
+                on_bytes(-have)
+                have = 0
+                mode = "wb"
+            with seg_path.open(mode) as fh:
+                while have < want:
+                    if cancel():
+                        raise RuntimeError("任务已取消")
+                    buf = resp.read(min(CHUNK, want - have))
+                    if not buf:
+                        break
+                    fh.write(buf)
+                    have += len(buf)
+                    on_bytes(len(buf))
+        got = seg_path.stat().st_size if seg_path.exists() else 0
+        if got < want:
+            raise RuntimeError(f"连接提前断开，本段还差 {want - got} 字节")
         return
-    if have > 0:
-        start += have
+
+    # 总长未知：单连接；之前若下了半截，就用 Range 从断点接着读
+    have = old_have
+    headers = {"Range": f"bytes={have}-"} if have > 0 else {}
     mode = "ab" if have > 0 else "wb"
-    with _open(url, headers={"Range": f"bytes={start}-{end}"}, timeout=60) as resp, \
-            seg_path.open(mode) as fh:
+    with _open(url, headers=headers, timeout=60) as resp:
         status = getattr(resp, "status", 200)
-        if status != 206 and status != 200:
+        if status not in (200, 206):
             raise RuntimeError(f"分段请求被拒：HTTP {status}")
-        while True:
-            if cancel():
-                raise RuntimeError("任务已取消")
-            buf = resp.read(CHUNK)
-            if not buf:
-                break
-            fh.write(buf)
-            on_bytes(len(buf))
+        if status == 200 and have > 0:
+            on_bytes(-have)
+            have = 0
+            mode = "wb"
+        with seg_path.open(mode) as fh:
+            while True:
+                if cancel():
+                    raise RuntimeError("任务已取消")
+                buf = resp.read(CHUNK)
+                if not buf:
+                    break
+                fh.write(buf)
+                on_bytes(len(buf))
+
+
+def _clear_partial(part: pathlib.Path, seg_dir: pathlib.Path, meta_path: pathlib.Path) -> None:
+    try:
+        part.unlink(missing_ok=True)
+    except OSError:
+        pass
+    shutil.rmtree(seg_dir, ignore_errors=True)
+    try:
+        meta_path.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def fetch(record: dict[str, typing.Any], dst: pathlib.Path, on_log=None,
@@ -130,6 +214,8 @@ def fetch(record: dict[str, typing.Any], dst: pathlib.Path, on_log=None,
 
     last_error = ""
     for url in urls:
+        if cancel():
+            break
         info = probe(url)
         if not info["ok"]:
             last_error = f"{url} 连不上（{info['error']}）"
@@ -141,7 +227,12 @@ def fetch(record: dict[str, typing.Any], dst: pathlib.Path, on_log=None,
         log(f"线路可用：{url}（{round(total / (1024 ** 3), 2)}G，"
             f"{'支持分段' if info['ranges'] else '单连接'}）")
 
-        segs = _plan_segments(total) if info["ranges"] else [(0, -1)]
+        if info["ranges"]:
+            segs = _plan_segments(total)
+        elif total > 0:
+            segs = [(0, total - 1)]
+        else:
+            segs = [(0, -1)]
         seg_dir.mkdir(parents=True, exist_ok=True)
         state = {"resumed": False}
 
@@ -163,67 +254,102 @@ def fetch(record: dict[str, typing.Any], dst: pathlib.Path, on_log=None,
             state["resumed"] = True
         write_json(meta_path, meta)
 
-        errors: list[str] = []
-        lock = threading.Lock()
-
-        def worker(idx: int, start: int, end: int) -> None:
-            try:
-                _download_segment(url, start, end, seg_file(idx), add, cancel)
-            except Exception as err:
-                with lock:
-                    errors.append(f"第{idx + 1}段 {type(err).__name__}: {err}")
-
-        try:
-            threads = [threading.Thread(target=worker, args=(m["idx"], m["start"], m["end"]),
-                                        daemon=True)
-                       for m in meta["segs"]]
-            for t in threads:
-                t.start()
-            for t in threads:
-                t.join()
+        attempt = 0
+        while attempt <= RETRIES:
+            attempt += 1
             if cancel():
-                raise RuntimeError("任务已取消")
-            if errors:
-                raise RuntimeError("；".join(errors[:3]))
+                last_error = f"{url} → 任务已取消"
+                break
+            errors: list[str] = []
+            lock = threading.Lock()
 
-            # 拼回：按序写入 part，边写边校验总长
-            with part.open("wb") as out:
+            def worker(idx: int, start: int, end: int) -> None:
+                try:
+                    _download_segment(url, start, end, seg_file(idx), add, cancel)
+                except Exception as err:
+                    with lock:
+                        errors.append(f"第{idx + 1}段 {type(err).__name__}: {err}")
+
+            try:
+                threads = [threading.Thread(target=worker, args=(m["idx"], m["start"], m["end"]),
+                                            daemon=True)
+                           for m in meta["segs"]]
+                for t in threads:
+                    t.start()
+                for t in threads:
+                    t.join()
+                if cancel():
+                    raise RuntimeError("任务已取消")
+                if errors:
+                    raise RuntimeError("；".join(errors[:3]))
+
+                # 拼回前先确认每段真下满（断线时 read 到 EOF 不一定抛异常）
                 for m in meta["segs"]:
                     seg = seg_file(m["idx"])
                     if not seg.exists():
                         raise RuntimeError(f"缺第 {m['idx'] + 1} 段产物")
-                    with seg.open("rb") as fh:
-                        for buf in iter(lambda: fh.read(CHUNK), b""):
-                            out.write(buf)
-            got = part.stat().st_size
-            if total and got != total:
-                raise RuntimeError(f"拼接后大小不符：期望 {total} 实际 {got}")
-            if want_sha:
-                if _sha256(part).lower() != want_sha:
-                    raise RuntimeError("sha256 不符，文件可能残缺")
-            if dst.suffix.lower() == ".safetensors" and not _safetensors_head_ok(part):
-                raise RuntimeError("safetensors 头部读不出来，按残缺处理")
+                    if m["end"] >= 0:
+                        need = m["end"] - m["start"] + 1
+                        got_seg = seg.stat().st_size
+                        if got_seg < need:
+                            raise RuntimeError(f"第 {m['idx'] + 1} 段未下完，还差 {need - got_seg} 字节")
 
-            if dst.exists():
-                dst.unlink()
-            part.replace(dst)
-            for m in meta["segs"]:
+                # 拼回：按序写入 part，边写边校验总长
+                with part.open("wb") as out:
+                    for m in meta["segs"]:
+                        seg = seg_file(m["idx"])
+                        with seg.open("rb") as fh:
+                            for buf in iter(lambda: fh.read(CHUNK), b""):
+                                out.write(buf)
+                got = part.stat().st_size
+                if total and got != total:
+                    raise _IntegrityError(f"拼接后大小不符：期望 {total} 实际 {got}")
+                if want_sha:
+                    if _sha256(part).lower() != want_sha:
+                        raise _IntegrityError("sha256 不符，文件可能残缺")
+                if dst.suffix.lower() == ".safetensors" and not _safetensors_head_ok(part):
+                    raise _IntegrityError("safetensors 头部读不出来，按残缺处理")
+
+                if dst.exists():
+                    dst.unlink()
+                part.replace(dst)
+                for m in meta["segs"]:
+                    try:
+                        seg_file(m["idx"]).unlink()
+                    except OSError:
+                        pass
+                meta_path.unlink(missing_ok=True)
                 try:
-                    seg_file(m["idx"]).unlink()
+                    seg_dir.rmdir()
                 except OSError:
                     pass
-            meta_path.unlink(missing_ok=True)
-            try:
-                seg_dir.rmdir()
-            except OSError:
-                pass
-            return {"ok": True, "url": url, "bytes": got, "verified": True,
-                    "resumed": state["resumed"]}
-        except Exception as err:
-            last_error = f"{url} → {type(err).__name__}: {err}"
-            log(f"这条线路失败：{last_error}")
-            continue
+                return {"ok": True, "url": url, "bytes": got, "verified": True,
+                        "resumed": state["resumed"]}
+            except Exception as err:
+                msg = str(err)
+                if cancel() or "任务已取消" in msg:
+                    last_error = f"{url} → 任务已取消"
+                    break
+                if isinstance(err, _IntegrityError):
+                    last_error = f"{url} → {err}"
+                    log(f"下载完整性没通过，清掉残片换下一条线路：{last_error}")
+                    _clear_partial(part, seg_dir, meta_path)
+                    break
+                last_error = f"{url} → {type(err).__name__}: {err}"
+                if attempt <= RETRIES:
+                    wait = min(2 ** (attempt - 1), 8)
+                    state["resumed"] = True
+                    log(f"这条线路中断，{wait} 秒后自动续传重试（第 {attempt}/{RETRIES} 次）：{err}")
+                    for _ in range(int(wait * 10)):
+                        if cancel():
+                            break
+                        time.sleep(0.1)
+                    continue
+                log(f"这条线路重试 {RETRIES} 次仍失败：{last_error}")
+                break
 
+    if cancel():
+        return {"ok": False, "error": "任务已取消"}
     return {"ok": False, "error": last_error or "所有线路都失败"}
 
 

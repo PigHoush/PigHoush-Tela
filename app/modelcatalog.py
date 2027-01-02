@@ -521,8 +521,13 @@ def _registry_rows(roots: list[str], src_idx: dict[str, dict[str, typing.Any]]
         size = _size(hit) if hit else int(declared * (1024 ** 3))
         matched = _match_source(names, src_idx)
         urls: list[str] = []
-        for u in [str(matched.get("url") or "")] + [str(x) for x in (matched.get("mirrors") or [])] \
-                + _entry_urls(entry):
+        by_registry = _entry_urls(entry)
+        # 国内魔搭可用时永远排第一（旧版 data/model_sources.json 里还留着 hf-mirror 旧序）；
+        # 其余保持「手工登记源 → HF-Mirror」的兜底顺序。
+        ordered = [u for u in by_registry if "modelscope" in u] \
+            + [str(matched.get("url") or "")] + [str(x) for x in (matched.get("mirrors") or [])] \
+            + [u for u in by_registry if "modelscope" not in u]
+        for u in ordered:
             if u and u not in urls:
                 urls.append(u)
         if not urls:

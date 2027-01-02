@@ -14,6 +14,34 @@
 
 用户报的每个问题都要按这五条留档，改动小也一样。日志是给下一个人（以及三个月后的自己）看的，不是给发布页凑字数的。
 
+## v1.0.33 · 2027-01-02 · 模型下载补魔搭国内源、修 LightX2V LoRA 404，下载器支持断线续传重试
+
+**现象**：用户反馈模型体检里下载 LightX2V 8 步文生/首尾帧 LoRA 报 `HTTP Error 404: Not Found`（hf-mirror）；另一批超分权重即使挂代理也常断线，失败只能整项重新来；要求补国内下载地址并让下载更抗断线。
+
+**根因**：
+- `app/data/model_stack.json` 的 `lora_lightx2v_fl2va_8step` 文件名/路径写成 `minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors`，上游 HF 与 ModelScope 实际文件名不带 `768p`，导致 404。
+- 44 个模型条目中原仅 13 件带 `魔搭` 源；且本机 `data/model_sources.json` 是旧种子生成的，把 hf-mirror 排在前面，只在注册表补 `魔搭` 不改排序仍会走 HF。
+- `app/downloader.py` 的 `probe()` 只用 HEAD 探活；ModelScope `/resolve/` 的 HEAD 返回 `200` 但 `Content-Length: 0`，被误判成单连接，`_download_segment(..., end=-1)` 里 `want = end - start + 1 = 0`，`have >= want` 直接 return，一个字节都没下；此外失败即换下一条线路，没有同线路自动重试与整段完整性校验。
+
+**改法**：
+- `app/data/model_stack.json`：修正 `lora_lightx2v_fl2va_8step` 文件与路径为 `minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors`，旧 768p 名保留为别名；补齐 17 个官方 ModelScope 同仓库同路径 `魔搭` 源，目前 44 件中 30 件有国内源（其余 14 件多为 sfumato-ai 量化/实验件，继续走 hf-mirror）。
+- `app/modelcatalog.py`：`_registry_rows()` 固定排序为「ModelScope 国内源 → 手工登记 `data/model_sources.json` → HF-Mirror 兜底」，不让旧种子文件把 hf-mirror 排前。
+- `app/downloader.py`：`probe()` 在 HEAD 成功但长度 0 时再用 1 字节 Range GET 兜底（ModelScope 返回 206 + `Content-Range` 总长 + `accept-ranges: bytes`）；修复 `end=-1` 单流分支 `want=0` 直接返回的 bug；`_download_segment()` 支持 206/200，逐段校验实际字节不足抛「连接提前断开」；`fetch()` 每条线路最多自动重试 `RETRIES=3` 次（退避 1/2/4 秒），保留 `.seg` 分片断点续传；拼接前核对每段满额；完整性校验（总长/sha256/safetensors 头）失败清残片换下一条线路，取消仍保留已下载进度。
+- 前端 `web/index.html`：`#mgrProgWrap` 增加 `#mgrProgHint`（i18n `check.dl_domestic_hint`，中英文同步），进度区提示「权重优先走魔搭国内直连，无需挂代理；下载中断会自动续传重试。若开了全局代理反而断线，可先关代理再下。」
+- 版本三处联动 `1.0.33` + 共享静态资源 `?v=1.0.33`；README 当前源码版本与里程碑同步。备份 `*.bak-20270102-dlsrc`（`app/data/model_stack.json`、`app/modelcatalog.py`、`app/downloader.py`、`app/settings.py`、`pyproject.toml`、`web/index.html`、`CHANGELOG.md`、`README.md`）。
+
+**验证**：
+- `pytest tests/unit -q`：708 passed；新增 `tests/unit/test_downloader_domestic.py` 3 项通过（目录魔搭优先、HEAD 长度 0 Range 探活、断线后自动续传重试并校验内容）。
+- 内联 `<script>` 9 段 `node --check` 全部 OK；`model_stack.json` JSON 解析 OK。
+- 实测 ModelScope 直链 `https://modelscope.cn/models/Comfy-Org/RelayVSR/resolve/master/vae/relayvsr_flash_vae_x2_fp32.safetensors` 下载 127,759,464 字节，8.3 秒完成，`ok=True, verified=True`；ModelScope HEAD 返回 200 且 content-length=0、Range GET 返回 206 且总长 `1956193000`（LightX2V 文件）已实测。
+- 重启（`tools\stop-tela.ps1` → `tools\start-tela.ps1 -NoOpen`，停前 `/api/task` running=false）后 `/api/status` 与 `/api/version-info` 本地版本均为 `1.0.33`。
+- `check-parity.ps1`：共享静态 4 项 PASS；退出码 2 为 Tela 专有差异（本轮新增 `mgrProgHint`，以及此前已存在的 Tela 侧新增控件 `mgrProgActions`/`mgrProgFailed`/`mgrProgRetry`、`mm3More`/`cfgUpdateBar*`/`cfgEngBar*` 与 Tela 弹窗结构顺序差），不反向搬。
+- **未验证**：未做 1.9GB LightX2V 全量真实下载与长时间代理断线浸泡；未逐一全量下载 30 个魔搭条目（已逐条核对 ModelScope 仓库文件清单与 HF 文件大小一致）。
+
+**换机还要不要改**：不用。国内源写在仓库 `app/data/model_stack.json` 与 catalog 排序逻辑内，不依赖本机 `data/model_sources.json`；下载器与 UI 提示均为本仓代码，无新增配置项或依赖。
+
+**回滚**：`app/data/model_stack.json.bak-20270102-dlsrc`、`app/modelcatalog.py.bak-20270102-dlsrc`、`app/downloader.py.bak-20270102-dlsrc`、`app/settings.py.bak-20270102-dlsrc`、`pyproject.toml.bak-20270102-dlsrc`、`web/index.html.bak-20270102-dlsrc`、`CHANGELOG.md.bak-20270102-dlsrc`、`README.md.bak-20270102-dlsrc`。
+
 ## v1.0.32 · 2027-01-02 · 设置「版本与更新」增加下载/写入进度条，并明确提示在线更新需先挂代理
 
 **现象**：用户要求工具里的「版本与更新」也加进度条，并且要提醒用户在线更新必须能访问 GitHub、国内网络得先挂代理——此前点「立即更新」或「更新引擎」后只有一行文字，下载与写入阶段缺少进度条；失败时也看不出是网络连不上 GitHub。

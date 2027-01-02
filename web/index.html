@@ -2904,8 +2904,8 @@ html[data-pighoush="light"] .logo-spin{background-image:url("/ui/static/pighoush
 .modal.mm-sheet .seg .seg-item.active { background: var(--ph-accent); color: #fff; }
 </style>
 
-<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.32" />
-<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.32" />
+<link rel="stylesheet" href="/ui/static/pighoush/pig.css?v=1.0.33" />
+<link rel="stylesheet" href="/ui/static/pighoush/next-ui.css?v=1.0.33" />
 <script>try{var _pt=localStorage.getItem('pighoush_tela_theme');if(_pt)document.documentElement.dataset.pighoush=_pt;}catch(e){}</script>
 <!-- ════════════════════════════════════════════════════════════════
      PigHoush Tela 界面整理层（v0.14.76）
@@ -3585,7 +3585,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
   <div class="top-l">
     <div class="logo">T</div>
     <div class="brand-stack">
-      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.32</span></span>
+      <span class="brand">PigHoush Tela <span class="ver-tag mono" id="appVerTag">v1.0.33</span></span>
       <span class="brand-tagline">本地 AI 影像工作台</span>
     </div>
     <button class="gpu-chip" onclick="openCheck('mdl')">
@@ -6360,6 +6360,7 @@ html.ast-mode #vidProPane > .p-tail { display: none; }
       </div>
       <div class="mm-prog-bar"><i id="mgrProgBar"></i></div>
       <div class="sub mono" id="mgrProgTxt">—</div>
+      <div class="sub" id="mgrProgHint" data-i18n="check.dl_domestic_hint">权重优先走魔搭国内直连，无需挂代理；下载中断会自动续传重试。若开了全局代理反而断线，可先关代理再下。</div>
       <div class="mm-prog-actions hidden" id="mgrProgActions">
         <span class="sub" id="mgrProgFailed"></span>
         <button class="mm3-btn steel" id="mgrProgRetry" data-i18n="check.retry_failed" onclick="mmRetryFailed()">重试失败项</button>
@@ -7723,6 +7724,7 @@ const I18N = {
     'check.retry_failed': '重试失败项',
     'check.busy': '当前批次下完再操作',
     'check.more_dl_note': '目录表里所有有在线源的缺件都列出，不按精度/显卡隐藏；按当前显卡适配优先排序，并标出适配情况。可勾选多个一起下，失败项可单独重试。',
+    'check.dl_domestic_hint': '权重优先走魔搭国内直连，无需挂代理；下载中断会自动续传重试。若开了全局代理反而断线，可先关代理再下。',
     'check.compat_ok': '适配当前显卡',
     'check.compat_need50': '需 50 系',
     'check.compat_need30': '需 30 系+',
@@ -8981,6 +8983,7 @@ const I18N = {
     'check.retry_failed': 'Retry failed',
     'check.busy': 'Wait for the current batch to finish',
     'check.more_dl_note': 'Every missing catalog file with a download source is listed regardless of precision/GPU, sorted with current-GPU-compatible entries first and labeled for compatibility. Tick several to download together; failed items can be retried separately.',
+    'check.dl_domestic_hint': 'Weights prefer the ModelScope CDN inside China — no proxy needed. Interrupted downloads resume and retry automatically; if a global proxy keeps dropping the connection, turn it off for the download.',
     'check.compat_ok': 'Fits this GPU',
     'check.compat_need50': 'RTX 50 only',
     'check.compat_need30': 'RTX 30+',
@@ -19252,8 +19255,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { console.warn('[boot] 接上在跑的任务失败', e); }
 });
 </script>
-<script src="/ui/static/pighoush/pig.js?v=1.0.32"></script>
-<script src="/ui/static/pighoush/next-ui.js?v=1.0.32" defer></script>
+<script src="/ui/static/pighoush/pig.js?v=1.0.33"></script>
+<script src="/ui/static/pighoush/next-ui.js?v=1.0.33" defer></script>
 
 <!-- ============================================================
      上次会话记忆（v1.0.18 新增）
